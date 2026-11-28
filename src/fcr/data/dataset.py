@@ -123,20 +123,35 @@ def write_sample_bundle(dataset_dir: Path, bundle: Path) -> Path:
     return bundle
 
 
-def locate_feature_dataset(cfg: Config, search_root: Path = KAGGLE_INPUT_ROOT) -> Path | None:
-    """$FCR_FEATURES_DIR, else an attached Kaggle Dataset whose manifest carries the configured name."""
-    env = os.environ.get("FCR_FEATURES_DIR")
-    if env:
-        return Path(env)
+def feature_dataset_candidates(cfg: Config, search_root: Path = KAGGLE_INPUT_ROOT, max_depth: int = 6) -> list[Path]:
+    """Every directory under search_root whose manifest carries the configured name, shallowest first."""
+    found: list[Path] = []
     if not search_root.is_dir():
-        return None
-    for depth in range(1, 5):
+        return found
+    for depth in range(1, max_depth + 1):
         for manifest in sorted(search_root.glob("/".join(["*"] * depth) + f"/{MANIFEST}")):
             try:
                 if json.loads(manifest.read_text()).get("name") == cfg.paths.feature_dataset_name:
-                    return manifest.parent
+                    found.append(manifest.parent)
             except (OSError, json.JSONDecodeError):
                 continue
+    return found
+
+
+def locate_feature_dataset(cfg: Config, search_root: Path = KAGGLE_INPUT_ROOT,
+                           need: tuple[str, ...] = (FULL, SLICES)) -> Path | None:
+    """$FCR_FEATURES_DIR, else the attached Kaggle Dataset directory that holds the files `need` names.
+
+    A manifest alone is not enough: Kaggle unzips every .zip in a notebook's output
+    when that output becomes a Dataset, so fcr_sample.zip leaves a sample-only copy
+    of the manifest at the Dataset root, next to the real fcr_features/ directory.
+    """
+    env = os.environ.get("FCR_FEATURES_DIR")
+    if env:
+        return Path(env)
+    for directory in feature_dataset_candidates(cfg, search_root):
+        if all((directory / name).is_file() for name in need):
+            return directory
     return None
 
 

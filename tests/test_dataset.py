@@ -104,3 +104,16 @@ def test_locate_finds_the_dataset_by_manifest_name(dataset, tmp_path, monkeypatc
     assert locate_feature_dataset(cfg, tmp_path / "nowhere") is None
     monkeypatch.setenv("FCR_FEATURES_DIR", str(out))
     assert locate_feature_dataset(cfg, tmp_path / "input") == out
+
+
+def test_locate_skips_a_sample_only_manifest_kaggle_unzipped_at_the_root(dataset, tmp_path, monkeypatch):
+    """Kaggle unzips fcr_sample.zip when notebook output becomes a Dataset, leaving a manifest
+    next to the sample files at the root; the full table is one level down."""
+    cfg, out, *_ = dataset
+    monkeypatch.delenv("FCR_FEATURES_DIR", raising=False)
+    root = tmp_path / "input" / "datasets" / "someone" / "fcr-features"
+    shutil.copytree(out, root / "fcr_features")
+    install_sample_bundle(write_sample_bundle(out, tmp_path / "fcr_sample.zip"), root)
+    assert (root / MANIFEST).is_file() and not (root / FULL).is_file()
+    assert locate_feature_dataset(cfg, tmp_path / "input") == root / "fcr_features"
+    assert locate_feature_dataset(cfg, tmp_path / "input", need=(SAMPLE,)) == root

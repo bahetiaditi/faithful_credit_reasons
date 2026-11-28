@@ -15,7 +15,9 @@ from pathlib import Path
 import polars as pl
 
 from fcr.config import Config, resolve_path
-from fcr.data.dataset import REGISTRY, FeatureTable, load_feature_table, locate_feature_dataset
+from fcr.data.dataset import (
+    REGISTRY, FeatureTable, feature_dataset_candidates, load_feature_table, locate_feature_dataset,
+)
 from fcr.models.guard import development_table, train_validation
 from fcr.runinfo import git_commit
 
@@ -78,7 +80,11 @@ def open_run(cfg: Config, mode: str) -> Run | None:
     elif mode == "real":
         directory = locate_feature_dataset(cfg)
         if directory is None:
-            print(f"feature dataset '{cfg.paths.feature_dataset_name}' not found: attach it, or set FCR_FEATURES_DIR")
+            candidates = feature_dataset_candidates(cfg)
+            print(f"feature dataset '{cfg.paths.feature_dataset_name}' with features.parquet not found under /kaggle/input.")
+            for c in candidates:
+                print(f"  manifest without the full table: {c}  ({', '.join(sorted(p.name for p in c.iterdir()))})")
+            print("Attach the fcr-features Dataset (latest version), or set FCR_FEATURES_DIR.")
             return None
         table = load_feature_table(directory, cfg, sample=False)
         work = Path("/kaggle/working") if Path("/kaggle/working").is_dir() else Path(tempfile.mkdtemp())
