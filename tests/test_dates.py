@@ -109,6 +109,8 @@ def test_repo_date_roles_name_real_date_columns(repo_root):
     assert set(roles.retrieval) <= date_cols
     for family, anchors in roles.anchors.items():
         family_cols = {c["name"] for c in families[family]["columns"]}
+        # an anchor may also be a date composed from a year/month pair (C5.3)
+        family_cols |= {composed_date_name(y) for y, _ in roles.year_month_pairs.get(family, ())}
         assert set(anchors) <= family_cols, family
         assert all(a.endswith("D") for a in anchors)
     assert not set(roles.scheduled) & {a for anchors in roles.anchors.values() for a in anchors}, \
@@ -211,3 +213,11 @@ def test_configured_pairs_are_real_year_month_columns(repo_root):
     t_columns = {c for fam in columns.values() for c in fam if c.endswith("T") and ("year" in c or "month" in c)}
     paired = {c for pairs in roles.year_month_pairs.values() for p in pairs for c in p}
     assert t_columns == paired, f"unpaired year/month columns: {sorted(t_columns - paired)}"
+
+
+def test_anchor_drops_report_the_days_past_due_they_removed():
+    df = chunk().with_columns(pl.Series("dpd_5P", [0.0, 7.0, None, 3.0, 0.0]))
+    _, diag = apply_date_rules(attach_decision_dates(df, DECISIONS), "t_1", ROLES)
+    assert diag["rows_dropped_by_anchor"] == 1
+    assert diag["anchor_dropped_positive"] == {"dpd_5P": 1}
+    assert diag["anchor_dropped_non_null"] == {"dpd_5P": 1}

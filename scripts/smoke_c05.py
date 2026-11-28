@@ -74,6 +74,7 @@ def main() -> int:
     sources = defaultdict(lambda: defaultdict(int))
     warnings: list[str] = []
     composed: dict[str, dict] = {}
+    dropped_dpd = defaultdict(lambda: defaultdict(int))
 
     print(f"\n  {'family':<20}{'cases':>11}{'feats':>7}{'rows in':>13}{'rows out':>13}{'anchor drop':>12}"
           f"{'fut.null':>10}{'sentinel':>10}{'masked':>11}{'sec':>7}{'peakGB':>8}")
@@ -97,6 +98,10 @@ def main() -> int:
             src = sources[d["family"]]
             src["rows_in"] += d["rows_in"]
             src["rows_dropped_by_anchor"] += d["rows_dropped_by_anchor"]
+            for col, n in d.get("anchor_dropped_positive", {}).items():
+                dropped_dpd[(d["family"], col)]["positive"] += n
+            for col, n in d.get("anchor_dropped_non_null", {}).items():
+                dropped_dpd[(d["family"], col)]["non_null"] += n
             for col, counts in d.get("lag_profile", {}).items():
                 for k, v in counts.items():
                     lag[(d["family"], col)][k] += v
@@ -170,6 +175,12 @@ def main() -> int:
         print(f"  {family:<20} {', '.join(anchors):<48} dropped {src['rows_dropped_by_anchor']:>10,} of {src['rows_in']:>11,} ({share:.1%}){flag}")
         if share > limit:
             warnings.append(f"{family}: anchor dropped {share:.0%} of rows (limit {limit:.0%})")
+    shown = [(k, v) for k, v in sorted(dropped_dpd.items()) if v["non_null"]]
+    if shown:
+        print("\n== Days-past-due values on rows dropped by an anchor (post-decision behaviour if positive)")
+        for (family, col), v in shown:
+            print(f"  {family + '.' + col:<44} non-null {v['non_null']:>12,}   positive {v['positive']:>11,} "
+                  f"({v['positive'] / v['non_null']:.1%})")
     dates = pl.DataFrame(date_rows) if date_rows else pl.DataFrame()
     dates.write_csv(out / "date_diagnostics.csv")
     total_features = sum(s["features"] for s in summary.values())

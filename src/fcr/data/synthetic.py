@@ -52,7 +52,7 @@ from pathlib import Path
 import numpy as np
 import polars as pl
 
-GENERATOR_VERSION = 6
+GENERATOR_VERSION = 7
 
 # Real column names, taken from the public ETL write-up cited in REFERENCE.md
 # Section 4. Everything else is invented and marked [synthetic] in the
@@ -370,6 +370,9 @@ def generate_synthetic_dataset(root: str | Path, spec: SyntheticSpec | None = No
             ],
             "pmts_year_1139T": np.array([d.year for d in ym_dates], dtype=np.float64),
             "pmts_month_158T": np.array([d.month for d in ym_dates], dtype=np.float64),
+            # v7: the closed-contract pair exists in the real table; empty here
+            "pmts_year_507T": np.full(nb, np.nan),
+            "pmts_month_706T": np.full(nb, np.nan),
         }
     )
     for stem in _write_chunks(bureau2, train_dir, "credit_bureau_a", 2, 2):
@@ -380,6 +383,8 @@ def generate_synthetic_dataset(root: str | Path, spec: SyntheticSpec | None = No
         "syn_pmtsdate_1033D": "[synthetic] Date of the monthly payment record.",
         "pmts_year_1139T": "Year of payment for the active contract (num_group1) - num_group2 refers to payment.",
         "pmts_month_158T": "Month of payment for the active contract (num_group1) - num_group2 refers to payment.",
+        "pmts_year_507T": "Year of payment for the closed contract (num_group1) - num_group2 refers to payment.",
+        "pmts_month_706T": "Month of payment for the closed contract (num_group1) - num_group2 refers to payment.",
     }
 
     # ---- tax registries: one source, three successive providers (C4) ----

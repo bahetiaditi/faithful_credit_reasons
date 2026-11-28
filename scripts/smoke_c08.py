@@ -26,45 +26,19 @@ import argparse
 import json
 import shutil
 import sys
-import tempfile
 import time
 from collections import Counter
-from pathlib import Path
 
 import numpy as np
 import polars as pl
 
-from fcr.config import load_config, resolve_path
-from fcr.data.dataset import REGISTRY, load_feature_table, locate_feature_dataset
+from fcr.config import load_config
 from fcr.eval.metrics import discrimination
-from fcr.models.guard import development_table, train_validation
+from fcr.models.runs import mode_from_args, open_run
 from fcr.models.scorecard import build_s0, to_pandas
 from fcr.runinfo import git_commit, peak_rss_gb
 
 AUC_SANE = (0.65, 0.90)   # below: something is broken; above: suspect leakage
-
-
-def _synthetic_dataset(cfg) -> Path:
-    """The C7 pipeline on fixtures, into a temp dir."""
-    from fcr.data.build import ensure_features
-    from fcr.data.dataset import write_feature_dataset
-    from fcr.data.loader import discover_families, load_base
-    from fcr.data.split import assign_split, build_lock
-    from fcr.data.synthetic import SyntheticSpec, generate_synthetic_dataset
-    from fcr.features.matrix import build_model_matrix
-
-    root = Path(tempfile.mkdtemp(prefix="fcr_smoke_c08_"))
-    generate_synthetic_dataset(root, SyntheticSpec(seed=cfg.project.seed))
-    families = discover_families(root / "parquet_files" / "train")
-    base = assign_split(load_base(families), cfg.split)
-    manifest = ensure_features(families, base, cfg, root / "c05" / "features", root / "c05" / "manifest.csv",
-                               log=lambda *_: None)
-    result = build_model_matrix(root / "c05" / "features", manifest, base, cfg)
-    matrix = result.matrix.join(base.select("case_id", "split"), on="case_id")
-    out = root / "fcr_features"
-    write_feature_dataset(out, matrix, result.slices, pl.DataFrame(result.registry), result.levels,
-                          build_lock(base, cfg.split), cfg, commit=git_commit(), sample_cases=500)
-    return out
 
 
 def _bucket(reason: str) -> str:
@@ -101,32 +75,16 @@ def main() -> int:
     cfg = load_config()
     started = time.perf_counter()
 
-    if args.synthetic:
-        cfg = cfg.model_copy(update={"features": cfg.features.model_copy(
-            update={"corr_sample_cases": 1500, "min_minority_rows": 20})})
-        directory, sample, expected_lock = _synthetic_dataset(cfg), False, None
-        work = directory.parent
-    elif args.local:
-        directory, sample, expected_lock = resolve_path(cfg.paths.local_data_dir), True, "committed"
-        work = Path(tempfile.mkdtemp(prefix="fcr_c08_local_"))
-    else:
-        directory = locate_feature_dataset(cfg)
-        if directory is None:
-            print(f"feature dataset '{cfg.paths.feature_dataset_name}' not found: attach it, or set FCR_FEATURES_DIR")
-            return 1
-        sample, expected_lock = False, "committed"
-        work = Path("/kaggle/working") if Path("/kaggle/working").is_dir() else Path(tempfile.mkdtemp())
-    mode_name = "SYNTHETIC" if args.synthetic else "LOCAL (50k sample)" if args.local else "REAL"
-    print(f"mode: {mode_name}   commit {git_commit()}   features {directory}")
-
-    table = development_table(load_feature_table(directory, cfg, sample=sample, expected_lock=expected_lock), cfg)
-    train, validation = train_validation(table, cfg)
+    run = open_run(cfg, mode_from_args(args))
+    if run is None:
+        return 1
+    cfg, table, train, validation, work, info = run.cfg, run.table, run.train, run.validation, run.work, run.registry
+    print(f"mode: {run.label}   commit {git_commit()}   features {run.directory}")
     print(f"dataset built at {table.manifest['commit']}; test rows removed after verification; "
           f"train {train.height:,} / validation {validation.height:,}")
     failures: list[str] = []
+    mode_name = run.label
 
-    registry = pl.read_csv(directory / REGISTRY, infer_schema_length=10000).filter(pl.col("status") == "kept")
-    info = {r["feature"]: r for r in registry.iter_rows(named=True)}
     scfg = cfg.model.scorecard
     candidates = [f for f in table.features if not (scfg.exclude_masked and info[f]["source_suffix"] == "M")]
     categorical = {f for f in candidates if info[f]["kind"] == "category"}
@@ -176,7 +134,7 @@ def main() -> int:
     if raw_calendar:
         failures.append(f"raw calendar year/month features in the scorecard: {raw_calendar} (C5.2 should have composed them)")
     lo, hi = AUC_SANE
-    if not args.synthetic and not lo <= metrics["validation"]["roc_auc"] <= hi:
+    if run.mode != "synthetic" and not lo <= metrics["validation"]["roc_auc"] <= hi:
         failures.append(f"validation AUC {metrics['validation']['roc_auc']:.3f} outside the sane range {AUC_SANE}")
 
     # provisional cutoff for reason codes: the validation approval rate the config targets.

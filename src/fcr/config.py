@@ -163,11 +163,24 @@ class ScorecardConfig(_Strict):
         return self
 
 
+class GBMConfig(_Strict):
+    tuning_sample_cases: int = Field(gt=1000)
+    tuning_learning_rate: float = Field(gt=0, le=0.5)
+    tuning_timeout_minutes: float = Field(gt=0)
+    final_learning_rate: float = Field(gt=0, le=0.5)
+    early_stopping_rounds: int = Field(gt=0)
+    max_rounds: int = Field(gt=0)
+    n_jobs: int = -1
+    leakage_probe_family: str
+    leakage_probe_pattern: str
+
+
 class ModelConfig(_Strict):
     target_approval_rate: float = Field(gt=0, lt=1)
     calibration_method: Literal["isotonic", "sigmoid"]
     optuna_trials: int = Field(gt=0)
     scorecard: ScorecardConfig
+    gbm: GBMConfig
 
 
 class ExplainConfig(_Strict):

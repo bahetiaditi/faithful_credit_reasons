@@ -105,7 +105,19 @@ protected:                      # Section 4.4: excluded from the model, kept for
 model:                          # Sections 5.2 and 5.3
   target_approval_rate: 0.85    # tau is a policy choice, set on validation weeks
   calibration_method: isotonic  # isotonic | sigmoid
-  optuna_trials: 50
+  optuna_trials: 40             # C9: bounded search; each trial early-stops on validation weeks
+  gbm:                          # G1 and G2 (C9, C10)
+    tuning_sample_cases: 300000   # stratified training subsample the search runs on
+    tuning_learning_rate: 0.1
+    tuning_timeout_minutes: 60
+    final_learning_rate: 0.05     # the chosen parameters are refit on all training weeks at this rate
+    early_stopping_rounds: 100
+    max_rounds: 5000
+    n_jobs: -1
+    # C9 leakage probe: static_0 summaries whose names say "last" (last value, or a
+    # window ending at the data snapshot, which was taken up to ~30 days after the decision)
+    leakage_probe_family: static_0
+    leakage_probe_pattern: "(?i)last"
   scorecard:                    # S0, Section 5.2 (C8)
     max_features: 30
     min_iv: 0.02                # below this a feature carries almost no signal

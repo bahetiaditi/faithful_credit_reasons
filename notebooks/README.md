@@ -119,3 +119,18 @@ unzip -o -j ~/Downloads/c07_results.zip split_lock.json -d configs
 python scripts/smoke_c07.py --local --bundle ~/Downloads/fcr_sample.zip
 python -m pytest -q
 ```
+
+## Two notebooks from C9 on
+
+Building the feature table and training models are separate notebooks, so each
+saved output becomes its own Dataset:
+
+| Notebook | Inputs | Driver cell ends with | Output becomes |
+| --- | --- | --- | --- |
+| `fcr-build` | the competition | `smoke_c05.py`, then `smoke_c07.py --clean-working` | a new version of `fcr-features` |
+| `fcr-models` | `fcr-features` (latest version), and the competition for column descriptions in printouts | the model scripts, e.g. `smoke_c08.py`, then `smoke_c09.py` | `fcr-models` (models/g1.txt and its metadata) |
+
+Run `fcr-build` only when the features change. In `fcr-models`, attach the
+newest `fcr-features` version before Save & Run All; every model script checks
+the dataset against `configs/split_lock.json` and the manifest's hashes, so a
+stale or modified version fails loudly instead of training on the wrong table.

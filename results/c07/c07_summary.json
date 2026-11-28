@@ -1,20 +1,20 @@
 {
- "commit": "fb71b79",
- "n_features": 467,
+ "commit": "3833f48",
+ "n_features": 451,
  "cases": 1526659,
  "sample_cases": 50000,
  "status_counts": [
   {
    "status": "dropped:constant",
-   "len": 30
+   "len": 24
   },
   {
    "status": "dropped:correlated",
-   "len": 194
+   "len": 192
   },
   {
    "status": "dropped:missing",
-   "len": 268
+   "len": 260
   },
   {
    "status": "excluded:protected",
@@ -26,10 +26,10 @@
   },
   {
    "status": "kept",
-   "len": 467
+   "len": 451
   }
  ],
- "elapsed_s": 87.1,
- "peak_memory_gb": 16.51,
+ "elapsed_s": 73.8,
+ "peak_memory_gb": 16.19,
  "failures": []
 }

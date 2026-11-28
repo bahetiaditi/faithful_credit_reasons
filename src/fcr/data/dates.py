@@ -131,7 +131,9 @@ def compose_year_month(df: pl.DataFrame, pairs: tuple[tuple[str, str], ...]) -> 
             continue
         if present != (True, True):
             raise ValueError(f"year/month pair ({year}, {month}): only one column is in the table")
-        y, m = pl.col(year).cast(pl.Int32), pl.col(month).cast(pl.Int32)
+        # NaN and null both mean missing; years and months are whole numbers in any float column
+        df = df.with_columns(pl.col(year, month).cast(pl.Float64).fill_nan(None))
+        y, m = pl.col(year).cast(pl.Int32, strict=False), pl.col(month).cast(pl.Int32, strict=False)
         valid = y.is_not_null() & m.is_between(1, 12)
         stats = df.select(
             (pl.col(year).is_null() != pl.col(month).is_null()).sum().alias("mismatch"),
@@ -182,6 +184,13 @@ def apply_date_rules(df: pl.DataFrame, family_key: str, roles: DateRoles) -> tup
         anchor = pl.coalesce([pl.col(c) for c in anchors])
         keep = anchor.is_null() | (anchor <= pl.col(DECISION))
         diag["rows_dropped_by_anchor"] = int(parsed.select((~keep).sum()).item())
+        # what the dropped rows carried: positive days-past-due values there would have
+        # been post-decision payment behaviour leaking into the features
+        dpd = [c for c in parsed.columns if c.endswith("P")]
+        diag["anchor_dropped_positive"] = parsed.filter(~keep).select(
+            [(pl.col(c) > 0).sum().alias(c) for c in dpd]).row(0, named=True) if dpd else {}
+        diag["anchor_dropped_non_null"] = parsed.filter(~keep).select(
+            [pl.col(c).is_not_null().sum().alias(c) for c in dpd]).row(0, named=True) if dpd else {}
         diag["rows_without_anchor"] = int(parsed.select(anchor.is_null().sum()).item())
         parsed = parsed.filter(keep)
     else:

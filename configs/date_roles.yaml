@@ -49,6 +49,10 @@ anchors:
   credit_bureau_a_1: [dateofcredstart_181D, dateofcredstart_739D]  # two complementary column sets
   credit_bureau_b_1: [contractdate_551D]
   credit_bureau_b_2: [pmts_date_1107D]                       # one payment-history row
+  # C5.3: the payment month composed in C5.2 (active / closed contract). C5.2's run
+  # showed 28% of active-contract payment rows (18.5M) dated after the decision,
+  # mostly 3-12 months after, which cannot be known at decision time.
+  credit_bureau_a_2: [pmts_ym_1139D, pmts_ym_507D]
   debitcard_1: [openingdate_857D]
   deposit_1: [openingdate_313D]
   # tax_registry_a_1 has no anchor: its only date is a retrieval timestamp (above).
