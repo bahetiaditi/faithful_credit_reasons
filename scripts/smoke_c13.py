@@ -31,6 +31,26 @@ MIN_MONTH_CASES = 500
 TOP_G2 = 30
 
 
+def models_dataset_commit(root: Path) -> str | None:
+    """The dataset the production model was trained on, as C11 recorded it with the threshold.
+    results/c07 only says which build was last committed there, which can lag (it did until C14)."""
+    path = root / "results/c11/thresholds.json"
+    return json.loads(path.read_text()).get("dataset_commit") if path.is_file() else None
+
+
+def c07_consistency(root: Path) -> str | None:
+    """A problem message if results/c07 describes a different dataset build than the models were trained on."""
+    expected = models_dataset_commit(root)
+    path = root / "results/c07/dataset_manifest.json"
+    if expected is None or not path.is_file():
+        return None
+    built = json.loads(path.read_text())["commit"]
+    if built != expected:
+        return (f"results/c07 is from the {built} build but the models were trained on {expected}: commit the "
+                f"c07_results.zip of the {expected} build (fcr-build output) so the card's feature counts match")
+    return None
+
+
 def coverage_check(root: Path, data_dir: Path) -> tuple[list[dict], list[dict], list[str]]:
     sample = pl.read_parquet(data_dir / "sample.parquet")
     s0 = json.loads((root / "results/c08/s0_metrics.json").read_text())["features"]
@@ -70,9 +90,9 @@ def main() -> int:
             print(f"no sample in {data_dir}; install it with smoke_c07.py --local --bundle <fcr_sample.zip>")
             return 1
         manifest = json.loads((data_dir / "dataset_manifest.json").read_text())
-        expected = json.loads((root / "results/c07/dataset_manifest.json").read_text())["commit"]
+        expected = models_dataset_commit(root)
         if manifest["commit"] != expected:
-            print(f"NOTE: the sample was built at {manifest['commit']}, the models at {expected}; "
+            print(f"NOTE: the sample was built at {manifest['commit']}, the models were trained on {expected}; "
                   "install the newest fcr_sample.zip for an exact match")
         rows, breaks, missing = coverage_check(root, data_dir)
         out = root / "results" / "c13"
@@ -90,6 +110,9 @@ def main() -> int:
         if missing:
             print(f"  not in this sample (older build): {', '.join(missing)}")
 
+    stale = c07_consistency(root)
+    if stale:
+        failures.append(stale)
     card = render(Evidence.load(root), git_commit())
     problems = missing_sections(card)
     failures += problems

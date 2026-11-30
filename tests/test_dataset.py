@@ -117,3 +117,28 @@ def test_locate_skips_a_sample_only_manifest_kaggle_unzipped_at_the_root(dataset
     assert (root / MANIFEST).is_file() and not (root / FULL).is_file()
     assert locate_feature_dataset(cfg, tmp_path / "input") == root / "fcr_features"
     assert locate_feature_dataset(cfg, tmp_path / "input", need=(SAMPLE,)) == root
+
+
+def test_config_fingerprint_ignores_model_settings_and_comments(tmp_path, repo_root):
+    import shutil
+
+    from fcr.data.dataset import FINGERPRINT_SCHEME, config_fingerprint, fingerprint_status
+    (tmp_path / "configs").mkdir()
+    for name in ("config.yaml", "date_roles.yaml"):
+        shutil.copy(repo_root / "configs" / name, tmp_path / "configs" / name)
+    before = config_fingerprint(tmp_path)
+    cfg = tmp_path / "configs" / "config.yaml"
+    text = cfg.read_text()
+    cfg.write_text(text.replace("optuna_trials: 40", "optuna_trials: 41") + "\n# a new comment\n")
+    assert config_fingerprint(tmp_path) == before
+    cfg.write_text(text.replace("max_missing_share: 0.95", "max_missing_share: 0.9"))
+    assert config_fingerprint(tmp_path) != before
+    cfg.write_text(text)
+    roles = tmp_path / "configs" / "date_roles.yaml"
+    roles.write_text(roles.read_text() + "\n# comment only\n")
+    assert config_fingerprint(tmp_path) == before
+    assert fingerprint_status({"config_fingerprint": before}, tmp_path) == "legacy"
+    assert fingerprint_status({"config_fingerprint": before, "config_fingerprint_scheme": FINGERPRINT_SCHEME},
+                              tmp_path) == "match"
+    assert fingerprint_status({"config_fingerprint": "0" * 16, "config_fingerprint_scheme": FINGERPRINT_SCHEME},
+                              tmp_path) == "changed"

@@ -40,6 +40,8 @@ class Scored:
     source: str                                   # where it came from: a path, or "quick fit"
     s0: S0 | None = None
     booster: object | None = None                 # LightGBM models only
+    categorical: set[str] | None = None           # LightGBM models only: how raw() encodes its input,
+    levels: dict | None = None                    # so explainers can build exactly the same matrix (C14)
 
     def pd(self, df: pl.DataFrame) -> np.ndarray:
         return self.calibrator.predict(self.raw(df))
@@ -132,6 +134,7 @@ def load_suite(run, features: list[str], categorical: set[str], levels: dict) ->
             rv = raw_fn(run.validation)
             c = cal.fit(rv, run.validation["target"].to_numpy(), "sigmoid")
             found = (c, cal.set_threshold(rv, c, run.cfg.model.target_approval_rate))
-        suite[name] = Scored(name, raw_fn, found[0], found[1], source, s0,
-                             booster if name != "S0" else None)
+        lgbm = name != "S0"
+        suite[name] = Scored(name, raw_fn, found[0], found[1], source, s0, booster if lgbm else None,
+                             mcats if lgbm else None, mlevels if lgbm else None)
     return Suite(suite, fitted)

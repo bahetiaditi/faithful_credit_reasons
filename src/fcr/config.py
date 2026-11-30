@@ -189,6 +189,8 @@ class ExplainConfig(_Strict):
     max_reasons: int = Field(ge=1, le=4)
     shap_background_rows: int = Field(gt=0)
     reference_population: Literal["all", "approved_near_threshold"]
+    # R-approved (C14): training approvals in the riskiest this-share of approved scores, i.e. just below tau
+    reference_band_share: float = Field(gt=0, le=1)
 
 
 class RecourseConfig(_Strict):

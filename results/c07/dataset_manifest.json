@@ -1,9 +1,9 @@
 {
  "name": "fcr-features",
- "commit": "3833f48",
- "created_utc": "2026-11-27T14:29:17Z",
- "config_fingerprint": "20ef92ce74cb6ab8",
- "n_features": 451,
+ "commit": "a04a6f3",
+ "created_utc": "2026-11-28T17:19:37Z",
+ "config_fingerprint": "450c5bfb46c2b5c1",
+ "n_features": 453,
  "features": [
   "actualdpd_943P__max",
   "annuity_853A__mean",
@@ -130,6 +130,7 @@
   "debtoverdue_47A__max",
   "description_351M__n_unique",
   "dpdmax_139P__max",
+  "dpdmax_757P__max",
   "dpdmax_757P__count",
   "dpdmax_757P__count_positive",
   "financialinstitution_382M__n_unique",
@@ -193,13 +194,16 @@
   "overdueamount_31A__max",
   "overdueamount_659A__max",
   "overdueamountmax2_14A__max",
+  "overdueamountmax2_398A__mean",
   "overdueamountmax2date_1002D__mean",
   "overdueamountmax2date_1002D__min",
   "overdueamountmax2date_1002D__max",
   "overdueamountmax2date_1142D__min",
   "overdueamountmax2date_1142D__max",
   "overdueamountmax_155A__min",
+  "overdueamountmax_155A__max",
   "overdueamountmax_35A__min",
+  "overdueamountmax_35A__max",
   "periodicityofpmts_1102L__mean",
   "periodicityofpmts_1102L__min",
   "periodicityofpmts_1102L__max",
@@ -254,19 +258,17 @@
   "collaterals_typeofguarante_669M__n_unique",
   "pmts_dpd_1073P__max",
   "pmts_dpd_1073P__count",
-  "pmts_dpd_303P__mean",
   "pmts_dpd_303P__min",
-  "pmts_dpd_303P__max",
   "pmts_dpd_303P__count",
+  "pmts_dpd_303P__count_positive",
   "pmts_overdue_1140A__min",
   "pmts_overdue_1140A__max",
-  "pmts_overdue_1152A__mean",
   "pmts_overdue_1152A__min",
-  "pmts_overdue_1152A__max",
   "subjectroles_name_541M__n_unique",
   "pmts_ym_1139D__mean",
   "pmts_ym_1139D__min",
   "pmts_ym_1139D__max",
+  "pmts_ym_1139D__count",
   "pmts_ym_507D__min",
   "collater_typofvalofguarant_298M__mode",
   "collater_typofvalofguarant_407M__mode",
@@ -459,18 +461,18 @@
  ],
  "files": {
   "features.parquet": {
-   "sha256": "08054ae16f2a70949b7c5c9497b38cd301c8e1cb0ce6311b2ae11b19a2bbdafd",
-   "bytes": 494595526,
+   "sha256": "e7c80f6bbc84656f6bed8d6c723389dff5ec24e7f55a0c17c5ac2fe42cd43474",
+   "bytes": 496302919,
    "rows": 1526659
   },
   "slices.parquet": {
-   "sha256": "4e39082f8392fc0c738fbee85289825b326bc95f9ff22ec05be950d3f1d9eb29",
-   "bytes": 10543372,
+   "sha256": "e3a791ca26e5be24787ec0cacd7b49a52f69b2f4b90776ac35945a44674919a1",
+   "bytes": 10527581,
    "rows": 1526659
   },
   "sample.parquet": {
-   "sha256": "e0b5369fd38ad979ffc2a56185b6d828f5a45adb271291d497c714253718736f",
-   "bytes": 16913016,
+   "sha256": "b325fb9df877f463f849a9b578b181615decc3176b44435ed094a6961abaf2a3",
+   "bytes": 16980325,
    "rows": 50000
   },
   "sample_slices.parquet": {
@@ -479,8 +481,8 @@
    "rows": 50000
   },
   "feature_registry.csv": {
-   "sha256": "87ca794c2b1fdea34f9080cd7f99e5fbeb33a300670a46219a4099eeab518c1c",
-   "bytes": 128678,
+   "sha256": "d0f1d32936fdd4334d26da11ad100ca916e5bfd75a3f6240667422a565c98cdb",
+   "bytes": 128560,
    "rows": null
   },
   "category_levels.json": {

@@ -49,13 +49,35 @@ def sha256_file(path: str | Path) -> str:
     return h.hexdigest()
 
 
+# The config that decides the feature table: the seed (sample and correlation-screen draws), the data and
+# split settings, every feature rule, the protected and proxy lists, and the date roles. Model, calibration,
+# explanation and LLM settings are left out, so editing them never claims the dataset is stale (C14).
+FINGERPRINT_SCHEME = "feature-sections-v2"
+FINGERPRINT_SECTIONS = ("project.seed", "data", "split", "features", "protected")
+
+
 def config_fingerprint(root: Path | None = None) -> str:
-    """sha256 (first 16 hex) of the two config files that decide the feature table."""
+    """sha256 (first 16 hex) of the feature-deciding config, parsed and serialised canonically, so comments
+    and formatting do not count. Before C14 the whole of both files was hashed (no scheme in the manifest)."""
+    import yaml
     root = root or repo_root()
-    h = hashlib.sha256()
-    for rel in ("configs/config.yaml", "configs/date_roles.yaml"):
-        h.update((root / rel).read_bytes())
-    return h.hexdigest()[:16]
+    cfg = yaml.safe_load((root / "configs/config.yaml").read_text())
+    picked = {}
+    for dotted in FINGERPRINT_SECTIONS:
+        value = cfg
+        for key in dotted.split("."):
+            value = value[key]
+        picked[dotted] = value
+    picked["date_roles"] = yaml.safe_load((root / "configs/date_roles.yaml").read_text())
+    blob = json.dumps(picked, sort_keys=True, default=str).encode()
+    return hashlib.sha256(blob).hexdigest()[:16]
+
+
+def fingerprint_status(manifest: dict, root: Path | None = None) -> str:
+    """"match", "changed", or "legacy" (a dataset written before C14, whose whole-file hash cannot be compared)."""
+    if manifest.get("config_fingerprint_scheme") != FINGERPRINT_SCHEME:
+        return "legacy"
+    return "match" if manifest.get("config_fingerprint") == config_fingerprint(root) else "changed"
 
 
 @dataclass(frozen=True)
@@ -103,6 +125,7 @@ def write_feature_dataset(out_dir: Path, matrix: pl.DataFrame, slices: pl.DataFr
         "commit": commit,
         "created_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "config_fingerprint": config_fingerprint(),
+        "config_fingerprint_scheme": FINGERPRINT_SCHEME,
         "n_features": len(features),
         "features": features,
         "files": files,

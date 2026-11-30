@@ -58,6 +58,7 @@ class Evidence:
     coverage: list[dict] | None
     registry: list[dict] | None
     g2_importance: list[dict] | None
+    shap: dict | None = None
 
     @classmethod
     def load(cls, root: Path) -> Evidence:
@@ -70,7 +71,7 @@ class Evidence:
             thresholds=_json(r, "c11/thresholds.json"), gini=_json(r, "c12/gini_trend.json"),
             psi=_csv(r, "c12/psi.csv"), fairness=_csv(r, "c12/fairness.csv"), drift=_csv(r, "c12/reason_drift.csv"),
             coverage=_csv(r, "c13/coverage_breaks.csv"), registry=_csv(r, "c07/feature_registry.csv"),
-            g2_importance=_csv(r, "c10/g2_importance.csv"))
+            g2_importance=_csv(r, "c10/g2_importance.csv"), shap=_json(r, "c14/c14_summary.json"))
 
 
 def _table(header: list[str], rows: list[list[str]]) -> str:
@@ -218,9 +219,7 @@ def render(ev: Evidence, commit: str) -> str:
 
     s["8. Fairness slices"] = _fairness(ev.fairness)
 
-    s["9. Explanations"] = (f"{PENDING}: SHAP attributions against two reference populations (C14), reason groups and "
-                            "the claim verifier (C15-C17), recourse (C16), and the LLM letter conditions with their "
-                            "verified pass rates (C18-C25).")
+    s["9. Explanations"] = _explanations(ev.shap)
     s["10. Test-week performance"] = (f"{PENDING} (C23). Test weeks 78-91 have not been read by any model, calibration or "
                                       "threshold step; the guard in `fcr.models.guard` raises if they are.")
     s["11. Limitations and risks"] = "\n".join([
@@ -242,6 +241,49 @@ def render(ev: Evidence, commit: str) -> str:
     for h in HEADINGS:
         lines += [f"## {h}", "", s[h], ""]
     return "\n".join(lines)
+
+
+def _explanations(c14: dict | None) -> str:
+    if not c14:
+        return (f"{PENDING}: SHAP attributions against two reference populations (C14), reason groups and "
+                "the claim verifier (C15-C17), recourse (C16), and the LLM letter conditions with their "
+                "verified pass rates (C18-C25).")
+    refs = c14["references"]
+    k = c14["max_reasons"]
+    rows = []
+    for name in ("approved_near_threshold", "all"):
+        r = refs.get(name)
+        if r is None:
+            continue
+        rows.append([r["reference"]["label"], f"{r['reference']['rows']:,}", f"{r['base_raw']:.3f}", pct(r["base_pd"], 2),
+                     f"{r['max_additivity_error']:.1e}", pct(r[f"mean_top{k}_share_of_positive"]),
+                     pct(r["mean_masked_share_of_positive"]), pct(r["first_feature_masked_share"])])
+    cmp = c14["reference_comparison"]
+    ex = c14["explained"]
+    return "\n".join([
+        f"**Method.** Interventional TreeSHAP on {c14['model']}'s raw log-odds, the score the threshold is written on, "
+        "computed by `fcr.explain.treeshap` because shap's interventional mode rejects categorical splits. It is exact: "
+        "the tests match brute-force Shapley values and shap itself on numeric-only models, and the parsed trees route "
+        f"every row as LightGBM does ({'identical' if c14['leaf_mismatch_share'] == 0 else 'mismatch'} on "
+        f"{c14['leaf_check_rows']:,} applicants x {c14['trees']:,} trees).",
+        "",
+        "**Reference populations,** both drawn from training weeks and fixed by a fingerprint: R-approved, training "
+        "applicants the model approves whose score lies in the riskiest 10% of approvals (the reference letters use: "
+        "\"what separates me from someone approved?\"), and R-all, a random sample of training applicants.",
+        "",
+        f"On {ex['explained']:,} of the {ex['rejected']:,} rejected validation applicants:",
+        "",
+        _table(["reference", "rows", "base value (raw)", "base PD", "max additivity error",
+                f"top-{k} features' share of the push", "masked features' share", "first feature masked"], rows),
+        "",
+        f"How much the reference moves the answer: the first feature agrees between the two references for "
+        f"{pct(cmp['first_feature_agreement'])} of applicants, and the top-{k} positive features have a mean Jaccard "
+        f"overlap of {cmp[f'mean_top{k}_jaccard']:.2f}. These are feature-level numbers; reasons are reason groups "
+        "(C15), and the pre-registered comparison at group level is ablation M2 (C17).",
+        "",
+        f"{PENDING}: reason groups and the true adverse set (C15), recourse (C16), stability (C17), and the LLM letter "
+        "conditions with their verified pass rates (C18-C25).",
+    ])
 
 
 def _drift_sentence(drift: list[dict] | None) -> str:

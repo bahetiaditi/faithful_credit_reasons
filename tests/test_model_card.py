@@ -44,3 +44,22 @@ def test_missing_sections_catches_gaps():
     assert missing_sections("# x\n") == [f"missing: {h}" for h in HEADINGS]
     card = "\n".join(f"## {h}\n\ntext\n" for h in HEADINGS).replace("## 3. Data\n\ntext\n", "## 3. Data\n\n")
     assert missing_sections(card) == ["empty: 3. Data"]
+
+
+def test_explanations_section_fills_from_c14(repo_root, tmp_path):
+    shutil.copytree(repo_root / "results", tmp_path / "results")
+    ref = {"reference": {"label": "R-approved", "rows": 1000}, "base_raw": -3.2, "base_pd": 0.035,
+           "max_additivity_error": 1e-14, "mean_top4_share_of_positive": 0.41, "mean_masked_share_of_positive": 0.12,
+           "first_feature_masked_share": 0.08}
+    c14 = {"model": "G2", "max_reasons": 4, "leaf_mismatch_share": 0.0, "leaf_check_rows": 2000, "trees": 1009,
+           "explained": {"explained": 5000, "rejected": 13931},
+           "references": {"approved_near_threshold": ref,
+                          "all": {**ref, "reference": {"label": "R-all", "rows": 1000}, "base_raw": -4.0}},
+           "reference_comparison": {"first_feature_agreement": 0.55, "mean_top4_jaccard": 0.48}}
+    (tmp_path / "results" / "c14").mkdir()
+    (tmp_path / "results" / "c14" / "c14_summary.json").write_text(json.dumps(c14))
+    card = render(Evidence.load(tmp_path), "abc1234")
+    body = card.split("## 9. Explanations\n", 1)[1].split("\n## ", 1)[0].strip()
+    assert not body.startswith(PENDING)
+    assert "| R-approved | 1,000 | -3.200 | 3.50% |" in body and "55.0%" in body and "0.48" in body
+    assert missing_sections(card) == []

@@ -30,7 +30,7 @@ import polars as pl
 from fcr.config import load_config, resolve_path
 from fcr.data.build import ensure_features
 from fcr.data.dataset import (
-    LEVELS, MANIFEST, committed_lock, config_fingerprint, install_sample_bundle, load_feature_table,
+    LEVELS, MANIFEST, committed_lock, fingerprint_status, install_sample_bundle, load_feature_table,
     write_feature_dataset, write_sample_bundle,
 )
 from fcr.data.loader import discover_families, load_base
@@ -85,8 +85,13 @@ def run_local(cfg, bundle: Path | None) -> int:
     print(f"mode: LOCAL   commit {git_commit()}   sample built at {m['commit']} on {m['created_utc']}")
     print(f"hashes, feature list and split lock verified ({m['n_features']} features)")
     failures: list[str] = []
-    if m["config_fingerprint"] != config_fingerprint():
-        print("NOTE: configs/ changed since the dataset was built; rebuild it before modelling on changed features")
+    status = fingerprint_status(m)
+    if status == "changed":
+        print("NOTE: the feature-deciding config (seed, data, split, features, protected, date roles) changed since "
+              "the dataset was built; rebuild it before modelling on changed features")
+    elif status == "legacy":
+        print("note: this dataset predates C14's narrower config fingerprint, so its config cannot be compared "
+              "automatically; it is current unless features, protected, split or date roles changed since it was built")
     _sample_check(table, m, failures)
     levels = json.loads((data_dir / LEVELS).read_text())
     for f, keep in levels.items():

@@ -137,8 +137,11 @@ model:                          # Sections 5.2 and 5.3
 
 explain:                        # Section 6
   max_reasons: 4                # Reg B commentary: more than four is unlikely to help
-  shap_background_rows: 1000
-  reference_population: approved_near_threshold   # all | approved_near_threshold
+  shap_background_rows: 1000     # rows in each reference population (interventional TreeSHAP cost scales with it)
+  reference_population: approved_near_threshold   # all | approved_near_threshold; the one letters use
+  # C14: R-approved is drawn from training applicants the production model approves whose score lies in
+  # the riskiest 10% of approvals, so "approved, just below tau". Both references come from training weeks.
+  reference_band_share: 0.10
 
 recourse:                       # Section 6.4
   bound_percentiles: [5, 95]

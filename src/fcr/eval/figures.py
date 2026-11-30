@@ -198,3 +198,41 @@ def plot_psi(psi: pl.DataFrame, path: Path, title: str) -> Path:
     fig.savefig(path, dpi=150)
     plt.close(fig)
     return path
+
+
+# Two reference populations for one model (C14): the reference letters use (R-approved) in the
+# production model's colour, the comparison reference (R-all) recessive grey. Identity is also in the
+# legend, so colour is never the only cue.
+REFERENCE_COLORS = {"R-approved": MODEL_COLORS["G2"], "R-all": "#9c9c9c"}
+
+
+def plot_reference_attribution(table: pl.DataFrame, path: Path, title: str, top: int = 15) -> Path:
+    """Paired horizontal bars: mean push toward default per feature under each reference.
+
+    `table` has columns feature, reference (label) and mean_positive_phi; features are ordered by the
+    first reference in REFERENCE_COLORS.
+    """
+    lead = next(iter(REFERENCE_COLORS))
+    order = (table.filter(pl.col("reference") == lead).sort("mean_positive_phi", descending=True)
+             .head(top)["feature"].to_list())
+    refs = [r for r in REFERENCE_COLORS if r in set(table["reference"].to_list())]
+    fig, ax = plt.subplots(figsize=(9, 0.42 * len(order) + 1.6))
+    y = np.arange(len(order))[::-1]
+    h = 0.8 / len(refs)
+    for i, ref in enumerate(refs):
+        vals = dict(table.filter(pl.col("reference") == ref).select("feature", "mean_positive_phi").iter_rows())
+        ax.barh(y + (len(refs) / 2 - i - 0.5) * h, [vals.get(f, 0.0) for f in order], height=h * 0.9,
+                color=REFERENCE_COLORS[ref], label=ref)
+    ax.set_yticks(y, order, fontsize=8, color=TEXT)
+    ax.set_xlabel("Mean attribution toward default over rejected applicants (log-odds, negatives as 0)",
+                  color=TEXT_2, fontsize=9)
+    ax.set_title(title, color=TEXT, fontsize=12, loc="left")
+    ax.legend(frameon=False, fontsize=9, labelcolor=TEXT, loc="lower right")
+    _style(ax)
+    ax.grid(axis="y", visible=False)
+    ax.grid(axis="x", color=GRID, linewidth=0.8)
+    fig.tight_layout()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(path, dpi=150)
+    plt.close(fig)
+    return path
