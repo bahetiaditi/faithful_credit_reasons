@@ -1,0 +1,31 @@
+{
+ "commit": "4fb132d",
+ "dataset_commit": "a04a6f3",
+ "mode": "REAL",
+ "method": "auto",
+ "chosen": {
+  "S0": "sigmoid",
+  "G1": "sigmoid",
+  "G2": "sigmoid"
+ },
+ "tau": 0.04370483712425278,
+ "raw_threshold": -2.9466469391631627,
+ "achieved_approval": 0.8500053838699257,
+ "ece": {
+  "S0": {
+   "before": 0.007909049460807957,
+   "after": 0.003049381489669349
+  },
+  "G1": {
+   "before": 0.0033732706074839397,
+   "after": 0.0013998837526317668
+  },
+  "G2": {
+   "before": 0.0035263906449764094,
+   "after": 0.0016258235154482223
+  }
+ },
+ "elapsed_s": 731.3,
+ "peak_memory_gb": 14.56,
+ "failures": []
+}

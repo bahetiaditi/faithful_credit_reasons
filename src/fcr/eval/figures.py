@@ -155,3 +155,46 @@ def plot_reliability(panels: dict[str, dict[str, dict[str, np.ndarray]]], path: 
     fig.savefig(path, dpi=150)
     plt.close(fig)
     return path
+
+
+# Categorical slots from the reference palette, fixed per model so colour follows the model.
+MODEL_COLORS = {"S0": "#257de0", "G1": "#f47230", "G2": "#00b894"}
+
+
+def plot_weekly_gini(series: dict[str, pl.DataFrame], path: Path, title: str) -> Path:
+    """One line per model: Gini by week, labelled at the line ends."""
+    fig, ax = plt.subplots(figsize=(9, 4.2))
+    for name, w in series.items():
+        x, g = w["week"].to_numpy(), w["gini"].to_numpy()
+        ax.plot(x, g, color=MODEL_COLORS.get(name, SERIES_1), linewidth=2, marker="o", markersize=4, label=name)
+        ax.text(x[-1] + 0.25, g[-1], name, color=TEXT, fontsize=9, va="center")
+    ax.set_ylabel("Gini (2 x AUC - 1)", color=TEXT_2, fontsize=9)
+    ax.set_xlabel("Week", color=TEXT_2, fontsize=9)
+    ax.set_title(title, color=TEXT, fontsize=12, loc="left")
+    ax.legend(frameon=False, fontsize=9, labelcolor=TEXT, loc="lower left")
+    _style(ax)
+    fig.tight_layout()
+    fig.savefig(path, dpi=150)
+    plt.close(fig)
+    return path
+
+
+def plot_psi(psi: pl.DataFrame, path: Path, title: str) -> Path:
+    """Horizontal bars: largest PSI per feature (score first), with the 0.1 and 0.25 conventions marked."""
+    d = psi.sort("psi")
+    fig, ax = plt.subplots(figsize=(9, 0.26 * d.height + 1.4))
+    colors = [BLUE_RAMP[6] if n == "score" else BLUE_RAMP[3] for n in d["name"]]
+    ax.barh(d["name"].to_list(), d["psi"].to_numpy(), color=colors, height=0.7)
+    for x, label in ((0.1, "0.1 moderate"), (0.25, "0.25 major")):
+        ax.axvline(x, color=MARKER, linewidth=1, linestyle="--")
+        ax.text(x, d.height - 0.4, f" {label}", color=TEXT_2, fontsize=8, va="bottom")
+    ax.set_xlabel("PSI against training weeks (largest month)", color=TEXT_2, fontsize=9)
+    ax.set_title(title, color=TEXT, fontsize=12, loc="left")
+    ax.tick_params(axis="y", labelsize=8)
+    _style(ax)
+    ax.grid(axis="y", visible=False)
+    ax.grid(axis="x", color=GRID, linewidth=0.8)
+    fig.tight_layout()
+    fig.savefig(path, dpi=150)
+    plt.close(fig)
+    return path

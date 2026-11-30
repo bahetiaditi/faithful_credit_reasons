@@ -1,0 +1,31 @@
+{
+ "model": "G2",
+ "calibration": "g2_calibration.json",
+ "raw_threshold": -2.9466469391631627,
+ "tau": 0.04370483712425278,
+ "approval_target": 0.85,
+ "achieved_validation_approval": 0.8500053838699257,
+ "decision": "reject if raw log-odds >= raw_threshold",
+ "dataset_commit": "a04a6f3",
+ "commit": "4fb132d",
+ "per_model": {
+  "S0": {
+   "approval_target": 0.85,
+   "raw_threshold": -2.858212692027438,
+   "tau": 0.04058501918112331,
+   "achieved_approval": 0.8500053838699257
+  },
+  "G1": {
+   "approval_target": 0.85,
+   "raw_threshold": -2.9374874986186734,
+   "tau": 0.04382081548465386,
+   "achieved_approval": 0.8500053838699257
+  },
+  "G2": {
+   "approval_target": 0.85,
+   "raw_threshold": -2.9466469391631627,
+   "tau": 0.04370483712425278,
+   "achieved_approval": 0.8500053838699257
+  }
+ }
+}
