@@ -1,18 +1,18 @@
 feature,iv,n_bins,binning_status,selected,reason
 avgdpdtolclosure24_3658938P,0.30483237341999886,4,OPTIMAL,true,""
-pmts_dpd_303P__mean,0.28798185756416733,7,OPTIMAL,true,""
 pctinstlsallpaidlate1d_3546856L,0.2738982949312441,6,OPTIMAL,false,woe correlation 0.71 with avgdpdtolclosure24_3658938P
-pmts_overdue_1152A__mean,0.2695411020295494,7,OPTIMAL,false,woe correlation 0.86 with pmts_dpd_303P__mean
 dpdmax_139P__max,0.26707928395119307,5,OPTIMAL,true,""
-pmts_dpd_1073P__max,0.26572565353293776,5,OPTIMAL,false,woe correlation 0.99 with dpdmax_139P__max
+pmts_dpd_1073P__max,0.24992098945552313,4,OPTIMAL,false,woe correlation 0.93 with dpdmax_139P__max
 maxdbddpdtollast12m_3658940P,0.2470941761352216,6,OPTIMAL,false,woe correlation 0.61 with avgdpdtolclosure24_3658938P
 pctinstlsallpaidlate4d_3546849L,0.24421161499963714,5,OPTIMAL,false,woe correlation 0.70 with avgdpdtolclosure24_3658938P
-pmts_dpd_303P__max,0.23618231468668333,6,OPTIMAL,false,woe correlation 0.95 with pmts_dpd_303P__mean
+overdueamountmax2_398A__mean,0.24388954581360187,7,OPTIMAL,true,""
+dpdmax_757P__max,0.23589720306712825,6,OPTIMAL,false,woe correlation 0.77 with overdueamountmax2_398A__mean
 numberofoverdueinstlmax_1039L__max,0.2347179046536749,5,OPTIMAL,false,woe correlation 0.84 with dpdmax_139P__max
-numberofoverdueinstlmax_1151L__max,0.23068497758425288,5,OPTIMAL,false,woe correlation 0.92 with pmts_dpd_303P__mean
+numberofoverdueinstlmax_1151L__max,0.23068497758425288,5,OPTIMAL,false,woe correlation 0.78 with overdueamountmax2_398A__mean
+overdueamountmax_155A__max,0.23058978934464042,5,OPTIMAL,false,woe correlation 0.81 with dpdmax_139P__max
 maxdpdtolerance_577P__max,0.2293147042970306,4,OPTIMAL,false,woe correlation 0.61 with avgdpdtolclosure24_3658938P
-pmts_overdue_1140A__max,0.22870144525470695,5,OPTIMAL,false,woe correlation 0.81 with dpdmax_139P__max
 avgdbddpdlast24m_3658932P,0.2265497143549534,6,OPTIMAL,true,""
+pmts_overdue_1140A__max,0.22357995930436356,5,OPTIMAL,false,woe correlation 0.79 with dpdmax_139P__max
 maxdpdlast24m_143P,0.22194742012912877,5,OPTIMAL,true,""
 pctinstlsallpaidlate6d_3546844L,0.21995052133741608,4,OPTIMAL,false,woe correlation 0.66 with avgdpdtolclosure24_3658938P
 daysoverduetolerancedd_3976961L,0.2180454553091517,6,OPTIMAL,false,woe correlation 0.66 with avgdpdtolclosure24_3658938P
@@ -26,8 +26,8 @@ status_219L__mode,0.19338646335977197,3,OPTIMAL,true,""
 numberofoverdueinstlmaxdat_148D__min,0.19022252699266837,7,OPTIMAL,true,""
 maxdpdlast9m_1059P,0.18536517296134267,3,OPTIMAL,false,woe correlation 0.74 with maxdpdlast24m_143P
 maxdbddpdtollast6m_4187119P,0.18014837544079876,5,OPTIMAL,true,""
+overdueamountmax_35A__max,0.17711186684344787,6,OPTIMAL,false,woe correlation 0.88 with overdueamountmax2_398A__mean
 numinstlswithdpd5_4187116L,0.17706719430052734,5,OPTIMAL,false,woe correlation 0.60 with avgdpdtolclosure24_3658938P
-pmts_overdue_1152A__max,0.17703030314975549,6,OPTIMAL,false,woe correlation 0.75 with pmts_dpd_303P__mean
 maxdpdfrom6mto36m_3546853P,0.17109428190969583,4,OPTIMAL,false,woe correlation 0.80 with maxdpdlast24m_143P
 maxdpdlast6m_474P,0.16807158059887065,3,OPTIMAL,false,woe correlation 0.68 with maxdbddpdtollast6m_4187119P
 overdueamountmax_155A__min,0.15762477971414118,2,OPTIMAL,true,""
@@ -40,176 +40,179 @@ avgmaxdpdlast9m_3716943P,0.1473019968103582,2,OPTIMAL,false,woe correlation 0.66
 avgdbdtollast24m_4525197P,0.14278749258994833,4,OPTIMAL,true,""
 overdueamountmax2date_1002D__min,0.14270868552686675,7,OPTIMAL,false,woe correlation 0.90 with numberofoverdueinstlmaxdat_148D__min
 datelastinstal40dpd_247D,0.1408062092208556,1,OPTIMAL,true,""
-numrejects9m_859L,0.1385542924982893,3,OPTIMAL,false,adding it flips a coefficient sign (datelastinstal40dpd_247D)
+numrejects9m_859L,0.1385542924982893,3,OPTIMAL,true,""
 overdueamountmax2date_1142D__max,0.13808126039282204,6,OPTIMAL,false,woe correlation 0.65 with dpdmax_139P__max
 numberofoverdueinstlmaxdat_641D__max,0.1375353741534629,5,OPTIMAL,false,woe correlation 0.65 with dpdmax_139P__max
 maxdpdtolerance_577P__min,0.13453993345642154,2,OPTIMAL,true,""
-lastrejectdate_50D,0.13119558174479817,6,OPTIMAL,true,""
+pmts_dpd_303P__count_positive,0.1331616345331315,6,OPTIMAL,false,woe correlation 0.64 with overdueamountmax2_398A__mean
+lastrejectdate_50D,0.13119558174479817,6,OPTIMAL,false,woe correlation 0.69 with numrejects9m_859L
 overdueamountmaxdateym_2D__max,0.12921395675834474,8,OPTIMAL,true,""
-lastrejectcredamount_222A,0.12874781418396736,4,OPTIMAL,false,woe correlation 0.74 with lastrejectdate_50D
+lastrejectcredamount_222A,0.12874781418396736,4,OPTIMAL,false,woe correlation 0.62 with status_219L__mode
 maxdpdlast3m_392P,0.1274098828694427,2,OPTIMAL,true,""
-numinstpaidlate1d_3546852L,0.12453742470625576,7,OPTIMAL,false,"adding it flips a coefficient sign (avgdbddpdlast24m_3658932P, numinstpaidlate1d_3546852L)"
+numinstpaidlate1d_3546852L,0.12453742470625576,7,OPTIMAL,false,adding it flips a coefficient sign (numinstpaidlate1d_3546852L)
 overdueamountmax2date_1002D__mean,0.12424709573361573,6,OPTIMAL,false,woe correlation 0.71 with numberofoverdueinstlmaxdat_148D__min
-numinstlallpaidearly3d_817L,0.12167883064172881,9,OPTIMAL,false,adding it flips a coefficient sign (avgdbddpdlast24m_3658932P)
+numinstlallpaidearly3d_817L,0.12167883064172881,9,OPTIMAL,true,""
 numberofoverdueinstlmaxdat_641D__count,0.11788943391871047,3,OPTIMAL,false,woe correlation 0.68 with dpdmax_139P__max
 overdueamountmaxdateym_2D__mean,0.11601176656289863,10,OPTIMAL,false,woe correlation 0.85 with overdueamountmaxdateym_2D__max
 maxdpdtolerance_577P__count_positive,0.11406916111250176,4,OPTIMAL,false,woe correlation 0.62 with maxdpdlast24m_143P
-avgdbddpdlast3m_4187120P,0.1096745662637919,4,OPTIMAL,false,adding it flips a coefficient sign (avgdbddpdlast24m_3658932P)
-days120_123L,0.108710933639007,6,OPTIMAL,true,""
-overdueamountmax_35A__min,0.1086328933792951,2,OPTIMAL,true,""
-days90_310L,0.1052164515315922,5,OPTIMAL,false,woe correlation 0.90 with days120_123L
-days180_256L,0.10421343072932426,7,OPTIMAL,false,woe correlation 0.89 with days120_123L
-numinstlsallpaid_934L,0.10332111851341377,9,OPTIMAL,true,""
+avgdbddpdlast3m_4187120P,0.1096745662637919,4,OPTIMAL,false,"adding it flips a coefficient sign (avgdbddpdlast24m_3658932P, pctinstlsallpaidearl3d_427L)"
+days120_123L,0.108710933639007,6,OPTIMAL,false,adding it flips a coefficient sign (pctinstlsallpaidearl3d_427L)
+overdueamountmax_35A__min,0.1086328933792951,2,OPTIMAL,false,adding it flips a coefficient sign (avgdbddpdlast24m_3658932P)
+days90_310L,0.1052164515315922,5,OPTIMAL,true,""
+days180_256L,0.10421343072932426,7,OPTIMAL,false,woe correlation 0.80 with days90_310L
+numinstlsallpaid_934L,0.10332111851341377,9,OPTIMAL,false,woe correlation 0.88 with numinstlallpaidearly3d_817L
 datelastunpaid_3546854D,0.10323222640411772,3,OPTIMAL,false,"adding it flips a coefficient sign (avgdbddpdlast24m_3658932P, datelastunpaid_3546854D)"
-lastdelinqdate_224D,0.10247150744559048,3,OPTIMAL,false,adding it flips a coefficient sign (lastdelinqdate_224D)
-mobilephncnt_593L,0.10218059335855768,4,OPTIMAL,false,adding it flips a coefficient sign (datelastinstal40dpd_247D)
-numinstpaidearly5d_1087L,0.09803512752708815,6,OPTIMAL,false,adding it flips a coefficient sign (avgdbddpdlast24m_3658932P)
-maxdbddpdlast1m_3658939P,0.09796453960490073,4,OPTIMAL,false,adding it flips a coefficient sign (avgdbddpdlast24m_3658932P)
-numberofoverdueinstlmaxdat_148D__max,0.09781057126874487,5,OPTIMAL,true,""
-maxdpdinstldate_3546855D,0.09646989161826577,6,OPTIMAL,false,adding it flips a coefficient sign (maxdpdinstldate_3546855D)
-numberofoverdueinstlmax_1151L__min,0.095868163283687,2,OPTIMAL,false,woe correlation 0.80 with overdueamountmax_35A__min
-numinstpaidearly3dest_4493216L,0.09282754757145295,5,OPTIMAL,true,""
-pmtnum_8L__mean,0.09277514788375253,8,OPTIMAL,true,""
-overdueamountmax2date_1002D__max,0.08985689322787653,6,OPTIMAL,false,woe correlation 0.94 with numberofoverdueinstlmaxdat_148D__max
+lastdelinqdate_224D,0.10247150744559048,3,OPTIMAL,false,"adding it flips a coefficient sign (avgdbddpdlast24m_3658932P, lastdelinqdate_224D)"
+mobilephncnt_593L,0.10218059335855768,4,OPTIMAL,false,adding it flips a coefficient sign (pctinstlsallpaidearl3d_427L)
+numinstpaidearly5d_1087L,0.09803512752708815,6,OPTIMAL,false,"adding it flips a coefficient sign (avgdbddpdlast24m_3658932P, pctinstlsallpaidearl3d_427L)"
+maxdbddpdlast1m_3658939P,0.09796453960490073,4,OPTIMAL,false,"adding it flips a coefficient sign (avgdbddpdlast24m_3658932P, pctinstlsallpaidearl3d_427L)"
+numberofoverdueinstlmaxdat_148D__max,0.09781057126874487,5,OPTIMAL,false,coefficient sign flipped (+0.004): collinear with chosen features
+maxdpdinstldate_3546855D,0.09646989161826577,6,OPTIMAL,false,"adding it flips a coefficient sign (avgdbddpdlast24m_3658932P, maxdpdinstldate_3546855D)"
+numberofoverdueinstlmax_1151L__min,0.095868163283687,2,OPTIMAL,false,adding it flips a coefficient sign (avgdbddpdlast24m_3658932P)
+numinstpaidearly3dest_4493216L,0.09282754757145295,5,OPTIMAL,false,woe correlation 0.66 with numinstlallpaidearly3d_817L
+pmtnum_8L__mean,0.09277514788375253,8,OPTIMAL,false,adding it flips a coefficient sign (pctinstlsallpaidearl3d_427L)
+overdueamountmax2date_1002D__max,0.08985689322787653,6,OPTIMAL,false,coefficient sign flipped (+0.018): collinear with chosen features
 dpdmaxdateym_896D__min,0.08836078433895798,9,OPTIMAL,true,""
 employedfrom_700D__min,0.08835706074548429,9,OPTIMAL,true,""
 firstnonzeroinstldate_307D__min,0.08832100348207521,7,OPTIMAL,true,""
-pmtnum_8L__max,0.08788079430841247,6,OPTIMAL,false,woe correlation 0.89 with pmtnum_8L__mean
-numinstpaidearlyest_4493214L,0.0851848391766551,4,OPTIMAL,false,woe correlation 0.93 with numinstpaidearly3dest_4493216L
+pmtnum_8L__max,0.08788079430841247,6,OPTIMAL,false,"adding it flips a coefficient sign (maxdpdlast24m_143P, pctinstlsallpaidearl3d_427L)"
+numinstpaidearlyest_4493214L,0.0851848391766551,4,OPTIMAL,false,woe correlation 0.61 with numinstlallpaidearly3d_817L
 mindbddpdlast24m_3658935P,0.08487854334629194,6,OPTIMAL,false,woe correlation 0.65 with avgdbddpdlast24m_3658932P
-days30_165L,0.08009122335789208,3,OPTIMAL,false,woe correlation 0.62 with days120_123L
-days360_512L,0.07816687355880714,9,OPTIMAL,false,woe correlation 0.74 with days120_123L
+days30_165L,0.08009122335789208,3,OPTIMAL,false,woe correlation 0.68 with days90_310L
+days360_512L,0.07816687355880714,9,OPTIMAL,false,woe correlation 0.67 with days90_310L
 creationdate_885D__min,0.07519516366235035,8,OPTIMAL,false,woe correlation 0.93 with firstnonzeroinstldate_307D__min
 firstclxcampaign_1125D,0.07511117729843281,4,OPTIMAL,true,""
 maxdpdinstlnum_3546846P,0.07506081335527384,4,OPTIMAL,false,adding it flips a coefficient sign (maxdpdinstlnum_3546846P)
-numinstpaidearly5dest_4493211L,0.0749860817181172,4,OPTIMAL,true,""
+numinstpaidearly5dest_4493211L,0.0749860817181172,4,OPTIMAL,false,adding it flips a coefficient sign (pctinstlsallpaidearl3d_427L)
 employedfrom_700D__max,0.0723700918396004,9,OPTIMAL,false,woe correlation 0.85 with employedfrom_700D__min
-dateactivated_425D__count,0.06990187750079681,7,OPTIMAL,false,adding it flips a coefficient sign (dateactivated_425D__count)
-amtinstpaidbefduel24m_4187115A,0.06971375819051491,7,OPTIMAL,false,adding it flips a coefficient sign (amtinstpaidbefduel24m_4187115A)
-overdueamountmaxdateym_994D__mean,0.06903304408951633,9,OPTIMAL,false,adding it flips a coefficient sign (numberofoverdueinstlmaxdat_148D__max)
-dpdmax_757P__count_positive,0.06506798888815554,5,OPTIMAL,false,adding it flips a coefficient sign (dpdmax_757P__count_positive)
-incometype_1044T__applicant,0.06435260355842232,4,OPTIMAL,true,""
-totalamount_6A__mean,0.06340664386672364,8,OPTIMAL,true,""
+dateactivated_425D__count,0.06990187750079681,7,OPTIMAL,false,coefficient sign flipped (+0.049): collinear with chosen features
+amtinstpaidbefduel24m_4187115A,0.06971375819051491,7,OPTIMAL,true,""
+overdueamountmaxdateym_994D__mean,0.06903304408951633,9,OPTIMAL,true,""
+dpdmax_757P__count_positive,0.06506798888815554,5,OPTIMAL,false,"adding it flips a coefficient sign (dpdmaxdateym_896D__min, dpdmax_757P__count_positive)"
+incometype_1044T__applicant,0.06435260355842232,4,OPTIMAL,false,adding it flips a coefficient sign (dpdmaxdateym_896D__min)
+totalamount_6A__mean,0.06340664386672364,8,OPTIMAL,false,"adding it flips a coefficient sign (dpdmaxdateym_896D__min, amtinstpaidbefduel24m_4187115A)"
 mindbdtollast24m_4525191P,0.061820210672771554,4,OPTIMAL,false,woe correlation 0.68 with avgdbdtollast24m_4525197P
-dateofrealrepmt_138D__mean,0.06161274554424269,8,OPTIMAL,false,"adding it flips a coefficient sign (numberofoverdueinstlmaxdat_148D__max, dpdmaxdateym_896D__min)"
-overdueamountmaxdateym_994D__max,0.06151558998423791,9,OPTIMAL,false,"adding it flips a coefficient sign (numberofoverdueinstlmaxdat_148D__max, numinstpaidearly3dest_4493216L, dpdmaxdateym_896D__min)"
+dateofrealrepmt_138D__mean,0.06161274554424269,8,OPTIMAL,false,woe correlation 0.95 with overdueamountmaxdateym_994D__mean
+overdueamountmaxdateym_994D__max,0.06151558998423791,9,OPTIMAL,false,woe correlation 0.87 with overdueamountmaxdateym_994D__mean
 instlamount_768A__min,0.06142841037183788,3,OPTIMAL,true,""
-numcontrs3months_479L,0.06121708122462457,2,OPTIMAL,false,limit of 30 features reached
-totalamount_6A__max,0.05949629470638096,8,OPTIMAL,false,limit of 30 features reached
-conts_type_509L__mode,0.05783455796019284,4,OPTIMAL,false,limit of 30 features reached
-pmtaverage_3A,0.057661431298891175,2,OPTIMAL,false,limit of 30 features reached
-dtlastpmt_581D__count,0.05717647427385497,5,OPTIMAL,false,limit of 30 features reached
-empl_employedfrom_271D__applicant,0.05666722759860601,6,OPTIMAL,false,limit of 30 features reached
-overdueamountmaxdateym_2D__min,0.05654487433566403,9,OPTIMAL,false,limit of 30 features reached
-inittransactioncode_279L__n_unique,0.056471318652876544,2,OPTIMAL,false,limit of 30 features reached
-dateofrealrepmt_138D__max,0.05585539506290842,7,OPTIMAL,false,limit of 30 features reached
-pmtnum_8L__min,0.05492480366827144,3,OPTIMAL,false,limit of 30 features reached
-maxdebt4_972A,0.054432747981961314,7,OPTIMAL,false,limit of 30 features reached
-prolongationcount_1120L__count,0.05410393132447501,2,OPTIMAL,false,limit of 30 features reached
-prolongationcount_1120L__max,0.053865772838601084,1,OPTIMAL,false,limit of 30 features reached
-prolongationcount_1120L__min,0.053865772838601084,1,OPTIMAL,false,limit of 30 features reached
-credlmt_935A__min,0.0530006782114986,5,OPTIMAL,false,limit of 30 features reached
-pmtssum_45A,0.05238052557496652,5,OPTIMAL,false,limit of 30 features reached
-creationdate_885D__mean,0.05148244846959578,7,OPTIMAL,false,limit of 30 features reached
-residualamount_856A__min,0.05081824992996126,6,OPTIMAL,false,limit of 30 features reached
-totalamount_996A__min,0.050006654950281546,8,OPTIMAL,false,limit of 30 features reached
-totalamount_996A__max,0.0498659930934357,7,OPTIMAL,false,limit of 30 features reached
-dtlastpmtallstes_3545839D__count,0.049741162985944117,6,OPTIMAL,false,limit of 30 features reached
-sellerplacecnt_915L,0.04941248862988188,2,OPTIMAL,false,limit of 30 features reached
-taxregamount_900001A__max,0.045726901644606244,9,OPTIMAL,false,limit of 30 features reached
-assignmentdate_238D,0.045316990283730076,1,OPTIMAL,false,limit of 30 features reached
-requesttype_4525192L,0.04503133150115705,2,OPTIMAL,false,limit of 30 features reached
-instlamount_768A__max,0.04468084515600932,4,OPTIMAL,false,limit of 30 features reached
-pmtnum_8L__count,0.04427917007392592,8,OPTIMAL,false,limit of 30 features reached
-credtype_587L__mode,0.044112599909026176,2,OPTIMAL,false,limit of 30 features reached
-residualamount_856A__max,0.044028886129314465,6,OPTIMAL,false,limit of 30 features reached
-creationdate_885D__count,0.043835411418026035,8,OPTIMAL,false,limit of 30 features reached
-currdebt_94A__count,0.04374321559902146,8,OPTIMAL,false,limit of 30 features reached
-childnum_21L__count,0.043738795738520075,2,OPTIMAL,false,limit of 30 features reached
-inittransactioncode_279L__mode,0.043611279201196826,2,OPTIMAL,false,limit of 30 features reached
-credacc_cards_status_52L__n_unique,0.04360635578746197,2,OPTIMAL,false,limit of 30 features reached
-tax_registry_1__rows,0.04349196349026231,6,OPTIMAL,false,limit of 30 features reached
-pmtnum_254L,0.043242210909145984,3,OPTIMAL,false,limit of 30 features reached
-credamount_590A__max,0.04315248631338513,7,OPTIMAL,false,limit of 30 features reached
-credtype_587L__n_unique,0.04249936007279395,3,OPTIMAL,false,limit of 30 features reached
-pmtcount_693L,0.04229162379522262,1,OPTIMAL,false,limit of 30 features reached
-credamount_590A__count,0.04225136776167822,8,OPTIMAL,false,limit of 30 features reached
-credacc_actualbalance_314A__count,0.04202767236493401,2,OPTIMAL,false,limit of 30 features reached
-nominalrate_498L__mean,0.041995131185697795,5,OPTIMAL,false,limit of 30 features reached
-numinstregularpaidest_4493210L,0.04078257546062855,5,OPTIMAL,false,limit of 30 features reached
-maxannuity_159A,0.04024092454145619,3,OPTIMAL,false,limit of 30 features reached
-creationdate_885D__max,0.04007780675234921,7,OPTIMAL,false,limit of 30 features reached
-status_219L__n_unique,0.04000648847131642,2,OPTIMAL,false,limit of 30 features reached
-taxregamount_900001A__mean,0.039256365523990935,8,OPTIMAL,false,limit of 30 features reached
-annuity_853A__min,0.03893036048811112,4,OPTIMAL,false,limit of 30 features reached
-collater_valueofguarantee_876L__max,0.03875478498307838,3,OPTIMAL,false,limit of 30 features reached
-dateofcredstart_739D__max,0.038066051016026226,10,OPTIMAL,false,limit of 30 features reached
-numinsttopaygrest_4493213L,0.037954283571113454,3,OPTIMAL,false,limit of 30 features reached
-dateofcredstart_739D__mean,0.037570270244646535,8,OPTIMAL,false,limit of 30 features reached
-applications30d_658L,0.0375319415533596,2,OPTIMAL,false,limit of 30 features reached
-monthsannuity_845L,0.03718395873341688,7,OPTIMAL,false,limit of 30 features reached
-collater_valueofguarantee_1124L__max,0.036933484922059424,2,OPTIMAL,false,limit of 30 features reached
-credamount_590A__mean,0.03573619026544874,9,OPTIMAL,false,limit of 30 features reached
-conts_type_509L__n_unique,0.03564357067073947,3,OPTIMAL,false,limit of 30 features reached
-overdueamountmaxdateym_994D__min,0.03547634933841464,5,OPTIMAL,false,limit of 30 features reached
-pmtscount_423L,0.03520259513485265,4,OPTIMAL,false,limit of 30 features reached
-credlmt_935A__max,0.03480642125202701,5,OPTIMAL,false,limit of 30 features reached
-sumoutstandtotalest_4493215A,0.034791037763593546,3,OPTIMAL,false,limit of 30 features reached
-downpmt_134A__max,0.0346645554205336,3,OPTIMAL,false,limit of 30 features reached
-pmts_ym_1139D__max,0.034632814995341224,5,OPTIMAL,false,limit of 30 features reached
-annuity_853A__mean,0.03453961145730042,4,OPTIMAL,false,limit of 30 features reached
-numberofinstls_320L__max,0.03445103470293398,5,OPTIMAL,false,limit of 30 features reached
-numberofinstls_229L__min,0.0338518515502037,2,OPTIMAL,false,limit of 30 features reached
-dpdmaxdateym_596D__count,0.03330901869395788,5,OPTIMAL,false,limit of 30 features reached
-credamount_590A__min,0.03291895149638106,3,OPTIMAL,false,limit of 30 features reached
-firstquarter_103L,0.0324783210789167,6,OPTIMAL,false,limit of 30 features reached
-byoccupationinc_3656910L__count,0.032059997380109576,2,OPTIMAL,false,limit of 30 features reached
-annualeffectiverate_63L__max,0.03188894712498781,3,OPTIMAL,false,limit of 30 features reached
-employedfrom_700D__count,0.03185450226117928,6,OPTIMAL,false,limit of 30 features reached
-numberofoutstandinstls_59L__min,0.031839092604285996,3,OPTIMAL,false,limit of 30 features reached
-pmts_ym_1139D__mean,0.0317632619418778,7,OPTIMAL,false,limit of 30 features reached
-annuity_to_credit__ratio,0.031623415812999454,2,OPTIMAL,false,limit of 30 features reached
-annuity_853A__max,0.03148724371704979,3,OPTIMAL,false,limit of 30 features reached
-mainoccupationinc_437A__max,0.03148050876925654,5,OPTIMAL,false,limit of 30 features reached
-credacc_credlmt_575A__max,0.03137043684237319,2,OPTIMAL,false,limit of 30 features reached
-credit_bureau_a_1__rows,0.03107765945180253,3,OPTIMAL,false,limit of 30 features reached
-opencred_647L,0.030889090544573887,1,OPTIMAL,false,limit of 30 features reached
-disbursedcredamount_1113A,0.030730590745660348,4,OPTIMAL,false,limit of 30 features reached
-mainoccupationinc_437A__min,0.030658559837111726,4,OPTIMAL,false,limit of 30 features reached
-isdebitcard_527L__count,0.030526701885654595,2,OPTIMAL,false,limit of 30 features reached
-isbidproduct_390L__share_true,0.030246397345086832,3,OPTIMAL,false,limit of 30 features reached
-outstandingamount_362A__min,0.03022923774086923,5,OPTIMAL,false,limit of 30 features reached
-mainoccupationinc_437A__mean,0.030079674671155764,5,OPTIMAL,false,limit of 30 features reached
-outstandingamount_362A__max,0.030037085325793425,5,OPTIMAL,false,limit of 30 features reached
-credacc_credlmt_575A__min,0.028952865957772904,1,OPTIMAL,false,limit of 30 features reached
-downpmt_134A__min,0.028952865957772904,1,OPTIMAL,false,limit of 30 features reached
-annualeffectiverate_199L__max,0.028582626124032867,3,OPTIMAL,false,limit of 30 features reached
-actualdpd_943P__max,0.028554911328506474,1,OPTIMAL,false,limit of 30 features reached
-numberofcontrsvalue_358L__max,0.02846275975041652,8,OPTIMAL,false,limit of 30 features reached
-numberofinstls_320L__min,0.028027166703809166,4,OPTIMAL,false,limit of 30 features reached
-datefirstoffer_1144D,0.0273855297345381,3,OPTIMAL,false,limit of 30 features reached
-instlamount_852A__min,0.0271247957551205,2,OPTIMAL,false,limit of 30 features reached
-credamount_770A,0.02641214827555519,4,OPTIMAL,false,limit of 30 features reached
-numberofinstls_229L__max,0.026053212648877618,6,OPTIMAL,false,limit of 30 features reached
-cntpmts24_3658933L,0.0259195674934961,7,OPTIMAL,false,limit of 30 features reached
-nominalrate_498L__min,0.0251788443000896,3,OPTIMAL,false,limit of 30 features reached
-nominalrate_281L__max,0.025010324482202355,3,OPTIMAL,false,limit of 30 features reached
-credacc_actualbalance_314A__max,0.024332397215073936,2,OPTIMAL,false,limit of 30 features reached
-credacc_actualbalance_314A__min,0.024319995681153152,2,OPTIMAL,false,limit of 30 features reached
-annualeffectiverate_63L__min,0.023884666585372177,3,OPTIMAL,false,limit of 30 features reached
-numberofcontrsvalue_358L__min,0.023615225183208795,7,OPTIMAL,false,limit of 30 features reached
-fourthquarter_440L,0.023453379656273084,6,OPTIMAL,false,limit of 30 features reached
-price_1097A,0.02320733408536144,2,OPTIMAL,false,limit of 30 features reached
-numinstregularpaid_973L,0.022757633352728936,6,OPTIMAL,false,limit of 30 features reached
-avgpmtlast12m_4525200A,0.022447204513394072,3,OPTIMAL,false,limit of 30 features reached
-dateofcredstart_739D__min,0.02198780311368164,7,OPTIMAL,false,limit of 30 features reached
-empl_employedtotal_800L__applicant,0.021795618574052406,2,OPTIMAL,false,limit of 30 features reached
-nominalrate_281L__mean,0.021480822521368046,4,OPTIMAL,false,limit of 30 features reached
-numinstpaidlastcontr_4325080L,0.021318048394784923,4,OPTIMAL,false,limit of 30 features reached
-numinsttopaygr_769L,0.020570640692632695,4,OPTIMAL,false,limit of 30 features reached
-secondquarter_766L,0.020401877006263367,5,OPTIMAL,false,limit of 30 features reached
-empl_industry_691L__applicant,0.020316366957528545,2,OPTIMAL,false,limit of 30 features reached
-pmts_dpd_1073P__count,0.020315871363476234,7,OPTIMAL,false,limit of 30 features reached
+numcontrs3months_479L,0.06121708122462457,2,OPTIMAL,false,woe correlation 0.61 with firstnonzeroinstldate_307D__min
+totalamount_6A__max,0.05949629470638096,8,OPTIMAL,true,""
+conts_type_509L__mode,0.05783455796019284,4,OPTIMAL,false,adding it flips a coefficient sign (conts_type_509L__mode)
+pmtaverage_3A,0.057661431298891175,2,OPTIMAL,false,adding it flips a coefficient sign (amtinstpaidbefduel24m_4187115A)
+dtlastpmt_581D__count,0.05717647427385497,5,OPTIMAL,false,adding it flips a coefficient sign (amtinstpaidbefduel24m_4187115A)
+empl_employedfrom_271D__applicant,0.05666722759860601,6,OPTIMAL,false,"adding it flips a coefficient sign (avgdbddpdlast24m_3658932P, dpdmaxdateym_896D__min)"
+overdueamountmaxdateym_2D__min,0.05654487433566403,9,OPTIMAL,true,""
+inittransactioncode_279L__n_unique,0.056471318652876544,2,OPTIMAL,false,"adding it flips a coefficient sign (dpdmaxdateym_896D__min, amtinstpaidbefduel24m_4187115A, overdueamountmaxdateym_2D__min, inittransactioncode_279L__n_unique)"
+dateofrealrepmt_138D__max,0.05585539506290842,7,OPTIMAL,false,woe correlation 0.87 with overdueamountmaxdateym_994D__mean
+pmtnum_8L__min,0.05492480366827144,3,OPTIMAL,false,adding it flips a coefficient sign (amtinstpaidbefduel24m_4187115A)
+maxdebt4_972A,0.054432747981961314,7,OPTIMAL,false,adding it flips a coefficient sign (amtinstpaidbefduel24m_4187115A)
+prolongationcount_1120L__count,0.05410393132447501,2,OPTIMAL,false,adding it flips a coefficient sign (dpdmaxdateym_896D__min)
+prolongationcount_1120L__max,0.053865772838601084,1,OPTIMAL,false,adding it flips a coefficient sign (dpdmaxdateym_896D__min)
+prolongationcount_1120L__min,0.053865772838601084,1,OPTIMAL,false,adding it flips a coefficient sign (dpdmaxdateym_896D__min)
+credlmt_935A__min,0.0530006782114986,5,OPTIMAL,false,woe correlation 0.80 with instlamount_768A__min
+pmtssum_45A,0.05238052557496652,5,OPTIMAL,false,"adding it flips a coefficient sign (firstnonzeroinstldate_307D__min, amtinstpaidbefduel24m_4187115A, overdueamountmaxdateym_2D__min)"
+creationdate_885D__mean,0.05148244846959578,7,OPTIMAL,false,woe correlation 0.62 with firstnonzeroinstldate_307D__min
+residualamount_856A__min,0.05081824992996126,6,OPTIMAL,false,woe correlation 0.83 with instlamount_768A__min
+totalamount_996A__min,0.050006654950281546,8,OPTIMAL,false,"adding it flips a coefficient sign (dpdmaxdateym_896D__min, amtinstpaidbefduel24m_4187115A)"
+totalamount_996A__max,0.0498659930934357,7,OPTIMAL,false,adding it flips a coefficient sign (amtinstpaidbefduel24m_4187115A)
+dtlastpmtallstes_3545839D__count,0.049741162985944117,6,OPTIMAL,false,adding it flips a coefficient sign (dtlastpmtallstes_3545839D__count)
+sellerplacecnt_915L,0.04941248862988188,2,OPTIMAL,true,""
+taxregamount_900001A__max,0.045726901644606244,9,OPTIMAL,false,"adding it flips a coefficient sign (firstnonzeroinstldate_307D__min, amtinstpaidbefduel24m_4187115A, overdueamountmaxdateym_2D__min)"
+assignmentdate_238D,0.045316990283730076,1,OPTIMAL,false,"adding it flips a coefficient sign (dpdmaxdateym_896D__min, firstnonzeroinstldate_307D__min, amtinstpaidbefduel24m_4187115A, overdueamountmaxdateym_2D__min)"
+requesttype_4525192L,0.04503133150115705,2,OPTIMAL,false,"adding it flips a coefficient sign (dpdmaxdateym_896D__min, firstnonzeroinstldate_307D__min, amtinstpaidbefduel24m_4187115A, overdueamountmaxdateym_2D__min)"
+instlamount_768A__max,0.04468084515600932,4,OPTIMAL,false,woe correlation 0.79 with instlamount_768A__min
+pmtnum_8L__count,0.04427917007392592,8,OPTIMAL,false,woe correlation 0.66 with firstnonzeroinstldate_307D__min
+credtype_587L__mode,0.044112599909026176,2,OPTIMAL,false,"adding it flips a coefficient sign (dpdmaxdateym_896D__min, amtinstpaidbefduel24m_4187115A, overdueamountmaxdateym_2D__min, credtype_587L__mode)"
+residualamount_856A__max,0.044028886129314465,6,OPTIMAL,false,woe correlation 0.64 with instlamount_768A__min
+creationdate_885D__count,0.043835411418026035,8,OPTIMAL,false,woe correlation 0.66 with firstnonzeroinstldate_307D__min
+currdebt_94A__count,0.04374321559902146,8,OPTIMAL,false,adding it flips a coefficient sign (currdebt_94A__count)
+childnum_21L__count,0.043738795738520075,2,OPTIMAL,false,adding it flips a coefficient sign (childnum_21L__count)
+inittransactioncode_279L__mode,0.043611279201196826,2,OPTIMAL,false,"adding it flips a coefficient sign (dpdmaxdateym_896D__min, amtinstpaidbefduel24m_4187115A, overdueamountmaxdateym_2D__min, inittransactioncode_279L__mode)"
+credacc_cards_status_52L__n_unique,0.04360635578746197,2,OPTIMAL,false,"adding it flips a coefficient sign (dpdmaxdateym_896D__min, firstnonzeroinstldate_307D__min, amtinstpaidbefduel24m_4187115A, overdueamountmaxdateym_2D__min, credacc_cards_status_52L__n_unique)"
+tax_registry_1__rows,0.04349196349026231,6,OPTIMAL,false,"adding it flips a coefficient sign (dpdmaxdateym_896D__min, firstnonzeroinstldate_307D__min, amtinstpaidbefduel24m_4187115A, overdueamountmaxdateym_2D__min)"
+pmtnum_254L,0.043242210909145984,3,OPTIMAL,false,"adding it flips a coefficient sign (maxdpdlast24m_143P, firstnonzeroinstldate_307D__min, overdueamountmaxdateym_2D__min)"
+credamount_590A__max,0.04315248631338513,7,OPTIMAL,false,woe correlation 0.64 with firstnonzeroinstldate_307D__min
+credtype_587L__n_unique,0.04249936007279395,3,OPTIMAL,false,woe correlation 0.62 with firstnonzeroinstldate_307D__min
+pmtcount_693L,0.04229162379522262,1,OPTIMAL,false,"adding it flips a coefficient sign (dpdmaxdateym_896D__min, firstnonzeroinstldate_307D__min, amtinstpaidbefduel24m_4187115A, overdueamountmaxdateym_2D__min)"
+credamount_590A__count,0.04225136776167822,8,OPTIMAL,false,woe correlation 0.66 with firstnonzeroinstldate_307D__min
+credacc_actualbalance_314A__count,0.04202767236493401,2,OPTIMAL,false,"adding it flips a coefficient sign (dpdmaxdateym_896D__min, amtinstpaidbefduel24m_4187115A, overdueamountmaxdateym_2D__min, credacc_actualbalance_314A__count)"
+nominalrate_498L__mean,0.041995131185697795,5,OPTIMAL,false,"adding it flips a coefficient sign (dpdmaxdateym_896D__min, amtinstpaidbefduel24m_4187115A)"
+numinstregularpaidest_4493210L,0.04078257546062855,5,OPTIMAL,false,"adding it flips a coefficient sign (dpdmaxdateym_896D__min, firstnonzeroinstldate_307D__min, amtinstpaidbefduel24m_4187115A, overdueamountmaxdateym_2D__min)"
+maxannuity_159A,0.04024092454145619,3,OPTIMAL,false,adding it flips a coefficient sign (maxannuity_159A)
+creationdate_885D__max,0.04007780675234921,7,OPTIMAL,false,"adding it flips a coefficient sign (dpdmaxdateym_896D__min, firstnonzeroinstldate_307D__min, amtinstpaidbefduel24m_4187115A, overdueamountmaxdateym_2D__min, creationdate_885D__max)"
+status_219L__n_unique,0.04000648847131642,2,OPTIMAL,false,woe correlation 0.65 with firstnonzeroinstldate_307D__min
+taxregamount_900001A__mean,0.039256365523990935,8,OPTIMAL,false,"adding it flips a coefficient sign (firstnonzeroinstldate_307D__min, amtinstpaidbefduel24m_4187115A, overdueamountmaxdateym_2D__min)"
+annuity_853A__min,0.03893036048811112,4,OPTIMAL,false,"adding it flips a coefficient sign (dpdmaxdateym_896D__min, amtinstpaidbefduel24m_4187115A, overdueamountmaxdateym_2D__min, annuity_853A__min)"
+collater_valueofguarantee_876L__max,0.03885541288097459,3,OPTIMAL,false,adding it flips a coefficient sign (amtinstpaidbefduel24m_4187115A)
+dateofcredstart_739D__max,0.038066051016026226,10,OPTIMAL,false,woe correlation 0.72 with overdueamountmaxdateym_2D__max
+numinsttopaygrest_4493213L,0.037954283571113454,3,OPTIMAL,false,"adding it flips a coefficient sign (maxdpdlast24m_143P, avgdbdtollast24m_4525197P, firstnonzeroinstldate_307D__min, amtinstpaidbefduel24m_4187115A, overdueamountmaxdateym_2D__min)"
+dateofcredstart_739D__mean,0.037570270244646535,8,OPTIMAL,false,woe correlation 0.73 with overdueamountmaxdateym_2D__max
+applications30d_658L,0.0375319415533596,2,OPTIMAL,false,"adding it flips a coefficient sign (dpdmaxdateym_896D__min, firstnonzeroinstldate_307D__min, amtinstpaidbefduel24m_4187115A, overdueamountmaxdateym_2D__min)"
+monthsannuity_845L,0.03718395873341688,7,OPTIMAL,false,woe correlation 0.76 with numinstlallpaidearly3d_817L
+collater_valueofguarantee_1124L__max,0.03663819165940919,2,OPTIMAL,false,"adding it flips a coefficient sign (dpdmaxdateym_896D__min, firstnonzeroinstldate_307D__min, amtinstpaidbefduel24m_4187115A, overdueamountmaxdateym_2D__min)"
+credamount_590A__mean,0.03573619026544874,9,OPTIMAL,false,woe correlation 0.61 with firstnonzeroinstldate_307D__min
+conts_type_509L__n_unique,0.03564357067073947,3,OPTIMAL,false,adding it flips a coefficient sign (conts_type_509L__n_unique)
+overdueamountmaxdateym_994D__min,0.03547634933841464,5,OPTIMAL,false,woe correlation 0.86 with dpdmaxdateym_896D__min
+pmtscount_423L,0.03520259513485265,4,OPTIMAL,false,"adding it flips a coefficient sign (dpdmaxdateym_896D__min, firstnonzeroinstldate_307D__min, amtinstpaidbefduel24m_4187115A, overdueamountmaxdateym_2D__min)"
+credlmt_935A__max,0.03480642125202701,5,OPTIMAL,false,woe correlation 0.66 with instlamount_768A__min
+sumoutstandtotalest_4493215A,0.034791037763593546,3,OPTIMAL,false,"adding it flips a coefficient sign (maxdpdlast24m_143P, avgdbdtollast24m_4525197P, firstnonzeroinstldate_307D__min, amtinstpaidbefduel24m_4187115A, overdueamountmaxdateym_2D__min)"
+downpmt_134A__max,0.0346645554205336,3,OPTIMAL,false,"adding it flips a coefficient sign (dpdmaxdateym_896D__min, amtinstpaidbefduel24m_4187115A, overdueamountmaxdateym_2D__min, downpmt_134A__max)"
+pmts_ym_1139D__max,0.034632814995341224,5,OPTIMAL,false,woe correlation 0.66 with overdueamountmaxdateym_2D__max
+annuity_853A__mean,0.03453961145730042,4,OPTIMAL,false,"adding it flips a coefficient sign (dpdmaxdateym_896D__min, amtinstpaidbefduel24m_4187115A, overdueamountmaxdateym_2D__min, annuity_853A__mean)"
+numberofinstls_320L__max,0.03445103470293398,5,OPTIMAL,false,"adding it flips a coefficient sign (dpdmaxdateym_896D__min, firstnonzeroinstldate_307D__min, amtinstpaidbefduel24m_4187115A, overdueamountmaxdateym_2D__min)"
+numberofinstls_229L__min,0.0338518515502037,2,OPTIMAL,false,"adding it flips a coefficient sign (firstnonzeroinstldate_307D__min, amtinstpaidbefduel24m_4187115A, overdueamountmaxdateym_2D__min)"
+dpdmaxdateym_596D__count,0.03330901869395788,5,OPTIMAL,false,"adding it flips a coefficient sign (dpdmaxdateym_896D__min, firstnonzeroinstldate_307D__min, amtinstpaidbefduel24m_4187115A, overdueamountmaxdateym_2D__min)"
+credamount_590A__min,0.03291895149638106,3,OPTIMAL,false,woe correlation 0.62 with firstnonzeroinstldate_307D__min
+firstquarter_103L,0.0324783210789167,6,OPTIMAL,false,"adding it flips a coefficient sign (dpdmaxdateym_896D__min, firstnonzeroinstldate_307D__min, amtinstpaidbefduel24m_4187115A, overdueamountmaxdateym_2D__min, firstquarter_103L)"
+byoccupationinc_3656910L__count,0.032059997380109576,2,OPTIMAL,false,"adding it flips a coefficient sign (dpdmaxdateym_896D__min, amtinstpaidbefduel24m_4187115A, overdueamountmaxdateym_2D__min, byoccupationinc_3656910L__count)"
+annualeffectiverate_63L__max,0.03188894712498781,3,OPTIMAL,true,""
+employedfrom_700D__count,0.03185450226117928,6,OPTIMAL,false,woe correlation 0.61 with firstnonzeroinstldate_307D__min
+numberofoutstandinstls_59L__min,0.031839092604285996,3,OPTIMAL,false,"adding it flips a coefficient sign (dpdmaxdateym_896D__min, firstnonzeroinstldate_307D__min, amtinstpaidbefduel24m_4187115A, overdueamountmaxdateym_2D__min)"
+pmts_ym_1139D__mean,0.0317632619418778,7,OPTIMAL,false,woe correlation 0.68 with overdueamountmaxdateym_2D__max
+annuity_to_credit__ratio,0.031623415812999454,2,OPTIMAL,false,"adding it flips a coefficient sign (dpdmaxdateym_896D__min, firstnonzeroinstldate_307D__min, amtinstpaidbefduel24m_4187115A, overdueamountmaxdateym_2D__min)"
+annuity_853A__max,0.03148724371704979,3,OPTIMAL,false,woe correlation 0.65 with firstnonzeroinstldate_307D__min
+mainoccupationinc_437A__max,0.03148050876925654,5,OPTIMAL,false,woe correlation 0.65 with firstnonzeroinstldate_307D__min
+credacc_credlmt_575A__max,0.03137043684237319,2,OPTIMAL,false,woe correlation 0.60 with firstnonzeroinstldate_307D__min
+credit_bureau_a_1__rows,0.03107765945180253,3,OPTIMAL,false,"adding it flips a coefficient sign (firstnonzeroinstldate_307D__min, amtinstpaidbefduel24m_4187115A, overdueamountmaxdateym_2D__min)"
+opencred_647L,0.030889090544573887,1,OPTIMAL,false,woe correlation 0.60 with firstnonzeroinstldate_307D__min
+disbursedcredamount_1113A,0.030730590745660348,4,OPTIMAL,false,"adding it flips a coefficient sign (maxdpdlast24m_143P, firstnonzeroinstldate_307D__min, overdueamountmaxdateym_2D__min)"
+mainoccupationinc_437A__min,0.030658559837111726,4,OPTIMAL,false,woe correlation 0.60 with firstnonzeroinstldate_307D__min
+isdebitcard_527L__count,0.030526701885654595,2,OPTIMAL,false,"adding it flips a coefficient sign (dpdmaxdateym_896D__min, amtinstpaidbefduel24m_4187115A, overdueamountmaxdateym_2D__min, isdebitcard_527L__count)"
+isbidproduct_390L__share_true,0.030246397345086832,3,OPTIMAL,false,"adding it flips a coefficient sign (dpdmaxdateym_896D__min, amtinstpaidbefduel24m_4187115A, overdueamountmaxdateym_2D__min, isbidproduct_390L__share_true)"
+outstandingamount_362A__min,0.03022923774086923,5,OPTIMAL,false,adding it flips a coefficient sign (firstnonzeroinstldate_307D__min)
+mainoccupationinc_437A__mean,0.030079674671155764,5,OPTIMAL,false,woe correlation 0.64 with firstnonzeroinstldate_307D__min
+outstandingamount_362A__max,0.030037085325793425,5,OPTIMAL,false,"adding it flips a coefficient sign (dpdmaxdateym_896D__min, firstnonzeroinstldate_307D__min, amtinstpaidbefduel24m_4187115A, overdueamountmaxdateym_2D__min)"
+credacc_credlmt_575A__min,0.028952865957772904,1,OPTIMAL,false,woe correlation 0.62 with firstnonzeroinstldate_307D__min
+downpmt_134A__min,0.028952865957772904,1,OPTIMAL,false,woe correlation 0.62 with firstnonzeroinstldate_307D__min
+annualeffectiverate_199L__max,0.028582626124032867,3,OPTIMAL,false,adding it flips a coefficient sign (dpdmaxdateym_896D__min)
+actualdpd_943P__max,0.028554911328506474,1,OPTIMAL,false,woe correlation 0.62 with firstnonzeroinstldate_307D__min
+numberofcontrsvalue_358L__max,0.02846275975041652,8,OPTIMAL,false,"adding it flips a coefficient sign (avgdbddpdlast24m_3658932P, firstnonzeroinstldate_307D__min, amtinstpaidbefduel24m_4187115A, overdueamountmaxdateym_2D__min)"
+numberofinstls_320L__min,0.028027166703809166,4,OPTIMAL,false,"adding it flips a coefficient sign (dpdmaxdateym_896D__min, firstnonzeroinstldate_307D__min, amtinstpaidbefduel24m_4187115A)"
+datefirstoffer_1144D,0.0273855297345381,3,OPTIMAL,false,woe correlation 0.85 with firstclxcampaign_1125D
+instlamount_852A__min,0.0271247957551205,2,OPTIMAL,false,"adding it flips a coefficient sign (dpdmaxdateym_896D__min, firstnonzeroinstldate_307D__min, amtinstpaidbefduel24m_4187115A, overdueamountmaxdateym_2D__min, instlamount_852A__min)"
+credamount_770A,0.02641214827555519,4,OPTIMAL,false,"adding it flips a coefficient sign (maxdpdlast24m_143P, firstnonzeroinstldate_307D__min, overdueamountmaxdateym_2D__min)"
+numberofinstls_229L__max,0.026053212648877618,6,OPTIMAL,false,"adding it flips a coefficient sign (dpdmaxdateym_896D__min, firstnonzeroinstldate_307D__min, amtinstpaidbefduel24m_4187115A, overdueamountmaxdateym_2D__min)"
+cntpmts24_3658933L,0.0259195674934961,7,OPTIMAL,false,woe correlation 0.73 with amtinstpaidbefduel24m_4187115A
+nominalrate_498L__min,0.0251788443000896,3,OPTIMAL,false,"adding it flips a coefficient sign (dpdmaxdateym_896D__min, firstnonzeroinstldate_307D__min, amtinstpaidbefduel24m_4187115A, overdueamountmaxdateym_2D__min)"
+nominalrate_281L__max,0.025010324482202355,3,OPTIMAL,false,"adding it flips a coefficient sign (dpdmaxdateym_896D__min, firstnonzeroinstldate_307D__min, amtinstpaidbefduel24m_4187115A, overdueamountmaxdateym_2D__min)"
+credacc_actualbalance_314A__max,0.024332397215073936,2,OPTIMAL,false,"adding it flips a coefficient sign (dpdmaxdateym_896D__min, firstnonzeroinstldate_307D__min, amtinstpaidbefduel24m_4187115A, overdueamountmaxdateym_2D__min)"
+credacc_actualbalance_314A__min,0.024319995681153152,2,OPTIMAL,false,"adding it flips a coefficient sign (dpdmaxdateym_896D__min, firstnonzeroinstldate_307D__min, amtinstpaidbefduel24m_4187115A, overdueamountmaxdateym_2D__min)"
+annualeffectiverate_63L__min,0.023884666585372177,3,OPTIMAL,false,woe correlation 0.84 with annualeffectiverate_63L__max
+numberofcontrsvalue_358L__min,0.023615225183208795,7,OPTIMAL,false,"adding it flips a coefficient sign (firstnonzeroinstldate_307D__min, amtinstpaidbefduel24m_4187115A, overdueamountmaxdateym_2D__min)"
+fourthquarter_440L,0.023453379656273084,6,OPTIMAL,false,"adding it flips a coefficient sign (dpdmaxdateym_896D__min, firstnonzeroinstldate_307D__min, amtinstpaidbefduel24m_4187115A, overdueamountmaxdateym_2D__min, fourthquarter_440L)"
+price_1097A,0.02320733408536144,2,OPTIMAL,false,"adding it flips a coefficient sign (dpdmaxdateym_896D__min, firstnonzeroinstldate_307D__min, amtinstpaidbefduel24m_4187115A, overdueamountmaxdateym_2D__min)"
+pmts_dpd_1073P__count,0.02295909720557849,9,OPTIMAL,false,woe correlation 0.68 with overdueamountmaxdateym_2D__max
+numinstregularpaid_973L,0.022757633352728936,6,OPTIMAL,false,woe correlation 0.66 with numinstlallpaidearly3d_817L
+avgpmtlast12m_4525200A,0.022447204513394072,3,OPTIMAL,false,"adding it flips a coefficient sign (dpdmaxdateym_896D__min, firstnonzeroinstldate_307D__min, amtinstpaidbefduel24m_4187115A, overdueamountmaxdateym_2D__min)"
+dateofcredstart_739D__min,0.02198780311368164,7,OPTIMAL,false,"adding it flips a coefficient sign (dpdmaxdateym_896D__min, firstnonzeroinstldate_307D__min, amtinstpaidbefduel24m_4187115A, overdueamountmaxdateym_2D__min)"
+empl_employedtotal_800L__applicant,0.021795618574052406,2,OPTIMAL,false,"adding it flips a coefficient sign (avgdbddpdlast24m_3658932P, dpdmaxdateym_896D__min, amtinstpaidbefduel24m_4187115A, overdueamountmaxdateym_2D__min)"
+nominalrate_281L__mean,0.021480822521368046,4,OPTIMAL,false,"adding it flips a coefficient sign (dpdmaxdateym_896D__min, firstnonzeroinstldate_307D__min, amtinstpaidbefduel24m_4187115A, overdueamountmaxdateym_2D__min)"
+numinstpaidlastcontr_4325080L,0.021318048394784923,4,OPTIMAL,false,"adding it flips a coefficient sign (firstnonzeroinstldate_307D__min, amtinstpaidbefduel24m_4187115A)"
+numinsttopaygr_769L,0.020570640692632695,4,OPTIMAL,false,"adding it flips a coefficient sign (maxdpdlast24m_143P, pctinstlsallpaidearl3d_427L, firstnonzeroinstldate_307D__min, amtinstpaidbefduel24m_4187115A, overdueamountmaxdateym_2D__min)"
+secondquarter_766L,0.020401877006263367,5,OPTIMAL,false,"adding it flips a coefficient sign (dpdmaxdateym_896D__min, firstnonzeroinstldate_307D__min, amtinstpaidbefduel24m_4187115A, overdueamountmaxdateym_2D__min, secondquarter_766L)"
+empl_industry_691L__applicant,0.020316366957528545,2,OPTIMAL,false,"adding it flips a coefficient sign (avgdbddpdlast24m_3658932P, dpdmaxdateym_896D__min, amtinstpaidbefduel24m_4187115A, overdueamountmaxdateym_2D__min)"
+credit_bureau_a_2__rows,0.02021887504190805,7,OPTIMAL,false,"adding it flips a coefficient sign (firstnonzeroinstldate_307D__min, amtinstpaidbefduel24m_4187115A, overdueamountmaxdateym_2D__min)"
+pmts_dpd_303P__count,0.020017874097900526,6,OPTIMAL,false,"adding it flips a coefficient sign (firstnonzeroinstldate_307D__min, amtinstpaidbefduel24m_4187115A, overdueamountmaxdateym_2D__min)"
 maxpmtlast3m_4525190A,0.019610312710269747,2,OPTIMAL,false,iv below 0.02
 currdebt_94A__mean,0.01949419598871549,4,OPTIMAL,false,iv below 0.02
 instlamount_852A__max,0.019308717500264687,2,OPTIMAL,false,iv below 0.02
@@ -220,7 +223,6 @@ dateofcredstart_181D__min,0.018442682856043995,3,OPTIMAL,false,iv below 0.02
 person_2__rows,0.018161870899816183,2,OPTIMAL,false,iv below 0.02
 person_2__groups,0.018050239956004473,2,OPTIMAL,false,iv below 0.02
 dtlastpmtallstes_3545839D__max,0.017947142338836826,6,OPTIMAL,false,iv below 0.02
-pmts_dpd_303P__count,0.017766265006895647,5,OPTIMAL,false,iv below 0.02
 totinstallast1m_4525188A,0.017481967564451355,2,OPTIMAL,false,iv below 0.02
 addres_role_871L__n_unique,0.017352046461584673,1,OPTIMAL,false,iv below 0.02
 empls_employedfrom_796D__count,0.017352046461584673,1,OPTIMAL,false,iv below 0.02
@@ -231,7 +233,6 @@ approvaldate_319D__mean,0.016954214397587115,6,OPTIMAL,false,iv below 0.02
 dtlastpmtallstes_3545839D__mean,0.016556629840923598,6,OPTIMAL,false,iv below 0.02
 avglnamtstart24m_4525187A,0.016536176711917205,2,OPTIMAL,false,iv below 0.02
 revolvingaccount_394A__mean,0.016478405061484507,2,OPTIMAL,false,iv below 0.02
-credit_bureau_a_2__rows,0.016455518173233527,8,OPTIMAL,false,iv below 0.02
 annualeffectiverate_199L__min,0.016142934156144203,2,OPTIMAL,false,iv below 0.02
 revolvingaccount_394A__max,0.015756967022829207,2,OPTIMAL,false,iv below 0.02
 thirdquarter_1082L,0.01554175001572856,4,OPTIMAL,false,iv below 0.02
@@ -243,12 +244,13 @@ dateofcredend_289D__mean,0.014522844901203294,5,OPTIMAL,false,iv below 0.02
 approvaldate_319D__min,0.014389213584900511,3,OPTIMAL,false,iv below 0.02
 currdebt_22A,0.01438703932489008,6,OPTIMAL,false,iv below 0.02
 dpdmaxdateym_896D__count,0.014308787859053672,5,OPTIMAL,false,iv below 0.02
-pmts_ym_507D__min,0.014125171930967372,5,OPTIMAL,false,iv below 0.02
 dateactivated_425D__min,0.013944387972500711,3,OPTIMAL,false,iv below 0.02
+pmts_ym_1139D__count,0.013226320159959228,8,OPTIMAL,false,iv below 0.02
 numberofoutstandinstls_59L__max,0.01312943736248267,4,OPTIMAL,false,iv below 0.02
 credlmt_230A__count,0.012986378561748451,3,OPTIMAL,false,iv below 0.02
 numberofinstls_229L__mean,0.012959176390012195,5,OPTIMAL,false,iv below 0.02
 dateofcredend_289D__min,0.012793179369536532,6,OPTIMAL,false,iv below 0.02
+pmts_ym_507D__min,0.012758471891344055,5,OPTIMAL,false,iv below 0.02
 dpdmax_757P__count,0.012599540362015388,5,OPTIMAL,false,iv below 0.02
 debt_to_income__ratio,0.012512623405584162,6,OPTIMAL,false,iv below 0.02
 maxlnamtstart6m_4525199A,0.012323992382460656,3,OPTIMAL,false,iv below 0.02
@@ -326,17 +328,18 @@ lastupdate_1112D__min,0.002912671458036974,3,OPTIMAL,false,iv below 0.02
 sellerplacescnt_216L,0.002835883154545125,5,OPTIMAL,false,iv below 0.02
 posfpd30lastmonth_3976960P,0.002832556916330047,1,OPTIMAL,false,iv below 0.02
 clientscnt_887L,0.002829744513550958,2,OPTIMAL,false,iv below 0.02
+pmts_overdue_1140A__min,0.0024808103990124845,1,OPTIMAL,false,iv below 0.02
 applicationscnt_1086L,0.002346996300277934,2,OPTIMAL,false,iv below 0.02
 credlmt_230A__min,0.0020635927630455356,2,OPTIMAL,false,iv below 0.02
 numberofcontrsvalue_258L__max,0.0018188411976792053,3,OPTIMAL,false,iv below 0.02
 totaldebtoverduevalue_718A__max,0.0017069135008074357,1,OPTIMAL,false,iv below 0.02
 totaloutstanddebtvalue_668A__max,0.0017069135008074357,1,OPTIMAL,false,iv below 0.02
 applicationscnt_629L,0.001684828811385256,2,OPTIMAL,false,iv below 0.02
-collater_valueofguarantee_876L__min,0.0016541918650080983,1,OPTIMAL,false,iv below 0.02
 numberofoverdueinstls_834L__max,0.0016370200992965166,1,OPTIMAL,false,iv below 0.02
 overdueamount_31A__max,0.0016362144420342655,1,OPTIMAL,false,iv below 0.02
-pmts_overdue_1152A__min,0.0016149084980049606,1,OPTIMAL,false,iv below 0.02
-pmts_dpd_303P__min,0.0016128602996136677,1,OPTIMAL,false,iv below 0.02
+collater_valueofguarantee_876L__min,0.0016270288886952144,1,OPTIMAL,false,iv below 0.02
+pmts_overdue_1152A__min,0.0016036331965207226,1,OPTIMAL,false,iv below 0.02
+pmts_dpd_303P__min,0.0016010629539414032,1,OPTIMAL,false,iv below 0.02
 byoccupationinc_3656910L__max,0.0014606605445587138,2,OPTIMAL,false,iv below 0.02
 eir_270L,0.0014504759661958708,1,OPTIMAL,false,iv below 0.02
 numactiverelcontr_750L,0.0014449794553945865,2,OPTIMAL,false,iv below 0.02
@@ -360,6 +363,7 @@ periodicityofpmts_837L__max,0.0005705797758119182,1,OPTIMAL,false,iv below 0.02
 periodicityofpmts_837L__min,0.0005705797758119182,1,OPTIMAL,false,iv below 0.02
 byoccupationinc_3656910L__min,0.0005471133515770636,2,OPTIMAL,false,iv below 0.02
 lastupdate_1112D__count,0.0005232320446170723,2,OPTIMAL,false,iv below 0.02
+collater_valueofguarantee_1124L__min,0.0004248567904373509,1,OPTIMAL,false,iv below 0.02
 totaldebtoverduevalue_178A__max,0.0003306902037564915,1,OPTIMAL,false,iv below 0.02
 numberofoverdueinstls_725L__max,0.0003251139733962099,1,OPTIMAL,false,iv below 0.02
 numberofoverdueinstls_725L__min,0.0003251139733962099,1,OPTIMAL,false,iv below 0.02
@@ -370,8 +374,6 @@ periodicityofpmts_1102L__min,0.0003077423156730611,1,OPTIMAL,false,iv below 0.02
 numberofoutstandinstls_520L__max,0.0002841911708528122,1,OPTIMAL,false,iv below 0.02
 outstandingamount_354A__max,0.0002837480233363597,1,OPTIMAL,false,iv below 0.02
 validfrom_1069D,0.0002635904269828842,1,OPTIMAL,false,iv below 0.02
-pmts_overdue_1140A__min,0.00023139358330429976,1,OPTIMAL,false,iv below 0.02
-collater_valueofguarantee_1124L__min,0.00023107007527512074,1,OPTIMAL,false,iv below 0.02
 posfstqpd30lastmonth_3976962P,0.0002067248791581806,1,OPTIMAL,false,iv below 0.02
 posfpd10lastmonth_333P,0.00006623483605045695,1,OPTIMAL,false,iv below 0.02
 debtoutstand_525A__count,0.00004921965070323702,1,OPTIMAL,false,iv below 0.02

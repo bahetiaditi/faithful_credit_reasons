@@ -128,9 +128,28 @@ saved output becomes its own Dataset:
 | Notebook | Inputs | Driver cell ends with | Output becomes |
 | --- | --- | --- | --- |
 | `fcr-build` | the competition | `smoke_c05.py`, then `smoke_c07.py --clean-working` | a new version of `fcr-features` |
-| `fcr-models` | `fcr-features` (latest version), and the competition for column descriptions in printouts | the model scripts, e.g. `smoke_c08.py`, then `smoke_c09.py` | `fcr-models` (models/g1.txt and its metadata) |
+| `fcr-models` | the `fcr-build` notebook's output (latest version), the models Dataset from the previous model run, and the competition for column descriptions in printouts | the model scripts for this commit, e.g. `smoke_c10.py` | a new version of the models Dataset (`models/*.txt` and their metadata) |
 
 Run `fcr-build` only when the features change. In `fcr-models`, attach the
 newest `fcr-features` version before Save & Run All; every model script checks
 the dataset against `configs/split_lock.json` and the manifest's hashes, so a
 stale or modified version fails loudly instead of training on the wrong table.
+
+### Feeding the feature table to `fcr-models`
+
+Add the `fcr-build` notebook itself as an input (**Add Input -> Your Work ->
+Notebooks -> fcr-build**). Kaggle mounts its latest saved output under
+`/kaggle/input/notebooks/<you>/fcr-build/`, and the scripts find
+`fcr_features/` there by the manifest's name and the presence of
+`features.parquet`. Do not upload the downloaded zips as a Dataset instead: they
+deliberately hold only the 50k sample, never the full table.
+
+When the notebook output becomes a Dataset, Kaggle unzips every `.zip` in it;
+the scripts skip the sample-only copies that leaves behind.
+
+### Models carry forward
+
+Each model script looks for earlier models in its own output, then in any
+attached input, and copies what it loaded into `models/` in its output. Attach
+the previous models Dataset when you run the next model commit, then make a new
+version of that Dataset from the new output: it then holds every model so far.

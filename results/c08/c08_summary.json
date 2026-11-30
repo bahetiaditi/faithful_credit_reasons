@@ -1,11 +1,11 @@
 {
- "commit": "3833f48",
- "dataset_commit": "3833f48",
+ "commit": "f4e9340",
+ "dataset_commit": "a04a6f3",
  "mode": "REAL",
- "n_features": 30,
- "validation_roc_auc": 0.7992224945258888,
- "train_roc_auc": 0.7759612430313965,
- "elapsed_s": 176.4,
- "peak_memory_gb": 14.46,
+ "n_features": 29,
+ "validation_roc_auc": 0.7885288224479362,
+ "train_roc_auc": 0.7697681873689669,
+ "elapsed_s": 442.2,
+ "peak_memory_gb": 14.51,
  "failures": []
 }

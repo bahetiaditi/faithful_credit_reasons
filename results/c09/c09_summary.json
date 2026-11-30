@@ -1,0 +1,12 @@
+{
+ "commit": "f4e9340",
+ "dataset_commit": "a04a6f3",
+ "mode": "REAL",
+ "validation_roc_auc": 0.8526831127967267,
+ "validation_pr_auc": 0.16905236492463085,
+ "train_roc_auc": 0.8913617873045574,
+ "test_rows_seen": 0,
+ "elapsed_s": 3838.9,
+ "peak_memory_gb": 17.25,
+ "failures": []
+}

@@ -1,0 +1,85 @@
+# Expected direction of risk for features with a clear economic meaning (C10, Section 5.2).
+#
+#   direction: +1  higher value -> higher risk of default
+#   direction: -1  higher value -> lower risk of default
+#
+# Rules are matched in order against each kept, non-masked numeric feature: a rule
+# matches when its `sources` regex matches the feature's source column (or its
+# `features` list names the feature) and the feature's statistic is in `stats`.
+# The first matching rule wins. Unmatched features stay unconstrained.
+#
+# Every matched direction is cross-checked on training weeks (Spearman correlation
+# with default must have the declared sign). A contradiction is recorded and the
+# feature is left unconstrained: investigated, never forced.
+#
+# Deliberately left out:
+#   - "days before due" columns without "dpd" in the name (dbd...): whether a
+#     positive value means early or late payment is ambiguous without the definition
+#   - counts of rows (__count) and of distinct values: they measure history length
+#   - amounts like credit size or annuity, whose direction depends on income
+#   - masked (M) and categorical features: no ordered meaning
+
+rules:
+  - name: days past due
+    direction: 1
+    sources: "(?i)dpd"
+    exclude: "(?i)(instlnum|instldate|^pos)"   # the instalment *number* or *date* of the worst DPD; portfolio rates
+    suffix: [P]
+    stats: [value, applicant, max, mean, min, count_positive]
+    reason: More days past due on past or current credit means a higher risk of default.
+
+  - name: overdue amounts
+    direction: 1
+    sources: "(?i)(overdue|debtoverdue)"
+    exclude: "(?i)date"
+    suffix: [A]
+    stats: [value, applicant, max, mean, min]
+    reason: A larger amount overdue means a higher risk of default.
+
+  - name: late or overdue instalments
+    direction: 1
+    sources: "(?i)(numberofoverdueinstl|numinstlswithdpd|numinstpaidlate|pctinstlsallpaidlat)"
+    exclude: "(?i)date"
+    suffix: [L]
+    stats: [value, applicant, max, mean, min]
+    reason: More instalments paid late or left overdue means a higher risk of default.
+
+  - name: recent rejections and applications
+    direction: 1
+    sources: "(?i)^(numrejects9m|applications30d)"
+    suffix: [L]
+    stats: [value]
+    reason: More recent rejections or applications signal credit-seeking under strain.
+
+  - name: affordability ratios
+    direction: 1
+    features: [annuity_to_income__ratio, credit_to_income__ratio, debt_to_income__ratio]
+    stats: [ratio]
+    reason: Repayments, credit or debt that are larger relative to income are harder to afford.
+
+  - name: instalments paid early
+    direction: -1
+    sources: "(?i)(paidearl|paidearly)"
+    suffix: [L]
+    stats: [value]
+    reason: More instalments paid early means a lower risk of default.
+
+  - name: applicant income
+    direction: -1
+    sources: "(?i)^mainoccupationinc_384A$"
+    stats: [applicant]
+    reason: Higher income means a lower risk of default.
+
+  - name: time since the most recent delinquency
+    direction: -1
+    sources: "(?i)(lastdelinqdate|datelastinstal40dpd|datelastunpaid|maxdpdinstldate|overdueamountmaxdate|overdueamountmax2date|dpdmaxdateym|numberofoverdueinstlmaxdat|lastrejectdate)"
+    suffix: [D]
+    stats: [value, min]       # days before the decision of the most recent event; older is safer
+    reason: The longer ago the last delinquency or rejection, the lower the risk of default.
+
+  - name: length of employment
+    direction: -1
+    sources: "(?i)employedfrom"
+    suffix: [D]
+    stats: [value, applicant, max, min, mean]
+    reason: Days since employment started; longer employment means a lower risk of default.
