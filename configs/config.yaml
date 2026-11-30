@@ -104,7 +104,10 @@ protected:                      # Section 4.4: excluded from the model, kept for
 
 model:                          # Sections 5.2 and 5.3
   target_approval_rate: 0.85    # tau is a policy choice, set on validation weeks
-  calibration_method: isotonic  # isotonic | sigmoid
+  # C11: "auto" picks, per model, whichever of none / sigmoid / isotonic has the lowest
+  # out-of-fold Brier score on validation weeks (a proper scoring rule), so the method
+  # is chosen by a rule fixed before the real run rather than by looking at results
+  calibration_method: auto
   optuna_trials: 40             # C9: bounded search; each trial early-stops on validation weeks
   gbm:                          # G1 and G2 (C9, C10)
     tuning_sample_cases: 300000   # stratified training subsample the search runs on

@@ -177,7 +177,7 @@ class GBMConfig(_Strict):
 
 class ModelConfig(_Strict):
     target_approval_rate: float = Field(gt=0, lt=1)
-    calibration_method: Literal["isotonic", "sigmoid"]
+    calibration_method: Literal["auto", "none", "isotonic", "sigmoid"]
     optuna_trials: int = Field(gt=0)
     scorecard: ScorecardConfig
     gbm: GBMConfig

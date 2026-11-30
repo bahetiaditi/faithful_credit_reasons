@@ -96,7 +96,9 @@ def check_against_data(train: pl.DataFrame, assigned: dict[str, tuple[int, str]]
             rec["status"] = "contradicted: left unconstrained, investigate"
         records.append(rec)
         # quantile bins that keep tied values together (most of these features are mostly zero)
-        q = d.with_columns(pl.col("x").qcut(deciles, allow_duplicates=True).alias("bin"))
+        x = d["x"].to_numpy()
+        edges = np.unique(np.quantile(x, np.linspace(0, 1, deciles + 1)[1:-1]))
+        q = d.with_columns(pl.Series("bin", np.searchsorted(edges, x, side="left")))
         r = (q.group_by("bin").agg(pl.len().alias("cases"), pl.col("y").mean().alias("default_rate"),
                                    pl.col("x").min().alias("from"), pl.col("x").max().alias("to"))
              .sort("from").with_row_index("decile").with_columns(pl.lit(f).alias("feature")))

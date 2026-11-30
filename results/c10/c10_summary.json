@@ -1,0 +1,15 @@
+{
+ "commit": "5a05a40",
+ "dataset_commit": "a04a6f3",
+ "mode": "REAL",
+ "validation_roc_auc": 0.8506918221911296,
+ "g1_minus_g2_auc": 0.001991290605597107,
+ "enforced_directions": 79,
+ "ice_curves": 79000,
+ "g2_violating_curves": 0,
+ "g1_violating_curves": 53104,
+ "g1_material_curves": 10451,
+ "elapsed_s": 3395.5,
+ "peak_memory_gb": 14.87,
+ "failures": []
+}

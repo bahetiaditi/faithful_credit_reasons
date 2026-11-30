@@ -116,3 +116,42 @@ def plot_missingness_histogram(missingness: pl.DataFrame, threshold: float, path
     fig.savefig(path, dpi=150)
     plt.close(fig)
     return path
+
+
+def plot_reliability(panels: dict[str, dict[str, dict[str, np.ndarray]]], path: Path) -> Path:
+    """One panel per model: observed default rate against predicted PD, before and after calibration.
+
+    `panels[model][stage]` is a reliability table (mean_pd, observed) from
+    fcr.models.calibration.reliability; stages are drawn light (before) to dark (after).
+    Both axes are logarithmic and share limits, so the diagonal is the target in every panel.
+    """
+    stages = list(next(iter(panels.values())).keys())
+    shades = dict(zip(stages, [BLUE_RAMP[2], BLUE_RAMP[6], BLUE_RAMP[4]]))
+    values = [v for p in panels.values() for t in p.values() for v in (*t["mean_pd"], *t["observed"]) if v > 0]
+    lo, hi = min(values) * 0.8, max(values) * 1.25
+    fig, axes = plt.subplots(1, len(panels), figsize=(4.2 * len(panels), 4.2), sharex=True, sharey=True)
+    axes = np.atleast_1d(axes)
+    for ax, (model, tables) in zip(axes, panels.items()):
+        ax.plot([lo, hi], [lo, hi], color=MARKER, linewidth=1, linestyle="--", zorder=1)
+        for stage, t in tables.items():
+            keep = (t["mean_pd"] > 0) & (t["observed"] > 0)
+            ax.plot(t["mean_pd"][keep], t["observed"][keep], color=shades[stage], linewidth=2,
+                    marker="o", markersize=4, label=stage, zorder=2)
+        ax.set_xscale("log")
+        ax.set_yscale("log")
+        ax.set_xlim(lo, hi)
+        ax.set_ylim(lo, hi)
+        ax.xaxis.set_major_formatter(PercentFormatter(1.0, decimals=1))
+        ax.yaxis.set_major_formatter(PercentFormatter(1.0, decimals=1))
+        ax.set_title(model, color=TEXT, fontsize=11, loc="left")
+        ax.set_xlabel("Predicted PD (20 equal-count bins)", color=TEXT_2, fontsize=9)
+        _style(ax)
+        ax.grid(axis="x", color=GRID, linewidth=0.8)
+    axes[0].set_ylabel("Observed default rate", color=TEXT_2, fontsize=9)
+    axes[0].legend(frameon=False, fontsize=9, labelcolor=TEXT)
+    fig.suptitle("Reliability on validation weeks: dashed line is perfect calibration",
+                 color=TEXT, fontsize=12, x=0.01, ha="left")
+    fig.tight_layout()
+    fig.savefig(path, dpi=150)
+    plt.close(fig)
+    return path

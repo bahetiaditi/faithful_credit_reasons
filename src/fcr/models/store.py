@@ -21,12 +21,13 @@ import lightgbm as lgb
 from fcr.data.dataset import KAGGLE_INPUT_ROOT
 
 
-def model_candidates(name: str, search_root: Path = KAGGLE_INPUT_ROOT, max_depth: int = 7) -> list[Path]:
+def model_candidates(name: str, search_root: Path = KAGGLE_INPUT_ROOT, max_depth: int = 7,
+                     suffix: str = ".txt") -> list[Path]:
     found: list[Path] = []
     if not search_root.is_dir():
         return found
     for depth in range(1, max_depth + 1):
-        for path in sorted(search_root.glob("/".join(["*"] * depth) + f"/{name}.txt")):
+        for path in sorted(search_root.glob("/".join(["*"] * depth) + f"/{name}{suffix}")):
             meta = path.with_suffix(".json")
             try:
                 if meta.is_file() and json.loads(meta.read_text()).get("model", "").lower() == name.lower():
@@ -36,15 +37,15 @@ def model_candidates(name: str, search_root: Path = KAGGLE_INPUT_ROOT, max_depth
     return found
 
 
-def locate_model(name: str, work: Path, search_root: Path = KAGGLE_INPUT_ROOT) -> Path | None:
-    """$FCR_MODELS_DIR/<name>.txt, else this run's models/, else an attached Kaggle input."""
+def locate_model(name: str, work: Path, search_root: Path = KAGGLE_INPUT_ROOT, suffix: str = ".txt") -> Path | None:
+    """$FCR_MODELS_DIR/<name><suffix>, else this run's models/, else an attached Kaggle input."""
     env = os.environ.get("FCR_MODELS_DIR")
-    if env and (Path(env) / f"{name}.txt").is_file():
-        return Path(env) / f"{name}.txt"
-    own = work / "models" / f"{name}.txt"
+    if env and (Path(env) / f"{name}{suffix}").is_file():
+        return Path(env) / f"{name}{suffix}"
+    own = work / "models" / f"{name}{suffix}"
     if own.is_file() and own.with_suffix(".json").is_file():
         return own
-    found = model_candidates(name, search_root)
+    found = model_candidates(name, search_root, suffix=suffix)
     return found[0] if found else None
 
 
@@ -58,6 +59,6 @@ def carry_forward(path: Path, work: Path) -> Path:
     dest.mkdir(parents=True, exist_ok=True)
     if path.parent.resolve() == dest.resolve():
         return path
-    for suffix in (".txt", ".json"):
+    for suffix in (path.suffix, ".json"):
         shutil.copy2(path.with_suffix(suffix), dest / path.with_suffix(suffix).name)
     return dest / path.name

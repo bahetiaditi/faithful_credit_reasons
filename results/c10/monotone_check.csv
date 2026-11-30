@@ -1,0 +1,81 @@
+feature,rule,declared,non_null,spearman,status
+actualdpd_943P__max,days past due,1,1000177,0.028321641200873472,confirmed
+employedfrom_700D__min,length of employment,-1,809268,-0.05923914162045429,confirmed
+employedfrom_700D__max,length of employment,-1,809268,-0.05085815186538231,confirmed
+maxdpdtolerance_577P__min,days past due,1,885942,0.09712416783886986,confirmed
+maxdpdtolerance_577P__max,days past due,1,885942,0.10243841294990758,confirmed
+maxdpdtolerance_577P__count_positive,days past due,1,1000181,0.06032562397624929,confirmed
+debtoverdue_47A__max,overdue amounts,1,1149512,0.06962865726661906,confirmed
+dpdmax_139P__max,days past due,1,1057437,0.10574929805652794,confirmed
+dpdmax_757P__max,days past due,1,790638,0.10565758355464112,confirmed
+dpdmax_757P__count_positive,days past due,1,1150839,0.04899479647169623,confirmed
+numberofoverdueinstlmax_1039L__min,late or overdue instalments,1,1057880,0.08662142762393518,confirmed
+numberofoverdueinstlmax_1039L__max,late or overdue instalments,1,1057880,0.09615163899936438,confirmed
+numberofoverdueinstlmax_1151L__min,late or overdue instalments,1,791925,0.0878156717741427,confirmed
+numberofoverdueinstlmax_1151L__max,late or overdue instalments,1,791925,0.10375915819926862,confirmed
+numberofoverdueinstlmaxdat_148D__min,time since the most recent delinquency,-1,558331,-0.10562849540860576,confirmed
+numberofoverdueinstlmaxdat_641D__min,time since the most recent delinquency,-1,412438,-0.07323153158531466,confirmed
+numberofoverdueinstls_725L__min,late or overdue instalments,1,1057432,0.060541292764039786,confirmed
+numberofoverdueinstls_725L__max,late or overdue instalments,1,1057432,0.07332657786977592,confirmed
+numberofoverdueinstls_834L__max,late or overdue instalments,1,791865,0.0038864740701611586,confirmed
+overdueamount_31A__max,overdue amounts,1,791871,0.008716079534074016,confirmed
+overdueamount_659A__max,overdue amounts,1,1057432,0.07327430567417416,confirmed
+overdueamountmax2_14A__max,overdue amounts,1,1057880,0.08826757910201322,confirmed
+overdueamountmax2_398A__mean,overdue amounts,1,791925,0.10812144886744614,confirmed
+overdueamountmax2date_1002D__min,time since the most recent delinquency,-1,554957,-0.08591773951557015,confirmed
+overdueamountmax2date_1142D__min,time since the most recent delinquency,-1,421420,-0.06690056018832749,confirmed
+overdueamountmax_155A__min,overdue amounts,1,1057880,0.09311805102251551,confirmed
+overdueamountmax_155A__max,overdue amounts,1,1057880,0.09928783705366429,confirmed
+overdueamountmax_35A__min,overdue amounts,1,790714,0.09099085635119064,confirmed
+overdueamountmax_35A__max,overdue amounts,1,790714,0.09282878972356458,confirmed
+totaldebtoverduevalue_178A__max,overdue amounts,1,1057861,0.07334060336618148,confirmed
+totaldebtoverduevalue_718A__max,overdue amounts,1,1007010,0.009403132940889222,confirmed
+dpdmaxdateym_896D__min,time since the most recent delinquency,-1,789441,-0.06251240000681964,confirmed
+overdueamountmaxdateym_2D__min,time since the most recent delinquency,-1,1026693,-0.04270470009711808,confirmed
+overdueamountmaxdateym_994D__min,time since the most recent delinquency,-1,789998,-0.03301247406695181,confirmed
+pmts_dpd_1073P__max,days past due,1,1036537,0.10494246576161066,confirmed
+pmts_dpd_303P__min,days past due,1,789911,0.03708693189134386,confirmed
+pmts_dpd_303P__count_positive,days past due,1,1148990,0.06415654185445506,confirmed
+pmts_overdue_1140A__min,overdue amounts,1,1037041,0.036577515722272545,confirmed
+pmts_overdue_1140A__max,overdue amounts,1,1037041,0.0984632380193262,confirmed
+pmts_overdue_1152A__min,overdue amounts,1,789983,0.03902368797225199,confirmed
+empl_employedfrom_271D__applicant,length of employment,-1,514119,-0.05801784512092275,confirmed
+mainoccupationinc_384A__applicant,applicant income,-1,1282082,0.003491214313776731,too weak to confirm: left unconstrained
+applications30d_658L,recent rejections and applications,1,1282082,0.03919002735044629,confirmed
+avgdbddpdlast24m_3658932P,days past due,1,750761,0.1038540980204654,confirmed
+avgdbddpdlast3m_4187120P,days past due,1,467060,0.09626837244703598,confirmed
+avgdpdtolclosure24_3658938P,days past due,1,873070,0.13091086325270607,confirmed
+avgmaxdpdlast9m_3716943P,days past due,1,635229,0.1188972681359498,confirmed
+datelastinstal40dpd_247D,time since the most recent delinquency,-1,99419,-0.1051695581670403,confirmed
+datelastunpaid_3546854D,time since the most recent delinquency,-1,495123,-0.04219719217455361,confirmed
+lastdelinqdate_224D,time since the most recent delinquency,-1,416987,-0.041865648762960776,confirmed
+lastrejectdate_50D,time since the most recent delinquency,-1,589437,-0.06239421233010294,confirmed
+maxdbddpdlast1m_3658939P,days past due,1,468494,0.08817937053562254,confirmed
+maxdbddpdtollast12m_3658940P,days past due,1,676316,0.11684655735312159,confirmed
+maxdbddpdtollast6m_4187119P,days past due,1,524964,0.11438517600948493,confirmed
+maxdpdfrom6mto36m_3546853P,days past due,1,973251,0.06529776412469565,confirmed
+maxdpdinstldate_3546855D,time since the most recent delinquency,-1,558333,-0.0469416080333152,confirmed
+maxdpdlast12m_727P,days past due,1,1010607,0.0827622353232913,confirmed
+maxdpdlast24m_143P,days past due,1,1010607,0.08197377885799594,confirmed
+maxdpdlast3m_392P,days past due,1,1010607,0.07506560407127119,confirmed
+maxdpdlast6m_474P,days past due,1,1010607,0.07944413768394713,confirmed
+maxdpdlast9m_1059P,days past due,1,1010607,0.08204257015331838,confirmed
+maxdpdtolerance_374P,days past due,1,1010607,0.07835161324389112,confirmed
+mindbddpdlast24m_3658935P,days past due,1,750761,0.05965554206606161,confirmed
+numinstlallpaidearly3d_817L,instalments paid early,-1,891441,-0.07258297372882082,confirmed
+numinstlswithdpd10_728L,late or overdue instalments,1,881729,0.10782677843131737,confirmed
+numinstlswithdpd5_4187116L,late or overdue instalments,1,776799,0.09952064230039928,confirmed
+numinstpaidearly3dest_4493216L,instalments paid early,-1,497277,-0.07922953570073797,confirmed
+numinstpaidearly5d_1087L,instalments paid early,-1,885330,-0.06419347141574541,confirmed
+numinstpaidearly5dest_4493211L,instalments paid early,-1,497277,-0.06463978284664318,confirmed
+numinstpaidearlyest_4493214L,instalments paid early,-1,497277,-0.07446123341673754,confirmed
+numinstpaidlate1d_3546852L,late or overdue instalments,1,885330,0.0721716681146183,confirmed
+numrejects9m_859L,recent rejections and applications,1,1282082,0.07437208973544981,confirmed
+pctinstlsallpaidearl3d_427L,instalments paid early,-1,880058,-0.09681328110569225,confirmed
+pctinstlsallpaidlat10d_839L,late or overdue instalments,1,877635,0.09245519300886172,confirmed
+pctinstlsallpaidlate1d_3546856L,late or overdue instalments,1,880058,0.10929341745528202,confirmed
+pctinstlsallpaidlate4d_3546849L,late or overdue instalments,1,879053,0.10247542739368419,confirmed
+pctinstlsallpaidlate6d_3546844L,late or overdue instalments,1,878815,0.09781116747594365,confirmed
+annuity_to_income__ratio,affordability ratios,1,1282073,0.010973803873614945,confirmed
+credit_to_income__ratio,affordability ratios,1,1282073,0.013107698114040334,confirmed
+debt_to_income__ratio,affordability ratios,1,1282071,0.018007586639497735,confirmed
