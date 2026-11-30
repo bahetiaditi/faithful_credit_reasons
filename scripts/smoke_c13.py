@@ -1,0 +1,118 @@
+"""C13: the model card draft, generated from results/ (validation numbers only).
+
+    python scripts/smoke_c13.py            # build docs/MODEL_CARD.md from results/
+    python scripts/smoke_c13.py --local    # also measure feature coverage by month on the 50k sample in data/
+
+The coverage check looks for data-source changes inside the data: for the
+features S0 and G2 rely on most, the share of applications with a value, month by
+month; a change of 15 points or more between consecutive months (both with 500+
+sampled applications) is listed. C12's reason drift found S0's top reason almost
+absent before June 2019; this is how to see whether the data changed then.
+
+Pass condition (REFERENCE.md C13): every Section 5.6 heading filled or marked pending.
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import sys
+from pathlib import Path
+
+import polars as pl
+
+from fcr.config import load_config, repo_root, resolve_path
+from fcr.eval.model_card import HEADINGS, PENDING, Evidence, missing_sections, render
+from fcr.runinfo import git_commit
+
+COVERAGE_STEP = 0.15
+MIN_MONTH_CASES = 500
+TOP_G2 = 30
+
+
+def coverage_check(root: Path, data_dir: Path) -> tuple[list[dict], list[dict], list[str]]:
+    sample = pl.read_parquet(data_dir / "sample.parquet")
+    s0 = json.loads((root / "results/c08/s0_metrics.json").read_text())["features"]
+    with (root / "results/c10/g2_importance.csv").open() as f:
+        g2 = [r["feature"] for r in csv.DictReader(f)][:TOP_G2]
+    wanted = list(dict.fromkeys(s0 + g2))
+    present = [f for f in wanted if f in sample.columns]
+    missing = [f for f in wanted if f not in sample.columns]
+    monthly = (sample.with_columns(pl.col("date_decision").cast(pl.String).str.slice(0, 7).alias("month"))
+               .group_by("month").agg(pl.len().alias("cases"), *[pl.col(f).is_not_null().mean().alias(f) for f in present])
+               .sort("month"))
+    rows, breaks = [], []
+    for f in present:
+        prev = None
+        for r in monthly.select("month", "cases", f).iter_rows(named=True):
+            rows.append({"feature": f, "month": r["month"], "cases": r["cases"], "coverage": r[f]})
+            if prev and prev["cases"] >= MIN_MONTH_CASES and r["cases"] >= MIN_MONTH_CASES \
+                    and abs(r[f] - prev[f]) >= COVERAGE_STEP:
+                breaks.append({"feature": f, "month": r["month"], "before": prev[f], "after": r[f],
+                               "change": r[f] - prev[f], "cases_before": prev["cases"], "cases_after": r["cases"]})
+            prev = r
+    return rows, breaks, missing
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--local", action="store_true", help="also run the coverage check on data/sample.parquet")
+    args = parser.parse_args()
+    root = repo_root()
+    cfg = load_config()
+    print(f"commit {git_commit()}")
+    failures: list[str] = []
+
+    if args.local:
+        data_dir = resolve_path(cfg.paths.local_data_dir)
+        if not (data_dir / "sample.parquet").is_file():
+            print(f"no sample in {data_dir}; install it with smoke_c07.py --local --bundle <fcr_sample.zip>")
+            return 1
+        manifest = json.loads((data_dir / "dataset_manifest.json").read_text())
+        expected = json.loads((root / "results/c07/dataset_manifest.json").read_text())["commit"]
+        if manifest["commit"] != expected:
+            print(f"NOTE: the sample was built at {manifest['commit']}, the models at {expected}; "
+                  "install the newest fcr_sample.zip for an exact match")
+        rows, breaks, missing = coverage_check(root, data_dir)
+        out = root / "results" / "c13"
+        out.mkdir(parents=True, exist_ok=True)
+        pl.DataFrame(rows).write_csv(out / "coverage_by_month.csv")
+        pl.DataFrame(breaks, schema={"feature": pl.String, "month": pl.String, "before": pl.Float64, "after": pl.Float64,
+                                     "change": pl.Float64, "cases_before": pl.Int64, "cases_after": pl.Int64}
+                     ).write_csv(out / "coverage_breaks.csv")
+        print(f"\n== Coverage by month ({len({r['feature'] for r in rows})} features of S0 and G2's top {TOP_G2}; "
+              f"steps of {COVERAGE_STEP:.0%}+ between months with {MIN_MONTH_CASES}+ sampled applications)")
+        for b in sorted(breaks, key=lambda b: -abs(b["change"]))[:12]:
+            print(f"  {b['feature']:<46} {b['month']}  {b['before']:.0%} -> {b['after']:.0%}")
+        if not breaks:
+            print("  none")
+        if missing:
+            print(f"  not in this sample (older build): {', '.join(missing)}")
+
+    card = render(Evidence.load(root), git_commit())
+    problems = missing_sections(card)
+    failures += problems
+    path = root / "docs" / "MODEL_CARD.md"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(card)
+    print(f"\n== Model card: {path} ({len(card):,} characters)")
+    for h in HEADINGS:
+        body = card.split(f"## {h}\n", 1)[1].split("\n## ", 1)[0].strip()
+        state = "pending" if body.startswith(PENDING) else "filled"
+        print(f"  {h:<46} {state}")
+    if "test-week" in card.lower() and "C23" not in card:
+        failures.append("the card mentions test-week results without deferring them to C23")
+
+    print("\n== Result")
+    if failures:
+        print("SMOKE FAILED:")
+        for f in failures:
+            print(f"  - {f}")
+        return 1
+    print("SMOKE PASSED")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

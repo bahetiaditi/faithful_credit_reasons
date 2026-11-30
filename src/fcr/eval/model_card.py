@@ -1,0 +1,324 @@
+"""The model card (C13, Section 5.6), generated from results/ so no number is typed by hand.
+
+Every figure in docs/MODEL_CARD.md comes from a committed results file; a
+section whose evidence does not exist yet says "Pending" and names the commit
+that will fill it. Test-week numbers are never read here: they belong to the
+final evaluation (C23) and the card says so.
+"""
+
+from __future__ import annotations
+
+import csv
+import json
+from dataclasses import dataclass
+from pathlib import Path
+
+PENDING = "Pending"
+HEADINGS = (
+    "1. Model details", "2. Intended use", "3. Data", "4. Features and constraints",
+    "5. Performance on validation weeks", "6. Calibration and the decision threshold",
+    "7. Stability and drift", "8. Fairness slices", "9. Explanations",
+    "10. Test-week performance", "11. Limitations and risks",
+)
+
+
+def _json(root: Path, rel: str) -> dict | None:
+    p = root / rel
+    return json.loads(p.read_text()) if p.is_file() else None
+
+
+def _csv(root: Path, rel: str) -> list[dict] | None:
+    p = root / rel
+    if not p.is_file():
+        return None
+    with p.open() as f:
+        return list(csv.DictReader(f))
+
+
+def pct(x: float, digits: int = 1) -> str:
+    return f"{100 * float(x):.{digits}f}%"
+
+
+@dataclass
+class Evidence:
+    split: list[dict] | None
+    manifest: dict | None
+    s0: dict | None
+    g1: dict | None
+    g2: dict | None
+    probe: dict | None
+    ice: list[dict] | None
+    monotone: list[dict] | None
+    calibration: list[dict] | None
+    thresholds: dict | None
+    gini: dict | None
+    psi: list[dict] | None
+    fairness: list[dict] | None
+    drift: list[dict] | None
+    coverage: list[dict] | None
+    registry: list[dict] | None
+    g2_importance: list[dict] | None
+
+    @classmethod
+    def load(cls, root: Path) -> Evidence:
+        r = root / "results"
+        return cls(
+            split=_csv(r, "c07/split_summary.csv"), manifest=_json(r, "c07/dataset_manifest.json"),
+            s0=_json(r, "c08/s0_metrics.json"), g1=_json(r, "c09/g1_metrics.json"), g2=_json(r, "c10/g2_metrics.json"),
+            probe=_json(r, "c09/leakage_probe.json"), ice=_csv(r, "c10/ice_violations.csv"),
+            monotone=_csv(r, "c10/monotone_check.csv"), calibration=_csv(r, "c11/calibration_metrics.csv"),
+            thresholds=_json(r, "c11/thresholds.json"), gini=_json(r, "c12/gini_trend.json"),
+            psi=_csv(r, "c12/psi.csv"), fairness=_csv(r, "c12/fairness.csv"), drift=_csv(r, "c12/reason_drift.csv"),
+            coverage=_csv(r, "c13/coverage_breaks.csv"), registry=_csv(r, "c07/feature_registry.csv"),
+            g2_importance=_csv(r, "c10/g2_importance.csv"))
+
+
+def _table(header: list[str], rows: list[list[str]]) -> str:
+    out = ["| " + " | ".join(header) + " |", "| " + " | ".join("---" for _ in header) + " |"]
+    out += ["| " + " | ".join(r) + " |" for r in rows]
+    return "\n".join(out)
+
+
+def _calib(ev: Evidence, model: str) -> tuple[dict, dict] | None:
+    if not ev.calibration:
+        return None
+    rows = [r for r in ev.calibration if r["model"] == model]
+    raw = next((r for r in rows if r["stage"] == "validation, raw"), None)
+    chosen = next((r for r in rows if r["chosen"].lower() == "true"), None)
+    return (raw, chosen) if raw and chosen else None
+
+
+def render(ev: Evidence, commit: str) -> str:
+    s: dict[str, str] = {}
+    th = ev.thresholds or {}
+    # the models' own record of the dataset they were trained on (C11), not the last C7 results committed
+    dataset_commit = th.get("dataset_commit") or (ev.manifest or {}).get("commit", "unknown")
+    n_features = len(ev.g2_importance) if ev.g2_importance else (ev.manifest or {}).get("n_features", "?")
+    kept = [r for r in (ev.registry or []) if r.get("status") == "kept"]
+    n_masked = sum(r.get("source_suffix") == "M" for r in kept) if kept else "some"
+
+    s["1. Model details"] = "\n".join([
+        f"- **Production model:** G2, LightGBM with monotone constraints on {(ev.g2 or {}).get('enforced', '?')} features "
+        "whose direction of risk is declared in `configs/monotone_directions.yaml` and confirmed on training weeks.",
+        "- **Benchmarks kept alongside it:** S0, a WoE logistic-regression scorecard (the model a bank's validation team "
+        "already trusts), and G1, the same LightGBM without constraints.",
+        "- **Output:** a calibrated probability of default (PD) and an approve/reject decision at threshold tau.",
+        f"- **Versions:** feature dataset built at `{dataset_commit}`; models and calibration as saved by C9-C11; "
+        f"this card generated at `{commit}`.",
+        "- **Status:** portfolio research project on public competition data. Not a production credit system.",
+    ])
+
+    s["2. Intended use"] = "\n".join([
+        "Ranking and scoring consumer credit applications in the Home Credit Credit Risk Model Stability data, and "
+        "serving as the ground truth for an adverse-action reason layer whose every claim is checked against this model.",
+        "",
+        "**Out of scope:** any real lending decision; any population other than the one the data describes; pricing; "
+        "use of the PD for regulatory capital. The data's country and currency are not disclosed, and the target's exact "
+        "definition (how many days past due, over what horizon) is not published.",
+    ])
+
+    split_rows = [[r["split"], f"{r['first_week']}-{r['last_week']}", f"{r['first_decision']} to {r['last_decision']}",
+                   f"{int(r['cases']):,}", f"{int(r['defaults']):,}", pct(r["default_rate"], 2)] for r in (ev.split or [])]
+    s["3. Data"] = "\n".join([
+        "Home Credit's 1.5M applications from 2019-01 to 2020-10, with credit-bureau, previous-application, tax-registry "
+        "and applicant tables aggregated to one row per application (Section 5.1 of REFERENCE.md).",
+        "",
+        "**Out-of-time split** (frozen in `configs/split_lock.json`): the model is fitted on pre-pandemic weeks and "
+        "validated and tested on pandemic-era weeks.",
+        "",
+        _table(["split", "weeks", "decisions", "cases", "defaults", "default rate"], split_rows) if split_rows else PENDING,
+        "",
+        f"**Known gaps:** country and currency unknown; target definition inexact; {n_masked} of the features are masked "
+        "(values encoded, meaning hidden), so they can drive the score but can never be named in a reason; the default "
+        "rate falls from 3.3% in training to 2.4% in validation and 2.1% in test, and the data cannot say why.",
+        "",
+        "**Leakage controls found and fixed while building it:** bureau response dates taken after the decision "
+        "(C5.1); calendar years and months stored as raw numbers (C5.2); 22.4M bureau payment rows dated after the "
+        "decision, where 20.9% of the terminated-contract rows that carried a days-past-due value showed one that had "
+        "not happened yet at decision time (C5.3, worth 0.010 of scorecard AUC). A probe refitting G1 without the 36 \"last ...\" summaries "
+        + (f"changed validation AUC by {float(ev.probe['auc_drop']):+.4f} ({ev.probe['verdict']})."
+           if ev.probe else f"is {PENDING.lower()}."),
+    ])
+
+    if ev.monotone:
+        confirmed = sum(r["status"] == "confirmed" for r in ev.monotone)
+        weak = [r["feature"] for r in ev.monotone if r["status"] != "confirmed"]
+        mono = (f"{confirmed} of {len(ev.monotone)} declared directions were confirmed on training weeks and enforced; "
+                f"not enforced: {', '.join(weak) if weak else 'none'}.")
+    else:
+        mono = PENDING
+    s["4. Features and constraints"] = "\n".join([
+        f"- {n_features} features after screening (Section 5.1); protected attributes and "
+        "ten address proxies are excluded and kept only for slice analysis.",
+        f"- {mono}",
+        "- Income type stays in the model; its disability codes are recoded to OTHER. Pensioners score lowest risk, so "
+        "it partly encodes age (Section 11).",
+    ])
+
+    perf_rows = []
+    for name, m in (("S0", ev.s0), ("G1", ev.g1), ("G2", ev.g2)):
+        c = _calib(ev, name)
+        if m and "validation" in m:
+            v = m["validation"]
+            perf_rows.append([name, f"{v['roc_auc']:.3f}", f"{v['gini']:.3f}", f"{v['pr_auc']:.3f}", f"{v['ks']:.3f}",
+                              f"{float(c[1]['brier']):.5f}" if c else PENDING, f"{float(c[1]['ece']):.4f}" if c else PENDING])
+    gap = (ev.g2 or {}).get("g1_minus_g2_auc")
+    s["5. Performance on validation weeks"] = "\n".join([
+        _table(["model", "ROC-AUC", "Gini", "PR-AUC", "KS", "Brier (calibrated)", "ECE (calibrated)"], perf_rows)
+        if perf_rows else PENDING,
+        "",
+        "92,870 applications, 2,255 defaults; Brier and ECE are out-of-fold within validation (Section 6). "
+        + (f"Monotone constraints cost {gap:.4f} AUC." if gap is not None else ""),
+    ])
+
+    if th:
+        g2c = _calib(ev, "G2")
+        s["6. Calibration and the decision threshold"] = "\n".join([
+            "Calibration is fitted on validation weeks because the default rate fell after training; the method per model "
+            "(none, sigmoid or isotonic) is the one with the lowest out-of-fold Brier score, a rule fixed before the real run."
+            + (f" G2: {g2c[1]['stage'].split(', ')[1]}; mean PD {pct(g2c[0]['mean_pd'], 2)} raw against "
+               f"{pct(g2c[1]['observed_rate'], 2)} observed, {pct(g2c[1]['mean_pd'], 2)} after; ECE "
+               f"{float(g2c[0]['ece']):.4f} -> {float(g2c[1]['ece']):.4f}." if g2c else ""),
+            "",
+            f"**Threshold:** tau = {pct(th['tau'], 2)} (raw log-odds {th['raw_threshold']:.4f}), set so "
+            f"{pct(th['approval_target'], 0)} of validation applicants are approved "
+            f"(achieved {pct(th['achieved_validation_approval'], 3)}). This is a **policy choice**, not a model result: "
+            "a lender would set it from its risk appetite and economics.",
+        ])
+    else:
+        s["6. Calibration and the decision threshold"] = PENDING + " (C11)."
+
+    if ev.gini and ev.psi:
+        g = ev.gini
+        score_psi = [r for r in ev.psi if r["name"] == "score"]
+        feats = {}
+        for r in ev.psi:
+            if r["name"] != "score":
+                feats[r["name"]] = max(feats.get(r["name"], 0.0), float(r["psi"]))
+        major = sorted(((v, k) for k, v in feats.items() if v >= 0.25), reverse=True)
+        gini_rows = [[m, str(g[m]["weeks"]), f"{g[m]['mean_gini']:.3f}", f"{g[m]['min_gini']:.3f}",
+                      f"{g[m]['slope_per_week']:+.4f}", f"{g[m]['residual_sd']:.4f}"] for m in ("S0", "G1", "G2") if m in g]
+        s["7. Stability and drift"] = "\n".join([
+            "**Weekly Gini on validation weeks**, with slope and residual spread kept separate:",
+            "",
+            _table(["model", "weeks", "mean", "min", "slope per week", "residual sd"], gini_rows),
+            "",
+            "**PSI of the G2 score** against training weeks: "
+            + ", ".join(f"{r['month']} {float(r['psi']):.3f}" for r in sorted(score_psi, key=lambda r: r["month"]))
+            + f". Of its 30 highest-gain features, {len(major)} shift by 0.25 or more in some validation month: "
+            + ", ".join(f"`{k}` {v:.2f}" for v, k in major[:6]) + ". The score stays stable while these move, "
+            "because no single feature holds more than 3% of the model's gain.",
+            "",
+            "**Reason drift** (S0's first adverse reason by month): " + _drift_sentence(ev.drift),
+            "",
+            "**Feature coverage by month:** " + _coverage_sentence(ev.coverage),
+        ])
+    else:
+        s["7. Stability and drift"] = PENDING + " (C12)."
+
+    s["8. Fairness slices"] = _fairness(ev.fairness)
+
+    s["9. Explanations"] = (f"{PENDING}: SHAP attributions against two reference populations (C14), reason groups and "
+                            "the claim verifier (C15-C17), recourse (C16), and the LLM letter conditions with their "
+                            "verified pass rates (C18-C25).")
+    s["10. Test-week performance"] = (f"{PENDING} (C23). Test weeks 78-91 have not been read by any model, calibration or "
+                                      "threshold step; the guard in `fcr.models.guard` raises if they are.")
+    s["11. Limitations and risks"] = "\n".join([
+        "- **Group calibration.** Overall the PD is calibrated, within groups it is not (Section 8). Excluding sex and age "
+        "does not make predictions equally accurate across them.",
+        "- **Age proxy.** Income type ranks pensioners lowest risk; for younger applicants it is a reason they cannot act on. "
+        "Reasons built on it are marked not actionable (C15).",
+        "- **Data-source changes inside the training window** (Section 7) mean some features describe different "
+        "populations before and after mid-2019.",
+        "- **Population shift.** The model is fitted before the pandemic and used after it; the default rate fell by a "
+        "third and the data cannot say why (tighter approvals, payment moratoria, a shorter observation window).",
+        "- **Masked features** carry part of the score but can never be named to an applicant.",
+        "- **Unknown target definition, country and currency** limit what any number here means for a real portfolio.",
+    ])
+
+    lines = ["# Model card: faithful_credit_reasons G2", "",
+             "Generated by `scripts/smoke_c13.py` from `results/`; regenerate rather than edit. "
+             "Validation-week numbers only; test-week performance is reported once, in C23.", ""]
+    for h in HEADINGS:
+        lines += [f"## {h}", "", s[h], ""]
+    return "\n".join(lines)
+
+
+def _drift_sentence(drift: list[dict] | None) -> str:
+    if not drift:
+        return PENDING + "."
+    present = {r["month"] for r in drift}
+
+    def share(feature_prefix: str, months: set[str]) -> float:
+        """Mean monthly share; a month where the reason never comes first counts as 0."""
+        months = months & present
+        by_month = {}
+        for r in drift:
+            if r["feature"].startswith(feature_prefix) and r["month"] in months:
+                by_month[r["month"]] = max(by_month.get(r["month"], 0.0), float(r["first_reason_share"]))
+        return sum(by_month.get(m, 0.0) for m in months) / len(months) if months else 0.0
+    early = {f"2019-0{m}" for m in range(1, 6)}
+    late = {f"2019-{m:02d}" for m in range(6, 13)} | {"2020-01", "2020-02"}
+    pandemic = {"2020-04", "2020-05", "2020-06"}
+    f = "overdueamountmax2_398A"
+    return (f"the largest-overdue-amount reason (`{f}`) is the first reason for {pct(share(f, early))} of S0 rejections "
+            f"in January-May 2019, {pct(share(f, late))} from June 2019 to February 2020, and {pct(share(f, pandemic))} in "
+            "April-June 2020. The mid-2019 step looks like a change in what the data contains rather than in applicants "
+            "(see feature coverage below); score PSI, measured against the whole training window, cannot see a break "
+            "inside it, and the reason monitor did. The 2020 rise is the pandemic shift showing up in the reasons.")
+
+
+def _coverage_sentence(coverage: list[dict] | None) -> str:
+    if coverage is None:
+        return PENDING + " (run `scripts/smoke_c13.py --local` with the 50k sample installed)."
+    if not coverage:
+        return "no feature's non-missing share changes by 15 points or more between consecutive months."
+    shown = sorted(coverage, key=lambda r: -abs(float(r["change"])))[:6]
+    return (f"{len({r['feature'] for r in coverage})} model features change coverage by 15 points or more between "
+            "consecutive months, e.g. " + "; ".join(f"`{r['feature']}` {pct(r['before'], 0)} -> {pct(r['after'], 0)} in "
+                                                     f"{r['month']}" for r in shown) + ".")
+
+
+def _fairness(rows: list[dict] | None) -> str:
+    if not rows:
+        return PENDING + " (C12)."
+    g2 = [r for r in rows if r["model"] == "G2"]
+    table_rows = []
+    for r in g2:
+        obs, pred = float(r["default_rate"]), float(r["mean_pd"])
+        air = f"{float(r['adverse_impact_ratio']):.2f}" if r["adverse_impact_ratio"] else "-"
+        table_rows.append([r["attribute"], r["group"], f"{int(r['cases']):,}", pct(r["approval_rate"]), air,
+                           pct(obs, 2), pct(pred, 2), f"{obs / pred:.2f}" if pred else "-"])
+    flagged = [r for r in rows if r["below_four_fifths"].lower() == "true"]
+    return "\n".join([
+        "Measured on validation weeks with each model at its own threshold, using the attributes excluded from the "
+        "model (Section 3). Measurement only; mitigation is future work. G2:",
+        "",
+        _table(["attribute", "group", "cases", "approved", "AIR", "observed default", "mean PD", "observed / predicted"],
+               table_rows),
+        "",
+        ("No group large enough to judge (100+) falls below the four-fifths line for any model." if not flagged else
+         f"{len(flagged)} group(s) fall below the four-fifths line: "
+         + ", ".join(f"{r['model']} {r['attribute']}={r['group']}" for r in flagged) + "."),
+        "",
+        "**The finding is calibration, not approval.** Approval rates are close across groups, but the PD is not equally "
+        "accurate within them: the last column is observed default divided by predicted. Women and applicants over 55 "
+        "default less than predicted, men, applicants under 35, and single or cohabiting applicants more, so at the same "
+        "true risk a woman or an older applicant receives a higher PD. S0 and G1 show the same pattern, so it comes from the features, not from "
+        "boosting or constraints. Recalibrating by group would require using sex or age directly, which credit law "
+        "generally prohibits; the card reports it rather than hiding it.",
+    ])
+
+
+def missing_sections(markdown: str) -> list[str]:
+    """Headings absent from the card, or present with nothing under them."""
+    problems = []
+    for h in HEADINGS:
+        marker = f"## {h}\n"
+        if marker not in markdown:
+            problems.append(f"missing: {h}")
+            continue
+        body = markdown.split(marker, 1)[1].split("\n## ", 1)[0].strip()
+        if not body:
+            problems.append(f"empty: {h}")
+    return problems

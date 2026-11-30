@@ -1,0 +1,51 @@
+{
+ "commit": "886ed57",
+ "dataset_commit": "a04a6f3",
+ "mode": "REAL",
+ "models": {
+  "S0": "/kaggle/input/datasets/aditibaheti/fcr-models-dataset/models/s0.pkl",
+  "G1": "/kaggle/input/datasets/aditibaheti/fcr-models-dataset/models/g1.txt",
+  "G2": "/kaggle/input/datasets/aditibaheti/fcr-models-dataset/models/g2.txt"
+ },
+ "gini_trend": {
+  "S0": {
+   "weeks": 14,
+   "mean_gini": 0.5674622201283857,
+   "min_gini": 0.47372831570944784,
+   "max_gini": 0.6852408258382103,
+   "slope_per_week": 0.004049760114423355,
+   "residual_sd": 0.05119518936096152
+  },
+  "G1": {
+   "weeks": 14,
+   "mean_gini": 0.6996399580144735,
+   "min_gini": 0.6031397174254316,
+   "max_gini": 0.7609571191660744,
+   "slope_per_week": 0.0017709877036295174,
+   "residual_sd": 0.04694510339326855
+  },
+  "G2": {
+   "weeks": 14,
+   "mean_gini": 0.6949267337666738,
+   "min_gini": 0.6043586665435405,
+   "max_gini": 0.7531191495489833,
+   "slope_per_week": 0.0022998821658825924,
+   "residual_sd": 0.04407817770322024
+  }
+ },
+ "score_psi": {
+  "2020-03": 0.009586890358541988,
+  "2020-04": 0.01460834732856706,
+  "2020-05": 0.030135874498355267,
+  "2020-06": 0.02482131053353165
+ },
+ "features_psi_bands": {
+  "stable": 17,
+  "major shift": 7,
+  "moderate shift": 6
+ },
+ "fairness_flags": 0,
+ "elapsed_s": 328.2,
+ "peak_memory_gb": 14.02,
+ "failures": []
+}
