@@ -1,0 +1,90 @@
+{
+ "commit": "12645bf",
+ "dataset_commit": "a04a6f3",
+ "mode": "REAL",
+ "model": "G2",
+ "model_source": "/kaggle/input/datasets/aditibaheti/fcr-models-dataset/models/g2.txt",
+ "method": "interventional TreeSHAP (fcr.explain.treeshap), raw log-odds",
+ "raw_threshold": -2.9466469391631627,
+ "tau": 0.04370483712425278,
+ "explained": {
+  "split": "validation",
+  "rejected": 13930,
+  "explained": 5000,
+  "cap": 5000,
+  "seed": 42
+ },
+ "trees": 1009,
+ "leaf_mismatch_share": 0.0,
+ "leaf_check_rows": 2000,
+ "additivity_tolerance": 1e-06,
+ "max_reasons": 4,
+ "masked_features": 55,
+ "n_features": 453,
+ "references": {
+  "all": {
+   "reference": {
+    "name": "all",
+    "label": "R-all",
+    "rows": 1000,
+    "pool_cases": 1282082,
+    "fingerprint": "a382f93c4553b45e",
+    "raw_min": -8.820208060235768,
+    "raw_max": 0.1375699332853673,
+    "raw_mean": -4.269060582016317,
+    "band": null
+   },
+   "seconds": 47.9,
+   "base_raw": -4.269060582016293,
+   "base_pd": 0.011925560666549718,
+   "max_additivity_error": 3.6415315207705135e-14,
+   "base_vs_reference_mean_error": 2.4868995751603507e-14,
+   "rows": 5000,
+   "rows_with_positive_attribution": 5000,
+   "median_positive_features": 206.0,
+   "mean_top4_share_of_positive": 0.20748450174475846,
+   "mean_masked_share_of_positive": 0.07567376228244102,
+   "first_feature_masked_share": 0.0166,
+   "mean_sum_phi": 2.0650251647381026,
+   "min_sum_phi": 1.322709878971795
+  },
+  "approved_near_threshold": {
+   "reference": {
+    "name": "approved_near_threshold",
+    "label": "R-approved",
+    "rows": 1000,
+    "pool_cases": 103986,
+    "fingerprint": "b0f812536b6227b0",
+    "raw_min": -3.3703410788988624,
+    "raw_max": -2.9478953256890192,
+    "raw_mean": -3.17152357444661,
+    "band": [
+     -3.3704673814239023,
+     -2.9466469391631627
+    ]
+   },
+   "seconds": 49.5,
+   "base_raw": -3.1715235744466055,
+   "base_pd": 0.03516099624816449,
+   "max_additivity_error": 1.8207657603852567e-14,
+   "base_vs_reference_mean_error": 4.440892098500626e-15,
+   "rows": 5000,
+   "rows_with_positive_attribution": 5000,
+   "median_positive_features": 200.0,
+   "mean_top4_share_of_positive": 0.21334493443031374,
+   "mean_masked_share_of_positive": 0.0773194431807699,
+   "first_feature_masked_share": 0.0308,
+   "mean_sum_phi": 0.9674881571683982,
+   "min_sum_phi": 0.2251728714020917
+  }
+ },
+ "reference_comparison": {
+  "rows": 5000,
+  "first_feature_agreement": 0.8334,
+  "mean_top4_jaccard": 0.8214438095238095,
+  "top4_identical_share": 0.5686
+ },
+ "elapsed_s": 235.3,
+ "peak_memory_gb": 12.87,
+ "failures": []
+}
