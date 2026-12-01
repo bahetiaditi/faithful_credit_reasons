@@ -1,0 +1,242 @@
+# Reason-group map (C15, Section 6.2): every model feature belongs to exactly one group.
+#
+# A group's attribution is the sum of its members' attributions, and reasons are groups,
+# never raw features. Each group carries:
+#   customer_label    what a letter may say (plain language, Regulation B style)
+#   analyst_label     what the analyst memo says
+#   direction         +1: a higher value of the concept means higher risk; -1: lower risk;
+#                     null: no single direction (the letter states the instance's own sign)
+#   mutability        mutable          the applicant can change it directly (debt, the loan asked for)
+#                     partly_mutable   some members, or only with time (current arrears, recent enquiries)
+#                     immutable        history or identity: never offered as recourse (C16)
+#   customer_nameable false = never named in a letter (masked codes, family-status proxies); the
+#                     verifier fails any letter that names one (Section 6.5)
+#
+# Rules are tried in order and the first match wins. A rule matches a feature when every
+# field it sets matches: `features` (exact names), `sources` (regex on the source column),
+# `families`, `suffix` (the source column's transformation code) and `stats`. Concept rules
+# come first, family catch-alls last. A test fails if any model feature matches no rule,
+# if a rule matches no model feature, or if a masked feature lands in a nameable group.
+#
+# Drafted by Claude from feature_definitions.csv (C15) for hand review; the review log is
+# docs/REASON_GROUPS_REVIEW.md. Feature descriptions themselves stay out of git (competition data).
+
+groups:
+  - id: payment_delays
+    customer_label: How late your payments have been on past or current credit
+    analyst_label: Days past due (or before due), bureau and internal, any window
+    direction: 1
+    mutability: immutable
+    customer_nameable: true
+  - id: overdue_instalments
+    customer_label: Number of instalments paid late or left overdue
+    analyst_label: Counts and shares of late, overdue or past-due instalments
+    direction: 1
+    mutability: immutable
+    customer_nameable: true
+  - id: overdue_amounts
+    customer_label: Amounts past due on your credit
+    analyst_label: Current and historical overdue amounts, active and closed contracts
+    direction: 1
+    mutability: partly_mutable
+    customer_nameable: true
+  - id: recent_delinquency
+    customer_label: How recently you had a late or unpaid instalment
+    analyst_label: Dates of the last or worst delinquency (days before the decision)
+    direction: -1
+    mutability: immutable
+    customer_nameable: true
+  - id: repayment_track_record
+    customer_label: Your record of instalments paid on time or early
+    analyst_label: Instalments paid, paid early or regularly; payment counts and amounts
+    direction: -1
+    mutability: immutable
+    customer_nameable: true
+  - id: existing_debt
+    customer_label: Amount of debt you currently owe
+    analyst_label: Outstanding balances and debt, bureau and internal
+    direction: 1
+    mutability: mutable
+    customer_nameable: true
+  - id: current_instalments
+    customer_label: Size of the instalments you already pay on existing credit
+    analyst_label: Instalment amounts and remaining instalments on active contracts
+    direction: 1
+    mutability: partly_mutable
+    customer_nameable: true
+  - id: active_credit_count
+    customer_label: Number of credit accounts you currently have open
+    analyst_label: Count of active credits, revolving and instalment
+    direction: 1
+    mutability: partly_mutable
+    customer_nameable: true
+  - id: credit_history
+    customer_label: Length and type of your credit history
+    analyst_label: Closed and active bureau contracts - terms, dates, limits, rates, collateral, counts
+    direction: null
+    mutability: immutable
+    customer_nameable: true
+  - id: recent_enquiries
+    customer_label: Number of recent credit applications and credit-bureau enquiries
+    analyst_label: Bureau queries by window, applications in the last 30 days, contracts in 3 months
+    direction: 1
+    mutability: partly_mutable
+    customer_nameable: true
+  - id: previous_rejections
+    customer_label: Your previous applications that were rejected or cancelled
+    analyst_label: Rejections, cancellations, non-activated credit, previous application status
+    direction: null
+    mutability: immutable
+    customer_nameable: true
+  - id: previous_credit_with_lender
+    customer_label: Your previous credit with us
+    analyst_label: Previous applications with this lender - amounts, annuities, products, accounts
+    direction: null
+    mutability: immutable
+    customer_nameable: true
+  - id: income
+    customer_label: Your income
+    analyst_label: Declared income and tax-registry income evidence
+    direction: -1
+    mutability: partly_mutable
+    customer_nameable: true
+  - id: affordability
+    customer_label: Size of the repayments or debt relative to your income or the loan
+    analyst_label: Annuity-to-income, credit-to-income, debt-to-income, annuity-to-credit ratios
+    direction: 1
+    mutability: mutable
+    customer_nameable: true
+  - id: requested_credit
+    customer_label: The amount and terms of the credit you applied for
+    analyst_label: Credit amount, price, annuity, down payment, product and disbursement type
+    direction: null
+    mutability: mutable
+    customer_nameable: true
+  - id: employment
+    customer_label: Length and type of your employment
+    analyst_label: Employment start date, total length, industry
+    direction: null
+    mutability: immutable
+    customer_nameable: true
+  - id: shared_contact_details
+    customer_label: Your phone number or documents are linked to other applications
+    analyst_label: Clients and applications sharing phones, employer phones or documents
+    direction: 1
+    mutability: immutable
+    customer_nameable: true
+  - id: income_type
+    customer_label: Your type of income
+    analyst_label: Income type (salaried, pensioner, self-employed); an age proxy, Section 4.4
+    direction: null
+    mutability: immutable
+    customer_nameable: true
+  - id: household_and_related_persons
+    customer_label: Information about your household
+    analyst_label: Children, related persons and their roles - family-status proxies, never named
+    direction: null
+    mutability: immutable
+    customer_nameable: false
+  - id: application_details
+    customer_label: Information given on your application
+    analyst_label: Contact roles and types, address flags, socio-demographic change flag
+    direction: null
+    mutability: immutable
+    customer_nameable: true
+  - id: banking_relationship
+    customer_label: Your accounts and relationship with us
+    analyst_label: Deposits, debit cards, campaigns and offers, direct-debit history
+    direction: null
+    mutability: immutable
+    customer_nameable: true
+  - id: point_of_sale_risk
+    customer_label: Repayment rates at the store where you applied
+    analyst_label: First-payment-default rates of the point of sale (the seller's risk, not the applicant's)
+    direction: 1
+    mutability: immutable
+    customer_nameable: true
+  - id: masked_bureau
+    customer_label: Other information from the credit bureau
+    analyst_label: Masked bureau categories (financial institution, contract status, purpose, collateral, roles)
+    direction: null
+    mutability: immutable
+    customer_nameable: false
+  - id: masked_application
+    customer_label: Other information about your application
+    analyst_label: Masked application and history categories (reasons, commodities, education, employer, language)
+    direction: null
+    mutability: immutable
+    customer_nameable: false
+
+rules:
+  # masked categories first: their values are hashed, so whatever the column means, no letter can name them
+  - group: masked_bureau
+    suffix: [M]
+    families: [credit_bureau_a_1, credit_bureau_a_2, credit_bureau_b_1, credit_bureau_b_2, static_cb_0]
+  - group: masked_application
+    suffix: [M]
+
+  # explicit concepts
+  - group: affordability
+    families: [derived]
+  - group: income_type
+    sources: "^incometype_"
+  - group: household_and_related_persons
+    sources: "^(childnum_|relatedpersons_role_|addres_role_)"
+  - group: household_and_related_persons
+    features: [person_1__related_persons, person_2__groups, person_2__rows]
+  - group: application_details
+    sources: "^(role_1084L|type_25L|contaddr_smempladdr_|equalitydataagreement_)"
+  - group: shared_contact_details
+    sources: "^(mobilephncnt_|clientscnt|applicationscnt_|homephncnt_|sellerplace)"
+  - group: point_of_sale_risk
+    sources: "^pos(fpd|fstqpd)"
+  - group: recent_enquiries
+    sources: "^(applications30d_|days\\d+_|(first|second|third|fourth)quarter_|numcontrs3months_)"
+  - group: previous_rejections
+    sources: "^(numrejects9m_|lastreject|rejectreason|lastst_|status_219L|cancelreason|lastcancel|numnotactivated_)"
+
+  # delinquency, most specific first
+  - group: recent_delinquency
+    suffix: [D]
+    sources: "(?i)(dpd|delinq|unpaid|overdue)"
+  - group: overdue_amounts
+    suffix: [A]
+    sources: "(?i)(overdue|pastdue)"
+  - group: overdue_instalments
+    sources: "^(numberofoverdueinstl|numinstlswithdpd|numinstpaidlate|pctinstlsallpaidlat)"
+  - group: payment_delays
+    suffix: [P]
+  - group: payment_delays
+    sources: "^daysoverduetolerance"
+
+  # paying and owing
+  - group: repayment_track_record
+    sources: "^(numinstpaidearly|numinstlallpaidearly|pctinstlsallpaidearl|amtinstpaidbefdue|numinstregularpaid|numinstlsallpaid|numinstpaidlastcontr|numinstlswithoutdpd|pmtnum_254L|totalsettled_|avgpmtlast12m_|maxpmtlast3m_|avginstallast24m_|maxinstallast24m_|totinstallast1m_|cntincpaycont9m_|cntpmts24_|dtlastpmt)"
+  - group: current_instalments
+    sources: "^(instlamount_768A|monthlyinstlamount_332A|numinsttopay|numberofoutstandinstls_59L|annuitynextmonth_)"
+  - group: existing_debt
+    sources: "^(currdebt|debtoutstand_|outstandingamount_|totaloutstanddebtvalue_|sumoutstandtotal|avgoutstandbalance|maxoutstandbalance|residualamount_|totalamount_996A|maxdebt4_|credacc_actualbalance_)"
+  - group: active_credit_count
+    sources: "^(numactivecred|numactiverelcontr_|numberofcontrsvalue_258L|opencred_)"
+
+  # this application, the applicant, the relationship
+  - group: requested_credit
+    sources: "^(annuity_780A|credamount_770A|price_1097A|downpmt_116A|disbursedcredamount_|inittransaction|maxannuity_4075009A|monthsannuity_|credtype_322L|cardtype_|disbursementtype_|isbidproduct_1095L|eir_|twobodfilling_)"
+  - group: income
+    sources: "^(maininc_|mainoccupationinc_|byoccupationinc_|taxreg|pmtaverage_|pmtssum_|pmtcount_|pmtscount_|assignmentdate_238D|requesttype_)"
+  - group: income
+    features: [tax_registry_1__rows]
+  - group: employment
+    sources: "^(empl_|employedfrom_|empls_)"
+  - group: banking_relationship
+    families: [deposit_1, debitcard_1]
+  - group: banking_relationship
+    sources: "^(datefirstoffer_|firstclxcampaign_|validfrom_|numpmtchanneldd_)"
+  - group: previous_credit_with_lender
+    sources: "^(maxannuity_159A|lastapprcredamount_|avglnamtstart24m_|maxlnamtstart6m_)"
+
+  # family catch-alls: what is left of each table
+  - group: previous_credit_with_lender
+    families: [applprev_1, applprev_2]
+  - group: credit_history
+    families: [credit_bureau_a_1, credit_bureau_a_2, credit_bureau_b_1, credit_bureau_b_2]

@@ -206,7 +206,8 @@ def plot_psi(psi: pl.DataFrame, path: Path, title: str) -> Path:
 REFERENCE_COLORS = {"R-approved": MODEL_COLORS["G2"], "R-all": "#9c9c9c"}
 
 
-def plot_reference_attribution(table: pl.DataFrame, path: Path, title: str, top: int = 15) -> Path:
+def plot_reference_attribution(table: pl.DataFrame, path: Path, title: str, top: int = 15,
+                               xlabel: str | None = None, percent: bool = False) -> Path:
     """Paired horizontal bars: mean push toward default per feature under each reference.
 
     `table` has columns feature, reference (label) and mean_positive_phi; features are ordered by the
@@ -224,14 +225,17 @@ def plot_reference_attribution(table: pl.DataFrame, path: Path, title: str, top:
         ax.barh(y + (len(refs) / 2 - i - 0.5) * h, [vals.get(f, 0.0) for f in order], height=h * 0.9,
                 color=REFERENCE_COLORS[ref], label=ref)
     ax.set_yticks(y, order, fontsize=8, color=TEXT)
-    ax.set_xlabel("Mean attribution toward default over rejected applicants (log-odds, negatives as 0)",
+    ax.set_xlabel(xlabel or "Mean attribution toward default over rejected applicants (log-odds, negatives as 0)",
                   color=TEXT_2, fontsize=9)
-    ax.set_title(title, color=TEXT, fontsize=12, loc="left")
+    if percent:
+        from matplotlib.ticker import PercentFormatter
+        ax.xaxis.set_major_formatter(PercentFormatter(1.0, decimals=0))
     ax.legend(frameon=False, fontsize=9, labelcolor=TEXT, loc="lower right")
     _style(ax)
     ax.grid(axis="y", visible=False)
     ax.grid(axis="x", color=GRID, linewidth=0.8)
-    fig.tight_layout()
+    fig.tight_layout(rect=(0, 0, 1, 0.97))
+    fig.suptitle(title, color=TEXT, fontsize=12, x=0.01, ha="left")   # figure-anchored: long tick labels never clip it
     path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(path, dpi=150)
     plt.close(fig)

@@ -59,6 +59,7 @@ class Evidence:
     registry: list[dict] | None
     g2_importance: list[dict] | None
     shap: dict | None = None
+    groups: dict | None = None
 
     @classmethod
     def load(cls, root: Path) -> Evidence:
@@ -71,7 +72,8 @@ class Evidence:
             thresholds=_json(r, "c11/thresholds.json"), gini=_json(r, "c12/gini_trend.json"),
             psi=_csv(r, "c12/psi.csv"), fairness=_csv(r, "c12/fairness.csv"), drift=_csv(r, "c12/reason_drift.csv"),
             coverage=_csv(r, "c13/coverage_breaks.csv"), registry=_csv(r, "c07/feature_registry.csv"),
-            g2_importance=_csv(r, "c10/g2_importance.csv"), shap=_json(r, "c14/c14_summary.json"))
+            g2_importance=_csv(r, "c10/g2_importance.csv"), shap=_json(r, "c14/c14_summary.json"),
+            groups=_json(r, "c15/c15_summary.json"))
 
 
 def _table(header: list[str], rows: list[list[str]]) -> str:
@@ -219,7 +221,7 @@ def render(ev: Evidence, commit: str) -> str:
 
     s["8. Fairness slices"] = _fairness(ev.fairness)
 
-    s["9. Explanations"] = _explanations(ev.shap)
+    s["9. Explanations"] = _explanations(ev.shap, ev.groups)
     s["10. Test-week performance"] = (f"{PENDING} (C23). Test weeks 78-91 have not been read by any model, calibration or "
                                       "threshold step; the guard in `fcr.models.guard` raises if they are.")
     s["11. Limitations and risks"] = "\n".join([
@@ -243,7 +245,7 @@ def render(ev: Evidence, commit: str) -> str:
     return "\n".join(lines)
 
 
-def _explanations(c14: dict | None) -> str:
+def _explanations(c14: dict | None, c15: dict | None = None) -> str:
     if not c14:
         return (f"{PENDING}: SHAP attributions against two reference populations (C14), reason groups and "
                 "the claim verifier (C15-C17), recourse (C16), and the LLM letter conditions with their "
@@ -281,9 +283,28 @@ def _explanations(c14: dict | None) -> str:
         f"overlap of {cmp[f'mean_top{k}_jaccard']:.2f}. These are feature-level numbers; reasons are reason groups "
         "(C15), and the pre-registered comparison at group level is ablation M2 (C17).",
         "",
-        f"{PENDING}: reason groups and the true adverse set (C15), recourse (C16), stability (C17), and the LLM letter "
-        "conditions with their verified pass rates (C18-C25).",
+        *(_groups_paragraph(c15, k) if c15 else []),
+        f"{PENDING}: " + ("" if c15 else "reason groups and the true adverse set (C15), ") + "recourse (C16), stability "
+        "(C17), and the LLM letter conditions with their verified pass rates (C18-C25).",
     ])
+
+
+def _groups_paragraph(c15: dict, k: int) -> list[str]:
+    r = c15["references"]["approved_near_threshold"]
+    c = c15["reference_comparison"]["nameable_groups"]
+    return [
+        f"**Reason groups (C15).** `configs/reason_groups.yaml` puts each of the {c15['features']} features in exactly one "
+        f"of {c15['groups']} groups; a group's attribution is the sum of its members', so groups stay additive "
+        f"(error {r['max_additivity_error']:.0e}). Against R-approved, the top {k} groups carry "
+        f"{pct(r[f'mean_top{k}_share_of_positive'])} of each applicant's push toward default, "
+        f"{pct(r[f'mean_top{k}_share_of_positive_nameable'])} when only nameable groups may be reasons. Groups that can "
+        f"never be named (masked codes, household) hold {pct(r['non_nameable_share_of_positive'])} of the push and would "
+        f"be among the top {k} for {pct(r['adverse_set_has_non_nameable_share'])} of applicants. "
+        f"{pct(r['adverse_set_has_changeable_share'])} of letters contain at least one reason the applicant can change. "
+        f"At group level the two references agree on the first reason for {pct(c['first_reason_agreement'])} of "
+        f"applicants (Jaccard {c[f'mean_top{k}_jaccard']:.2f}).",
+        "",
+    ]
 
 
 def _drift_sentence(drift: list[dict] | None) -> str:

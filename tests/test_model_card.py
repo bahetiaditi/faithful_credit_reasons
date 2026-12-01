@@ -63,3 +63,18 @@ def test_explanations_section_fills_from_c14(repo_root, tmp_path):
     assert not body.startswith(PENDING)
     assert "| R-approved | 1,000 | -3.200 | 3.50% |" in body and "55.0%" in body and "0.48" in body
     assert missing_sections(card) == []
+
+
+def test_explanations_section_adds_reason_groups_from_c15(repo_root, tmp_path):
+    shutil.copytree(repo_root / "results", tmp_path / "results")
+    ref = {"max_additivity_error": 2e-14, "mean_top4_share_of_positive": 0.62,
+           "mean_top4_share_of_positive_nameable": 0.58, "non_nameable_share_of_positive": 0.11,
+           "adverse_set_has_non_nameable_share": 0.3, "adverse_set_has_changeable_share": 0.7}
+    c15 = {"features": 453, "groups": 24, "references": {"approved_near_threshold": ref},
+           "reference_comparison": {"nameable_groups": {"first_reason_agreement": 0.8, "mean_top4_jaccard": 0.75}}}
+    (tmp_path / "results" / "c15").mkdir(exist_ok=True)
+    (tmp_path / "results" / "c15" / "c15_summary.json").write_text(json.dumps(c15))
+    card = render(Evidence.load(tmp_path), "abc1234")
+    body = card.split("## 9. Explanations\n", 1)[1].split("\n## ", 1)[0]
+    assert "**Reason groups (C15).**" in body and "62.0%" in body and "58.0%" in body and "0.75" in body
+    assert "reason groups and the true adverse set (C15)" not in body
