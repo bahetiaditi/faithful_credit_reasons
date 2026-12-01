@@ -38,7 +38,11 @@ def lgb_frame(df: pl.DataFrame, features: list[str], categorical: set[str], leve
     for f in features:
         if f in categorical:
             cats = list(levels.get(f, [])) + [OTHER_LEVEL]
-            cols[f] = pd.Categorical(df[f].cast(pl.String).to_list(), categories=cats)
+            # A value outside the training levels becomes missing, as pandas has always done here; written out
+            # because pandas 3 deprecates doing it silently and a later version will raise (C14.1).
+            values = df[f].cast(pl.String)
+            values = values.set(~values.is_in(cats), None)
+            cols[f] = pd.Categorical(values.to_list(), categories=cats)
         else:
             cols[f] = df[f].cast(pl.Float32).to_numpy()
     return pd.DataFrame(cols)

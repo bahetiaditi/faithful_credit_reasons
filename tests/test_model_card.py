@@ -56,7 +56,7 @@ def test_explanations_section_fills_from_c14(repo_root, tmp_path):
            "references": {"approved_near_threshold": ref,
                           "all": {**ref, "reference": {"label": "R-all", "rows": 1000}, "base_raw": -4.0}},
            "reference_comparison": {"first_feature_agreement": 0.55, "mean_top4_jaccard": 0.48}}
-    (tmp_path / "results" / "c14").mkdir()
+    (tmp_path / "results" / "c14").mkdir(exist_ok=True)
     (tmp_path / "results" / "c14" / "c14_summary.json").write_text(json.dumps(c14))
     card = render(Evidence.load(tmp_path), "abc1234")
     body = card.split("## 9. Explanations\n", 1)[1].split("\n## ", 1)[0].strip()

@@ -92,3 +92,20 @@ def test_probe_selects_by_family_and_source_name():
            "c": {"family": "static_0", "source": "credamount_770A"},
            "d": {"family": "applprev_1", "source": "lastupdate_1112D"}}
     assert gbm.probe_features(list(reg), reg, "static_0", "(?i)last") == ["a", "b"]
+
+
+def test_lgb_frame_reads_values_outside_the_training_levels_as_missing():
+    import warnings
+
+    import pandas as pd
+    import polars as pl
+
+    from fcr.models.gbm import OTHER_LEVEL, lgb_frame
+    df = pl.DataFrame({"c": ["a", "zzz", None, OTHER_LEVEL, "b"], "x": [1.0, 2.0, None, 4.0, 5.0]})
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        frame = lgb_frame(df, ["c", "x"], {"c"}, {"c": ["a", "b"]})
+    assert list(frame["c"].cat.categories) == ["a", "b", OTHER_LEVEL]
+    assert frame["c"].isna().tolist() == [False, True, True, False, False]
+    assert frame["c"].cat.codes.tolist() == [0, -1, -1, 2, 1]
+    assert isinstance(frame["c"].dtype, pd.CategoricalDtype)
