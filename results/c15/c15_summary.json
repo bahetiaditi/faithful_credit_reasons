@@ -1,0 +1,105 @@
+{
+ "commit": "a979b2a",
+ "dataset_commit": "a04a6f3",
+ "mode": "REAL",
+ "model": "G2",
+ "model_source": "/kaggle/input/datasets/aditibaheti/fcr-models-dataset/models/g2.txt",
+ "groups": 24,
+ "rules": 29,
+ "features": 453,
+ "group_feature_counts": {
+  "payment_delays": 32,
+  "overdue_instalments": 17,
+  "overdue_amounts": 14,
+  "recent_delinquency": 24,
+  "repayment_track_record": 29,
+  "existing_debt": 25,
+  "current_instalments": 11,
+  "active_credit_count": 5,
+  "credit_history": 74,
+  "recent_enquiries": 11,
+  "previous_rejections": 7,
+  "previous_credit_with_lender": 47,
+  "income": 20,
+  "affordability": 4,
+  "requested_credit": 17,
+  "employment": 7,
+  "shared_contact_details": 23,
+  "income_type": 1,
+  "household_and_related_persons": 9,
+  "application_details": 4,
+  "banking_relationship": 14,
+  "point_of_sale_risk": 3,
+  "masked_bureau": 33,
+  "masked_application": 22
+ },
+ "max_reasons": 4,
+ "explained": {
+  "split": "validation",
+  "rejected": 13930,
+  "explained": 5000,
+  "fingerprint": "4e75cf0655160552"
+ },
+ "reference_fingerprints": {
+  "all": "a382f93c4553b45e",
+  "approved_near_threshold": "b0f812536b6227b0"
+ },
+ "references": {
+  "all": {
+   "rows": 5000,
+   "mean_top4_share_of_positive": 0.6499530583333086,
+   "mean_top4_share_of_positive_nameable": 0.6397179233907249,
+   "non_nameable_share_of_positive": 0.08543308389878512,
+   "adverse_set_has_non_nameable_share": 0.2646,
+   "first_reason_non_nameable_share": 0.0232,
+   "adverse_set_size_counts": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 5000
+   },
+   "adverse_set_has_changeable_share": 0.8398,
+   "first_reason_changeable_share": 0.3092,
+   "max_additivity_error": 3.6415315207705135e-14,
+   "base_raw": -4.269060582016293
+  },
+  "approved_near_threshold": {
+   "rows": 5000,
+   "mean_top4_share_of_positive": 0.6929462043697632,
+   "mean_top4_share_of_positive_nameable": 0.6756144030308862,
+   "non_nameable_share_of_positive": 0.09398390065567933,
+   "adverse_set_has_non_nameable_share": 0.3172,
+   "first_reason_non_nameable_share": 0.0332,
+   "adverse_set_size_counts": {
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 5000
+   },
+   "adverse_set_has_changeable_share": 0.819,
+   "first_reason_changeable_share": 0.3454,
+   "max_additivity_error": 1.7763568394002505e-14,
+   "base_raw": -3.1715235744466055
+  }
+ },
+ "reference_comparison": {
+  "all_groups": {
+   "rows": 5000,
+   "first_reason_agreement": 0.8778,
+   "mean_top4_jaccard": 0.8396533333333333,
+   "top4_identical_share": 0.6142
+  },
+  "nameable_groups": {
+   "rows": 5000,
+   "first_reason_agreement": 0.8782,
+   "mean_top4_jaccard": 0.8453219047619048,
+   "top4_identical_share": 0.6266
+  }
+ },
+ "hand_check_max_difference": 2.220446049250313e-16,
+ "elapsed_s": 223.0,
+ "peak_memory_gb": 12.87,
+ "failures": []
+}
