@@ -83,10 +83,9 @@ def main() -> int:
         failures.append(f"{len(assignment.unmatched)} features match no rule: {assignment.unmatched[:8]}")
     if dead and not synthetic:
         failures.append(f"rules that match no model feature: {dead}")
-    masked_named = [f for f, g in zip(features, assignment.feature_group)
-                    if g and run.registry[f]["source_suffix"] == "M" and gmap.group(g).customer_nameable]
+    masked_named = grp.masked_named_without_concept(assignment, run.registry)
     if masked_named:
-        failures.append(f"masked features in nameable groups: {masked_named[:5]}")
+        failures.append(f"masked features in nameable groups without a concept rule: {masked_named[:5]}")
     counts = {g.id: len(assignment.members(g.id)) for g in gmap.groups}
     empty = [g for g, c in counts.items() if c == 0]
     print(f"  every feature in exactly one group: {'yes' if not assignment.unmatched else 'NO'}; "

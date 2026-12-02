@@ -1,6 +1,6 @@
 # Reason-group map: drafting notes and review log
 
-`configs/reason_groups.yaml` maps each of G2's 453 features to exactly one of 24 reason groups (C15, Section 6.2).
+`configs/reason_groups.yaml` maps each of G2's 453 features to exactly one of 27 reason groups (24 before the C15.2 revision) (C15, Section 6.2).
 Claude drafted it from the competition's `feature_definitions.csv`, which stays out of git. Each group must be
 reviewed by hand before C18 uses the groups in letters (Section 6.2). The tests enforce the mechanics: every
 feature is in one group, no rule is unused, and masked features are never nameable. The judgment calls below
@@ -76,11 +76,37 @@ reads "number of outstanding instalments", but its name and its statistics are t
 definition looks mislabelled. `status_219L` and `lastst_736L` (previous application status) stay in `previous_rejections`,
 although a status can also be "approved"; the group has no fixed direction for that reason.
 
+## Independent review, 2026-12-02 (C15.2)
+
+A separate reviewer, which had not drafted the map and was not shown these notes, checked all 453 features against
+their definitions. It judged the map not fit for letters as it stood. Every high-severity issue is either fixed
+in the map or measured in the C17.1 refit:
+
+| Issue raised | Decision |
+| --- | --- |
+| `__count` features (how many records exist) sat in delinquency and debt groups; in `recent_delinquency` (direction -1) a higher count would read as "longer ago" | Fixed: counts go to `credit_history`, `previous_credit_with_lender` or `household_and_related_persons` by table; `__count_positive` (a real delinquency count) stays |
+| Masked columns of known concept (rejection reasons, contract status, employer, purpose) were dumped in generic groups, so a top-4 masked group gave an inaccurate or vague letter | Fixed: routed by concept through explicit rules (values are never stated, failure mode 9); only education and language stay masked; `masked_bureau` removed. A test fails if a masked column reaches a nameable group by any other route |
+| What a letter says when a non-nameable group is a principal reason | Rule for C18: the letter must disclose that other credit-file information also contributed; omitting that is an omission failure |
+| `existing_debt` ("currently owe", mutable) held closed-contract debt and past peaks | Fixed: those moved to `credit_history`; `existing_debt` now holds only current balances |
+| `overdue_amounts` (partly mutable) was mostly closed or peak amounts | Fixed: split into `current_arrears` (partly mutable, the clear-arrears lever) and `overdue_amounts` (historical, immutable) |
+| `requested_credit` held lender outputs (maximum annuity offered, interest rate, cross-sell flag, application process) | Fixed in the map: new immutable group `offer_terms`. Measured in C17.1: a G2 variant without the two lender outputs that could be circular |
+| `point_of_sale_risk` label read the wrong way ("repayment rates" for default rates) and is a neighbourhood proxy | Fixed label: "Late-payment rates among other customers of the store where you applied". Kept nameable (a factor actually scored); a disparate-impact test is logged as open |
+| Protected proxies are hidden from letters but still scored (language, household features, family-status change flag) | Measured in C17.1: a G2 variant without them. The study keeps the saved G2 (decision fixed before the refit) so Phases 3-5 stay comparable; the model card states what a deployment should drop |
+| `income_type` nameable although an age, pension and disability proxy | Kept nameable and immutable. Pensioners are scored lower risk, not higher (not disfavoured); disability codes are already recoded to OTHER in the model (Section 4.4); C12 found no age band below the four-fifths line |
+| `income` direction -1 covered counts, dates and old income | Fixed: split into `income` (amounts, -1) and `income_records` (counts, dates, earlier stated income; no direction, immutable) |
+| `annuity_to_credit__ratio` has no clear direction | Fixed: moved to `requested_credit` (no direction) |
+| `credit_history` catch-all mixed terms and distress signals | Fixed: `credit_terms` (rates, limits, collateral, schedules, prolongations) split out; `maxdpdinstlnum` (a position, not days late) moved to `credit_history` |
+| Smaller relabels | Done: `current_instalments` "size and number", `active_credit_count` now includes contracts opened in 3 months (moved from enquiries), `previous_rejections` relabelled "outcome of your previous applications", `application_details` relabelled and gains `homephncnt`, `banking_relationship` relabelled to include contact history |
+| Left as is, noted | `shared_contact_details` may proxy household (shared phones): fair-lending test logged as open. `numberofoverdueinstlmax_1039L` definition conflict and `firstquarter`..`fourthquarter` meaning: unresolved, members kept where their names put them |
+
 ## Review log
 
 The first column records Claude's pass against the definitions. The second is for a human reviewer, since the map
 is meant to be checked by someone other than its author (Section 6.2). Groups marked * changed in the review pass
 and are the ones most worth a second look.
+
+Groups after C15.2: the table below predates the revision; the independent review above supersedes it as the
+second check, and the human sign-off column remains open for anyone who reviews the map later.
 
 | Group | Claude, 2026-12-02 | Human sign-off | Notes |
 | --- | --- | --- | --- |

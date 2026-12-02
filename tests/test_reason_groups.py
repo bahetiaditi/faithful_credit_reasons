@@ -28,19 +28,23 @@ def test_every_model_feature_in_exactly_one_group_and_no_rule_unused(real):
 
 def test_group_count_and_no_empty_group(real):
     a, _ = real
-    assert 15 <= len(a.group_ids) <= 25
+    assert 15 <= len(a.group_ids) <= 30
     assert all(a.members(g) for g in a.group_ids)
 
 
-def test_masked_features_are_never_nameable(real):
+def test_masked_features_are_named_only_by_reviewed_concept(real):
+    """A masked value is never stated; a masked column reaches a nameable group only through an explicit concept
+    rule (C15.2). Education and language stay unnamed."""
     a, reg = real
-    for f, g in zip(a.features, a.feature_group):
-        if reg[f]["source_suffix"] == "M":
-            assert not a.map.group(g).customer_nameable, f
+    assert grp.masked_named_without_concept(a, reg) == []
+    assert set(a.members("masked_application")) == {"education_1103M", "education_1138M__mode",
+                                                     "education_1138M__n_unique", "education_927M__applicant",
+                                                     "language1_981M__applicant"}
+    assert not a.map.group("masked_application").customer_nameable
 
 
 def test_review_decisions_hold(real):
-    a, _ = real
+    a, reg = real
     gm = a.map
     assert a.members("income_type") == ["incometype_1044T__applicant"]
     assert gm.group("income_type").mutability == "immutable"            # the age proxy is never recourse (4.4)
@@ -49,7 +53,22 @@ def test_review_decisions_hold(real):
     assert "mobilephncnt_593L" in a.members("shared_contact_details")
     assert gm.group("shared_contact_details").mutability == "immutable"
     assert set(a.members("affordability")) == {"annuity_to_income__ratio", "credit_to_income__ratio",
-                                                "debt_to_income__ratio", "annuity_to_credit__ratio"}
+                                                "debt_to_income__ratio"}
+    assert "annuity_to_credit__ratio" in a.members("requested_credit")
+    # C15.2 (independent review): record counts are extent, lender outputs are not the applicant's terms,
+    # past debt is not current debt, historical arrears are not current arrears
+    fg = dict(zip(a.features, a.feature_group))
+    for f in a.features:
+        if f.endswith("__count") and reg[f]["family"].startswith(("credit_bureau", "applprev")):
+            assert fg[f] in ("credit_history", "previous_credit_with_lender"), f
+    assert {"maxannuity_4075009A", "eir_270L"} <= set(a.members("offer_terms"))
+    assert gm.group("offer_terms").mutability == "immutable"
+    assert {"outstandingamount_354A__max", "totaloutstanddebtvalue_668A__max", "maxdebt4_972A"} <= set(a.members("credit_history"))
+    assert set(a.members("current_arrears")) == {"debtoverdue_47A__max", "overdueamount_659A__max",
+                                                  "totaldebtoverduevalue_178A__max"}
+    assert gm.group("overdue_amounts").mutability == "immutable"
+    assert "lastrejectreason_759M" in a.members("previous_rejections")
+    assert "Late-payment rates" in gm.group("point_of_sale_risk").customer_label
     assert "dpdmax_757P__max" in a.members("payment_delays")
     assert "avgdpdtolclosure24_3658938P" in a.members("payment_delays")
     # C15 review corrections
@@ -127,13 +146,13 @@ def test_summarise_and_compare(real):
     gphi = np.zeros((2, n))
     idx = {g: i for i, g in enumerate(a.group_ids)}
     gphi[0, idx["payment_delays"]] = 1.0
-    gphi[0, idx["masked_bureau"]] = 0.5
+    gphi[0, idx["masked_application"]] = 0.5
     gphi[1, idx["existing_debt"]] = 0.4
     rows, overall = grp.summarise(gphi, a, 4)
     by = {r["group"]: r for r in rows}
     assert by["payment_delays"]["first_reason_share"] == 0.5
-    assert by["masked_bureau"]["in_adverse_set_share"] == 0.5
-    assert by["masked_bureau"]["in_adverse_set_share_nameable"] == 0.0
+    assert by["masked_application"]["in_adverse_set_share"] == 0.5
+    assert by["masked_application"]["in_adverse_set_share_nameable"] == 0.0
     assert overall["adverse_set_has_non_nameable_share"] == 0.5
     assert overall["mean_top4_share_of_positive"] == pytest.approx(1.0)
     assert overall["mean_top4_share_of_positive_nameable"] == pytest.approx((1.0 / 1.5 + 1.0) / 2)

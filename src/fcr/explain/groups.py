@@ -140,6 +140,21 @@ def assign(gmap: GroupMap, features: list[str], registry: dict[str, dict],
     return Assignment(gmap, list(features), groups, rules, unmatched)
 
 
+def masked_named_without_concept(assignment: Assignment, registry: dict[str, dict]) -> list[str]:
+    """Masked (M) features that reach a nameable group by any rule other than an explicit masked-concept rule
+    (suffix [M] and a `sources` pattern). Such a feature's concept was never reviewed, so it must stay unnamed."""
+    bad = []
+    for f, g, ri in zip(assignment.features, assignment.feature_group, assignment.rule_index):
+        if (registry.get(f, {}).get("source_suffix") or "") != "M" or not g:
+            continue
+        if not assignment.map.group(g).customer_nameable:
+            continue
+        rule = assignment.map.rules[ri] if ri >= 0 else None
+        if rule is None or rule.suffix != ["M"] or not rule.sources:
+            bad.append(f)
+    return bad
+
+
 def group_attributions(phi: np.ndarray, assignment: Assignment) -> np.ndarray:
     """(n, n_groups): each group's attribution is the sum of its members'."""
     if "" in assignment.feature_group:

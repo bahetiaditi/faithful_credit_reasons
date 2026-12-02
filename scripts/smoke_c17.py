@@ -27,7 +27,9 @@ Claim 3 (Section 7.3), provisional on validation weeks; C23 repeats it on test w
     supported if any effect >= 10 points; falsified if every effect < 5 points; else inconclusive.
 M3 (raw features instead of groups) is reported with the same stability metrics; it is not part of the claim-3 rule.
 
-Seed models are cached in the run's working directory as they are fitted, so an interrupted run resumes.
+Seed models are cached in the run's working directory as they are fitted, so an interrupted run resumes; seed models
+found under an attached input's c17_models/ folder (a Dataset made from an earlier C17 output) are used instead of
+refitting (C15.2 rerun). Their feature list must match the dataset's.
 
 Writes c17_results.zip (aggregates only): c17_summary.json, stability.csv, recourse_m1.csv, stability.png.
 """
@@ -46,7 +48,7 @@ import numpy as np
 import polars as pl
 
 from fcr.config import load_config, repo_root, resolve_path
-from fcr.data.dataset import LEVELS
+from fcr.data.dataset import KAGGLE_INPUT_ROOT, LEVELS
 from fcr.eval import figures
 from fcr.explain import groups as grp
 from fcr.explain import recourse as rec
@@ -135,9 +137,11 @@ def main() -> int:
     for name in ("G2", "G1"):
         for s in seeds:
             path = cache / f"{name.lower()}_seed{s}.txt"
-            if path.is_file():
-                boosters[(name, s)] = lgb.Booster(model_file=str(path))
-                print(f"  {name} seed {s}: cached")
+            attached = sorted(KAGGLE_INPUT_ROOT.glob(f"**/c17_models/{path.name}")) if KAGGLE_INPUT_ROOT.is_dir() else []
+            if path.is_file() or attached:
+                src = path if path.is_file() else attached[0]
+                boosters[(name, s)] = lgb.Booster(model_file=str(src))
+                print(f"  {name} seed {s}: {'cached' if src == path else f'from attached input {src}'}")
                 continue
             if dsets is None:
                 dtr = gbm.dataset(train, features, categorical, levels)
