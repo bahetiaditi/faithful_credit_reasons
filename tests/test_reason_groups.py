@@ -52,6 +52,12 @@ def test_review_decisions_hold(real):
                                                 "debt_to_income__ratio", "annuity_to_credit__ratio"}
     assert "dpdmax_757P__max" in a.members("payment_delays")
     assert "avgdpdtolclosure24_3658938P" in a.members("payment_delays")
+    # C15 review corrections
+    assert "equalitydataagreement_891L" in a.members("household_and_related_persons")
+    assert "inittransactioncode_279L__mode" in a.members("previous_credit_with_lender")
+    assert "inittransactioncode_186L" in a.members("requested_credit")
+    assert "language1_981M__applicant" in a.members("masked_application")
+    assert gm.group("repayment_track_record").direction is None
     for gid in ("existing_debt", "affordability", "requested_credit"):
         assert gm.group(gid).mutability == "mutable"
 

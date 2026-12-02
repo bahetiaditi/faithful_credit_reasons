@@ -47,9 +47,9 @@ groups:
     mutability: immutable
     customer_nameable: true
   - id: repayment_track_record
-    customer_label: Your record of instalments paid on time or early
-    analyst_label: Instalments paid, paid early or regularly; payment counts and amounts
-    direction: -1
+    customer_label: Your record of repaying credit
+    analyst_label: Instalments paid, paid early or regularly; payment counts, amounts and dates (C15 review - direction null, amounts have no single sign)
+    direction: null
     mutability: immutable
     customer_nameable: true
   - id: existing_debt
@@ -119,8 +119,8 @@ groups:
     mutability: immutable
     customer_nameable: true
   - id: shared_contact_details
-    customer_label: Your phone number or documents are linked to other applications
-    analyst_label: Clients and applications sharing phones, employer phones or documents
+    customer_label: Your contact or employer details are linked to other applications
+    analyst_label: Clients and applications sharing phones, employer phones or documents; recent applications from the same employer
     direction: 1
     mutability: immutable
     customer_nameable: true
@@ -132,13 +132,13 @@ groups:
     customer_nameable: true
   - id: household_and_related_persons
     customer_label: Information about your household
-    analyst_label: Children, related persons and their roles - family-status proxies, never named
+    analyst_label: Children, related persons and their roles, sudden socio-demographic change flag - family-status proxies, never named
     direction: null
     mutability: immutable
     customer_nameable: false
   - id: application_details
     customer_label: Information given on your application
-    analyst_label: Contact roles and types, address flags, socio-demographic change flag
+    analyst_label: Contact roles and types, contact-address flag
     direction: null
     mutability: immutable
     customer_nameable: true
@@ -181,11 +181,11 @@ rules:
   - group: income_type
     sources: "^incometype_"
   - group: household_and_related_persons
-    sources: "^(childnum_|relatedpersons_role_|addres_role_)"
+    sources: "^(childnum_|relatedpersons_role_|addres_role_|equalitydataagreement_)"
   - group: household_and_related_persons
     features: [person_1__related_persons, person_2__groups, person_2__rows]
   - group: application_details
-    sources: "^(role_1084L|type_25L|contaddr_smempladdr_|equalitydataagreement_)"
+    sources: "^(role_1084L|type_25L|contaddr_smempladdr_)"
   - group: shared_contact_details
     sources: "^(mobilephncnt_|clientscnt|applicationscnt_|homephncnt_|sellerplace)"
   - group: point_of_sale_risk
@@ -221,7 +221,7 @@ rules:
 
   # this application, the applicant, the relationship
   - group: requested_credit
-    sources: "^(annuity_780A|credamount_770A|price_1097A|downpmt_116A|disbursedcredamount_|inittransaction|maxannuity_4075009A|monthsannuity_|credtype_322L|cardtype_|disbursementtype_|isbidproduct_1095L|eir_|twobodfilling_)"
+    sources: "^(annuity_780A|credamount_770A|price_1097A|downpmt_116A|disbursedcredamount_|inittransactioncode_186L|inittransactionamount_|maxannuity_4075009A|monthsannuity_|credtype_322L|cardtype_|disbursementtype_|isbidproduct_1095L|eir_|twobodfilling_)"
   - group: income
     sources: "^(maininc_|mainoccupationinc_|byoccupationinc_|taxreg|pmtaverage_|pmtssum_|pmtcount_|pmtscount_|assignmentdate_238D|requesttype_)"
   - group: income

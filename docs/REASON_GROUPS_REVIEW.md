@@ -42,40 +42,69 @@ which is never committed:
     "Incoming" is read from the lender's side, meaning the client's repayments.
 11. **`annuity_to_credit__ratio` goes to `affordability`,** although C10 left it without a monotone constraint, because its
     direction depends on the loan term.
-12. **The catch-alls are large:** the rest of the previous-applications tables goes to `previous_credit_with_lender` (55
-    features), and the rest of the bureau tables goes to `credit_history` (74). These are broad concepts. If either
+12. **The catch-alls are large:** the rest of the previous-applications tables goes to `previous_credit_with_lender` (49
+    features after the C15 review), and the rest of the bureau tables goes to `credit_history` (74). These are broad concepts. If either
     turns out to dominate adverse sets, splitting it (for example closed and active contracts) is a candidate change.
 13. **`requested_credit` and `affordability` are mutable:** a smaller amount or a longer term is a change the applicant can make.
     Which members recourse may move, and within what bounds, is decided in C16.
 
+## Review pass, 2026-12-02 (C15.1)
+
+Claude went through all 453 features against `feature_definitions.csv`, group by group, after the real C15 run.
+It found four problems and one model-level concern, and the map now has the four corrections:
+
+- **`inittransactioncode_279L` was in `requested_credit`.** It is the type of the first transaction on a *previous*
+  application. The rule's pattern `^inittransaction` was too broad. Both statistics now go to `previous_credit_with_lender`.
+- **`equalitydataagreement_891L` was nameable, in `application_details`.** It flags sudden changes in socio-demographic data,
+  family status included, so naming it could reveal a change in family status. It now sits in the non-nameable
+  `household_and_related_persons`. Its push is negligible (rank 394 of 453 in C14).
+- **`repayment_track_record` had direction -1 and the label "paid on time or early".** The group also holds payment *amounts*
+  (average and maximum instalment, total settled), which have no single direction. The direction is now null and the
+  label is "Your record of repaying credit".
+- **`shared_contact_details` named only the applicant's phone and documents.** It also holds employer-level signals: other
+  clients sharing the employer's phone, and recent applications from the same employer. The label now says
+  "contact or employer details".
+- **Concern for the model, not the map: `language1_981M` (the applicant's primary language) is a national-origin proxy.**
+  National origin is protected under ECOA. The feature is masked, so it lands in a non-nameable group and can never
+  appear in a letter, but G2 does score it. In C14 it ranks 27th of 453 by push toward default and is among the top 4
+  features for 5.1% of rejected applicants. It is logged as an open decision: add it to `protected.proxy_columns`
+  and measure the cost when G2 is refit for the training-window ablation.
+
+Kept after review: `maxdpdinstlnum_3546846P` (the instalment number at the worst delay) stays in `payment_delays`, though it
+measures position rather than lateness. `numberofoverdueinstlmax_1039L` stays in `overdue_instalments`: its definition
+reads "number of outstanding instalments", but its name and its statistics are those of a maximum overdue count, so the
+definition looks mislabelled. `status_219L` and `lastst_736L` (previous application status) stay in `previous_rejections`,
+although a status can also be "approved"; the group has no fixed direction for that reason.
+
 ## Review log
 
-Tick each group after checking its members in `data/reason_group_review.csv` against its labels, direction,
-mutability and nameable flag. Record any change in the map, and note it here.
+The first column records Claude's pass against the definitions. The second is for a human reviewer, since the map
+is meant to be checked by someone other than its author (Section 6.2). Groups marked * changed in the review pass
+and are the ones most worth a second look.
 
-| Group | Reviewed | Notes |
-| --- | --- | --- |
-| payment_delays | [ ] | |
-| overdue_instalments | [ ] | |
-| overdue_amounts | [ ] | |
-| recent_delinquency | [ ] | |
-| repayment_track_record | [ ] | |
-| existing_debt | [ ] | |
-| current_instalments | [ ] | |
-| active_credit_count | [ ] | |
-| credit_history | [ ] | |
-| recent_enquiries | [ ] | |
-| previous_rejections | [ ] | |
-| previous_credit_with_lender | [ ] | |
-| income | [ ] | |
-| affordability | [ ] | |
-| requested_credit | [ ] | |
-| employment | [ ] | |
-| shared_contact_details | [ ] | |
-| income_type | [ ] | |
-| household_and_related_persons | [ ] | |
-| application_details | [ ] | |
-| banking_relationship | [ ] | |
-| point_of_sale_risk | [ ] | |
-| masked_bureau | [ ] | |
-| masked_application | [ ] | |
+| Group | Claude, 2026-12-02 | Human sign-off | Notes |
+| --- | --- | --- | --- |
+| payment_delays | [x] | [ ] | dbd columns share the group, sign flipped; maxdpdinstlnum is a position, kept |
+| overdue_instalments | [x] | [ ] | 1039L definition looks mislabelled (see above) |
+| overdue_amounts | [x] | [ ] | |
+| recent_delinquency | [x] | [ ] | dates of worst or last delinquency; direction -1 (longer ago, lower risk) |
+| repayment_track_record * | [x] | [ ] | direction set to null; label broadened |
+| existing_debt | [x] | [ ] | includes balances still owed on closed contracts |
+| current_instalments | [x] | [ ] | |
+| active_credit_count | [x] | [ ] | |
+| credit_history | [x] | [ ] | broad (74): terms, dates, limits, rates, collateral of bureau contracts |
+| recent_enquiries | [x] | [ ] | |
+| previous_rejections | [x] | [ ] | status columns can also mean approved; direction null |
+| previous_credit_with_lender * | [x] | [ ] | gained inittransactioncode_279L |
+| income | [x] | [ ] | tax-registry evidence; assignment date and request type are weak members |
+| affordability | [x] | [ ] | |
+| requested_credit * | [x] | [ ] | lost inittransactioncode_279L |
+| employment | [x] | [ ] | |
+| shared_contact_details * | [x] | [ ] | label broadened to employer details |
+| income_type | [x] | [ ] | age proxy (Section 4.4): nameable, never recourse |
+| household_and_related_persons * | [x] | [ ] | gained equalitydataagreement_891L |
+| application_details * | [x] | [ ] | lost equalitydataagreement_891L; 3 features, negligible push |
+| banking_relationship | [x] | [ ] | |
+| point_of_sale_risk | [x] | [ ] | the store's default rates; nameable on purpose |
+| masked_bureau | [x] | [ ] | |
+| masked_application | [x] | [ ] | holds language1_981M, a national-origin proxy (open decision) |
