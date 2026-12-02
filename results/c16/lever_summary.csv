@@ -1,0 +1,6 @@
+lever,action,kind,groups,applies_share,flips_alone_share,flips_alone_share_of_applicable,median_relative_change,median_t,monotone_path_share,chosen_share,flips_on_stated_reason_share
+smaller_loan,Apply for a smaller amount,scale_down,requested_credit,0.9682,0.3546,0.3662466432555257,-0.394384765625,0.5234375,0.47262962197893,0.3644,0.4890016920473773
+pay_down_debt,Pay down existing debt,scale_down,existing_debt,0.42,0.1688,0.40190476190476193,-0.5367187500000001,0.5367187500000001,0.5952380952380952,0.172,0.6220379146919431
+clear_arrears,Pay the amounts currently past due,scale_down,overdue_amounts,0.0634,0.0046,0.07255520504731862,-0.8390625000000002,0.8390625000000002,1.0,0.0058,0.9565217391304348
+pause_applications,Avoid new credit applications for 30 days,set,recent_enquiries,0.461,0.0352,0.07635574837310195,,1.0,0.9275488069414317,0.0134,0.5568181818181818
+document_more_income,Document additional income,scale_up,income,0.9472,0.045,0.04750844594594594,0.511875,0.28593750000000007,0.25971283783783783,0.0214,0.1688888888888889
