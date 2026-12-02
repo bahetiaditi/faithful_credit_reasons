@@ -1,0 +1,40 @@
+{
+ "commit": "78a33a0",
+ "dataset_commit": "a04a6f3",
+ "mode": "REAL",
+ "explained": {
+  "explained": 5000,
+  "rejected": 13930,
+  "fingerprint": "4e75cf0655160552"
+ },
+ "seeds": [
+  43,
+  44,
+  45,
+  46,
+  47
+ ],
+ "draws": 5,
+ "perturbation_share": 0.01,
+ "monotone_directions": 79,
+ "range_validity_pooled": {
+  "G2": 0.9684314370272936,
+  "G1": 0.9591046061127851
+ },
+ "effects": {
+  "M1 range validity (G2 - G1)": 0.009326830914508477,
+  "M1 seed stability (G2 - G1)": 0.024793904761904795,
+  "M1 perturbation stability (G2 - G1)": 0.0018666666666669052,
+  "M2 seed stability (R-approved - R-all)": -0.013399619047618994,
+  "M2 perturbation stability (R-approved - R-all)": -0.0025493333333332924
+ },
+ "m3": {
+  "M3 seed stability (groups - features)": 0.18860190476190486,
+  "M3 perturbation stability (groups - features)": 0.0016320000000000778
+ },
+ "claim3_verdict": "falsified",
+ "claim3_rule": "supported if any effect >= 10 points; falsified if all < 5; else inconclusive (Section 7.3)",
+ "elapsed_s": 11551.5,
+ "peak_memory_gb": 19.35,
+ "failures": []
+}
