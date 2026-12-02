@@ -55,7 +55,7 @@ employedfrom_700D__min,employment,23
 employedfrom_700D__max,employment,23
 employedfrom_700D__count,employment,23
 firstnonzeroinstldate_307D__min,previous_credit_with_lender,27
-inittransactioncode_279L__n_unique,requested_credit,20
+inittransactioncode_279L__n_unique,previous_credit_with_lender,27
 isbidproduct_390L__share_true,previous_credit_with_lender,27
 isdebitcard_527L__share_true,previous_credit_with_lender,27
 isdebitcard_527L__count,previous_credit_with_lender,27
@@ -80,7 +80,7 @@ cancelreason_3545846M__mode,masked_application,1
 credacc_status_367L__mode,previous_credit_with_lender,27
 credtype_587L__mode,previous_credit_with_lender,27
 education_1138M__mode,masked_application,1
-inittransactioncode_279L__mode,requested_credit,20
+inittransactioncode_279L__mode,previous_credit_with_lender,27
 postype_4733339M__mode,masked_application,1
 rejectreason_755M__mode,masked_application,1
 rejectreasonclient_4145042M__mode,masked_application,1
@@ -345,7 +345,7 @@ disbursementtype_67L,requested_credit,20
 downpmt_116A,requested_credit,20
 dtlastpmtallstes_4499206D,repayment_track_record,16
 eir_270L,requested_credit,20
-equalitydataagreement_891L,application_details,6
+equalitydataagreement_891L,household_and_related_persons,4
 firstclxcampaign_1125D,banking_relationship,25
 homephncnt_628L,shared_contact_details,7
 inittransactionamount_650A,requested_credit,20

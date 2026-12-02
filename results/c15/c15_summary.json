@@ -1,5 +1,5 @@
 {
- "commit": "a979b2a",
+ "commit": "173a109",
  "dataset_commit": "a04a6f3",
  "mode": "REAL",
  "model": "G2",
@@ -19,15 +19,15 @@
   "credit_history": 74,
   "recent_enquiries": 11,
   "previous_rejections": 7,
-  "previous_credit_with_lender": 47,
+  "previous_credit_with_lender": 49,
   "income": 20,
   "affordability": 4,
-  "requested_credit": 17,
+  "requested_credit": 15,
   "employment": 7,
   "shared_contact_details": 23,
   "income_type": 1,
-  "household_and_related_persons": 9,
-  "application_details": 4,
+  "household_and_related_persons": 10,
+  "application_details": 3,
   "banking_relationship": 14,
   "point_of_sale_risk": 3,
   "masked_bureau": 33,
@@ -47,10 +47,10 @@
  "references": {
   "all": {
    "rows": 5000,
-   "mean_top4_share_of_positive": 0.6499530583333086,
-   "mean_top4_share_of_positive_nameable": 0.6397179233907249,
-   "non_nameable_share_of_positive": 0.08543308389878512,
-   "adverse_set_has_non_nameable_share": 0.2646,
+   "mean_top4_share_of_positive": 0.6499288922711703,
+   "mean_top4_share_of_positive_nameable": 0.6396952482626671,
+   "non_nameable_share_of_positive": 0.0854347715091982,
+   "adverse_set_has_non_nameable_share": 0.265,
    "first_reason_non_nameable_share": 0.0232,
    "adverse_set_size_counts": {
     "0": 0,
@@ -59,17 +59,17 @@
     "3": 0,
     "4": 5000
    },
-   "adverse_set_has_changeable_share": 0.8398,
+   "adverse_set_has_changeable_share": 0.84,
    "first_reason_changeable_share": 0.3092,
    "max_additivity_error": 3.6415315207705135e-14,
    "base_raw": -4.269060582016293
   },
   "approved_near_threshold": {
    "rows": 5000,
-   "mean_top4_share_of_positive": 0.6929462043697632,
-   "mean_top4_share_of_positive_nameable": 0.6756144030308862,
-   "non_nameable_share_of_positive": 0.09398390065567933,
-   "adverse_set_has_non_nameable_share": 0.3172,
+   "mean_top4_share_of_positive": 0.692930121754778,
+   "mean_top4_share_of_positive_nameable": 0.6756039660793416,
+   "non_nameable_share_of_positive": 0.09398885613253778,
+   "adverse_set_has_non_nameable_share": 0.3166,
    "first_reason_non_nameable_share": 0.0332,
    "adverse_set_size_counts": {
     "0": 0,
@@ -78,7 +78,7 @@
     "3": 0,
     "4": 5000
    },
-   "adverse_set_has_changeable_share": 0.819,
+   "adverse_set_has_changeable_share": 0.8188,
    "first_reason_changeable_share": 0.3454,
    "max_additivity_error": 1.7763568394002505e-14,
    "base_raw": -3.1715235744466055
@@ -87,19 +87,19 @@
  "reference_comparison": {
   "all_groups": {
    "rows": 5000,
-   "first_reason_agreement": 0.8778,
-   "mean_top4_jaccard": 0.8396533333333333,
-   "top4_identical_share": 0.6142
+   "first_reason_agreement": 0.8786,
+   "mean_top4_jaccard": 0.83968,
+   "top4_identical_share": 0.614
   },
   "nameable_groups": {
    "rows": 5000,
-   "first_reason_agreement": 0.8782,
-   "mean_top4_jaccard": 0.8453219047619048,
-   "top4_identical_share": 0.6266
+   "first_reason_agreement": 0.879,
+   "mean_top4_jaccard": 0.8449485714285715,
+   "top4_identical_share": 0.6254
   }
  },
  "hand_check_max_difference": 2.220446049250313e-16,
- "elapsed_s": 223.0,
- "peak_memory_gb": 12.87,
+ "elapsed_s": 131.6,
+ "peak_memory_gb": 14.2,
  "failures": []
 }
