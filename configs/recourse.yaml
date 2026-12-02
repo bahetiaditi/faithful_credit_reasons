@@ -1,0 +1,63 @@
+# Recourse levers (C16, Section 6.4): the changes a rejected applicant could actually make.
+#
+# A lever is one consistent change across every feature it touches, never a single raw feature
+# moved alone: asking for a smaller loan lowers the amount, the instalment and the price together,
+# and the affordability ratios are recomputed from them (configs/config.yaml, features.ratios).
+# Changing features in step keeps the edited applicant a profile that could occur.
+#
+# Each lever moves along a path t in [0, 1], from no change (t = 0) to its bound (t = 1):
+#   scale_down  multiply its features by s = 1 + t (s_bound - 1); s_bound = target / anchor, where the
+#               target is the approved population's `bounds.low` quantile of the anchor (or `target`)
+#   scale_up    the same upward, to the `bounds.high` quantile of the anchor
+#   set         t is 0 or 1: at 1 every listed feature takes its value (if it is currently higher)
+# The approved population is training applicants the production model approves (Section 6.4: the 5th to
+# 95th percentile). The search finds, per lever, the smallest t whose re-scored raw log-odds falls below the
+# threshold, then the cheapest pair of levers (cost = t1 + t2) for applicants no single lever helps.
+# Every lever's features must belong to mutable or partly mutable reason groups; a test enforces it.
+
+bounds:
+  low: 0.05
+  high: 0.95
+grid_points: 11            # t = 0, 0.1, ..., 1 for each lever
+bisection_steps: 7         # then refine the first crossing to 1/1280 of the path
+pair_grid_points: 6        # t = 0, 0.2, ..., 1 for each lever of a pair
+max_levers: 2
+
+levers:
+  - id: smaller_loan
+    action: Apply for a smaller amount
+    kind: scale_down
+    anchor: credamount_770A
+    features: [credamount_770A, annuity_780A, price_1097A, disbursedcredamount_1113A, inittransactionamount_650A]
+    scales_raw: [credamount_770A, annuity_780A]          # ratio inputs that move with it
+
+  - id: pay_down_debt
+    action: Pay down existing debt
+    kind: scale_down
+    anchor: currdebt_22A
+    features: [currdebt_22A, currdebtcredtyperange_828A, totaloutstanddebtvalue_39A__max,
+               outstandingamount_362A__max, outstandingamount_362A__min, debtoutstand_525A__max,
+               sumoutstandtotalest_4493215A, residualamount_856A__max, residualamount_856A__min,
+               credacc_actualbalance_314A__max, credacc_actualbalance_314A__min]
+    scales_raw: [totaldebt_9A]
+
+  - id: clear_arrears
+    action: Pay the amounts currently past due
+    kind: scale_down
+    anchor: debtoverdue_47A__max
+    target: 0              # arrears can be cleared entirely; historical maxima are history and stay
+    features: [debtoverdue_47A__max, overdueamount_659A__max, totaldebtoverduevalue_178A__max]
+    scales_raw: []
+
+  - id: pause_applications
+    action: Avoid new credit applications for 30 days
+    kind: set
+    set: {days30_165L: 0, applications30d_658L: 0}      # older enquiries age into the 90-360 day counts
+    scales_raw: []
+
+  - id: document_more_income
+    action: Document additional income
+    kind: scale_up
+    anchor: mainoccupationinc_384A__applicant
+    features: [mainoccupationinc_384A__applicant, maininc_215A]
+    scales_raw: [mainoccupationinc_384A__applicant]

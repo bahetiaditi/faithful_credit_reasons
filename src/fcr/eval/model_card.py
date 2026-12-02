@@ -60,6 +60,7 @@ class Evidence:
     g2_importance: list[dict] | None
     shap: dict | None = None
     groups: dict | None = None
+    recourse: dict | None = None
 
     @classmethod
     def load(cls, root: Path) -> Evidence:
@@ -73,7 +74,7 @@ class Evidence:
             psi=_csv(r, "c12/psi.csv"), fairness=_csv(r, "c12/fairness.csv"), drift=_csv(r, "c12/reason_drift.csv"),
             coverage=_csv(r, "c13/coverage_breaks.csv"), registry=_csv(r, "c07/feature_registry.csv"),
             g2_importance=_csv(r, "c10/g2_importance.csv"), shap=_json(r, "c14/c14_summary.json"),
-            groups=_json(r, "c15/c15_summary.json"))
+            groups=_json(r, "c15/c15_summary.json"), recourse=_json(r, "c16/c16_summary.json"))
 
 
 def _table(header: list[str], rows: list[list[str]]) -> str:
@@ -221,7 +222,7 @@ def render(ev: Evidence, commit: str) -> str:
 
     s["8. Fairness slices"] = _fairness(ev.fairness)
 
-    s["9. Explanations"] = _explanations(ev.shap, ev.groups)
+    s["9. Explanations"] = _explanations(ev.shap, ev.groups, ev.recourse)
     s["10. Test-week performance"] = (f"{PENDING} (C23). Test weeks 78-91 have not been read by any model, calibration or "
                                       "threshold step; the guard in `fcr.models.guard` raises if they are.")
     s["11. Limitations and risks"] = "\n".join([
@@ -245,7 +246,7 @@ def render(ev: Evidence, commit: str) -> str:
     return "\n".join(lines)
 
 
-def _explanations(c14: dict | None, c15: dict | None = None) -> str:
+def _explanations(c14: dict | None, c15: dict | None = None, c16: dict | None = None) -> str:
     if not c14:
         return (f"{PENDING}: SHAP attributions against two reference populations (C14), reason groups and "
                 "the claim verifier (C15-C17), recourse (C16), and the LLM letter conditions with their "
@@ -284,9 +285,26 @@ def _explanations(c14: dict | None, c15: dict | None = None) -> str:
         "(C15), and the pre-registered comparison at group level is ablation M2 (C17).",
         "",
         *(_groups_paragraph(c15, k) if c15 else []),
-        f"{PENDING}: " + ("" if c15 else "reason groups and the true adverse set (C15), ") + "recourse (C16), stability "
-        "(C17), and the LLM letter conditions with their verified pass rates (C18-C25).",
+        *(_recourse_paragraph(c16) if c16 else []),
+        f"{PENDING}: " + ("" if c15 else "reason groups and the true adverse set (C15), ")
+        + ("" if c16 else "recourse (C16), ") + "stability (C17), and the LLM letter conditions with their verified "
+        "pass rates (C18-C25).",
     ])
+
+
+def _recourse_paragraph(c16: dict) -> list[str]:
+    levers = sorted(c16["levers"], key=lambda r: -(r["flips_alone_share"] or 0))
+    parts = ", ".join(f"{r['action'].lower()} {pct(r['flips_alone_share'])}" for r in levers)
+    return [
+        f"**Recourse (C16).** Five levers in `configs/recourse.yaml` change only features of mutable groups, each "
+        "consistently across the features and ratios it touches, within the 5th-95th percentile of approved "
+        f"applicants. Recourse exists for {pct(c16['recourse_share'])} of rejected applicants "
+        f"({pct(c16['single_lever_share'])} with one lever, {pct(c16['pair_share'])} with two), and "
+        f"{pct(c16['confirmed_share'])} of it re-scores below the threshold. One lever alone flips the decision for: "
+        f"{parts}. The cheapest recourse acts on a reason the letter states for "
+        f"{pct(c16['cheapest_on_stated_reason_share'])} of applicants.",
+        "",
+    ]
 
 
 def _groups_paragraph(c15: dict, k: int) -> list[str]:

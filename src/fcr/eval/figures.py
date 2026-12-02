@@ -240,3 +240,29 @@ def plot_reference_attribution(table: pl.DataFrame, path: Path, title: str, top:
     fig.savefig(path, dpi=150)
     plt.close(fig)
     return path
+
+
+def plot_shares(table: pl.DataFrame, path: Path, title: str, xlabel: str) -> Path:
+    """One series of shares as horizontal bars (C16): columns label and value (0-1), largest on top,
+    each bar labelled with its value. One series, so no legend: the title names it."""
+    t = table.sort("value", descending=True)
+    labels, vals = t["label"].to_list(), [float(v or 0.0) for v in t["value"].to_list()]
+    fig, ax = plt.subplots(figsize=(9, 0.5 * len(labels) + 1.4))
+    y = np.arange(len(labels))[::-1]
+    ax.barh(y, vals, height=0.6, color=MODEL_COLORS["G2"])
+    for yi, v in zip(y, vals):
+        ax.text(v + 0.005, yi, f"{v:.0%}", va="center", fontsize=9, color=TEXT)
+    from matplotlib.ticker import PercentFormatter
+    ax.xaxis.set_major_formatter(PercentFormatter(1.0, decimals=0))
+    ax.set_yticks(y, labels, fontsize=9, color=TEXT)
+    ax.set_xlabel(xlabel, color=TEXT_2, fontsize=9)
+    ax.set_xlim(0, max(vals + [0.05]) * 1.15)
+    _style(ax)
+    ax.grid(axis="y", visible=False)
+    ax.grid(axis="x", color=GRID, linewidth=0.8)
+    fig.tight_layout(rect=(0, 0, 1, 0.95))
+    fig.suptitle(title, color=TEXT, fontsize=12, x=0.01, ha="left")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(path, dpi=150)
+    plt.close(fig)
+    return path

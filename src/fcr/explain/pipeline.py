@@ -26,6 +26,7 @@ class ExplainSet:
     raw: np.ndarray                 # their raw log-odds under the model
     X: np.ndarray                   # their encoded feature matrix
     rejected: int                   # rejected applicants in the split they were drawn from
+    raw_train: np.ndarray | None = None   # the model's raw score on every training row (C16: approved bounds)
     phis: dict[str, np.ndarray] = field(default_factory=dict)
     bases: dict[str, float] = field(default_factory=dict)
 
@@ -46,7 +47,7 @@ def prepare(model, train: pl.DataFrame, split: pl.DataFrame, cfg: Config) -> Exp
     rows = split[pick.tolist()]
     ens = Ensemble.from_booster(model.booster)
     X = ens.encode(rows, model.categorical, model.levels)
-    return ExplainSet(ens, refs, rows, raw_split[pick], X, int(rejected.size))
+    return ExplainSet(ens, refs, rows, raw_split[pick], X, int(rejected.size), raw_train=raw_train)
 
 
 def attribute(es: ExplainSet, model, names: tuple[str, ...] = NAMES) -> ExplainSet:

@@ -78,3 +78,17 @@ def test_explanations_section_adds_reason_groups_from_c15(repo_root, tmp_path):
     body = card.split("## 9. Explanations\n", 1)[1].split("\n## ", 1)[0]
     assert "**Reason groups (C15).**" in body and "62.0%" in body and "58.0%" in body and "0.75" in body
     assert "reason groups and the true adverse set (C15)" not in body
+
+
+def test_explanations_section_adds_recourse_from_c16(repo_root, tmp_path):
+    shutil.copytree(repo_root / "results", tmp_path / "results")
+    c16 = {"recourse_share": 0.7, "single_lever_share": 0.6, "pair_share": 0.1, "confirmed_share": 1.0,
+           "cheapest_on_stated_reason_share": 0.45,
+           "levers": [{"action": "Apply for a smaller amount", "flips_alone_share": 0.3},
+                      {"action": "Pay down existing debt", "flips_alone_share": 0.2}]}
+    (tmp_path / "results" / "c16").mkdir(exist_ok=True)
+    (tmp_path / "results" / "c16" / "c16_summary.json").write_text(json.dumps(c16))
+    card = render(Evidence.load(tmp_path), "abc1234")
+    body = card.split("## 9. Explanations\n", 1)[1].split("\n## ", 1)[0]
+    assert "**Recourse (C16).**" in body and "apply for a smaller amount 30.0%" in body and "100.0%" in body
+    assert "recourse (C16)," not in body
