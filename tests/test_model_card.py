@@ -92,3 +92,16 @@ def test_explanations_section_adds_recourse_from_c16(repo_root, tmp_path):
     body = card.split("## 9. Explanations\n", 1)[1].split("\n## ", 1)[0]
     assert "**Recourse (C16).**" in body and "apply for a smaller amount 30.0%" in body and "100.0%" in body
     assert "recourse (C16)," not in body
+
+
+def test_explanations_section_adds_stability_from_c17(repo_root, tmp_path):
+    shutil.copytree(repo_root / "results", tmp_path / "results")
+    c17 = {"seeds": [43, 44, 45, 46, 47], "draws": 5, "perturbation_share": 0.01,
+           "range_validity_pooled": {"G2": 0.81, "G1": 0.62}, "claim3_verdict": "supported",
+           "effects": {"M1 range validity (G2 - G1)": 0.19, "M2 seed stability (R-approved - R-all)": None}}
+    (tmp_path / "results" / "c17").mkdir(exist_ok=True)
+    (tmp_path / "results" / "c17" / "c17_summary.json").write_text(json.dumps(c17))
+    card = render(Evidence.load(tmp_path), "abc1234")
+    body = card.split("## 9. Explanations\n", 1)[1].split("\n## ", 1)[0]
+    assert "**Stability and claim 3 (C17" in body and "+19.0 points" in body and "**supported**" in body
+    assert "stability (C17)," not in body

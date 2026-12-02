@@ -61,6 +61,7 @@ class Evidence:
     shap: dict | None = None
     groups: dict | None = None
     recourse: dict | None = None
+    stability: dict | None = None
 
     @classmethod
     def load(cls, root: Path) -> Evidence:
@@ -74,7 +75,8 @@ class Evidence:
             psi=_csv(r, "c12/psi.csv"), fairness=_csv(r, "c12/fairness.csv"), drift=_csv(r, "c12/reason_drift.csv"),
             coverage=_csv(r, "c13/coverage_breaks.csv"), registry=_csv(r, "c07/feature_registry.csv"),
             g2_importance=_csv(r, "c10/g2_importance.csv"), shap=_json(r, "c14/c14_summary.json"),
-            groups=_json(r, "c15/c15_summary.json"), recourse=_json(r, "c16/c16_summary.json"))
+            groups=_json(r, "c15/c15_summary.json"), recourse=_json(r, "c16/c16_summary.json"),
+            stability=_json(r, "c17/c17_summary.json"))
 
 
 def _table(header: list[str], rows: list[list[str]]) -> str:
@@ -222,7 +224,7 @@ def render(ev: Evidence, commit: str) -> str:
 
     s["8. Fairness slices"] = _fairness(ev.fairness)
 
-    s["9. Explanations"] = _explanations(ev.shap, ev.groups, ev.recourse)
+    s["9. Explanations"] = _explanations(ev.shap, ev.groups, ev.recourse, ev.stability)
     s["10. Test-week performance"] = (f"{PENDING} (C23). Test weeks 78-91 have not been read by any model, calibration or "
                                       "threshold step; the guard in `fcr.models.guard` raises if they are.")
     s["11. Limitations and risks"] = "\n".join([
@@ -246,7 +248,8 @@ def render(ev: Evidence, commit: str) -> str:
     return "\n".join(lines)
 
 
-def _explanations(c14: dict | None, c15: dict | None = None, c16: dict | None = None) -> str:
+def _explanations(c14: dict | None, c15: dict | None = None, c16: dict | None = None,
+                  c17: dict | None = None) -> str:
     if not c14:
         return (f"{PENDING}: SHAP attributions against two reference populations (C14), reason groups and "
                 "the claim verifier (C15-C17), recourse (C16), and the LLM letter conditions with their "
@@ -286,10 +289,24 @@ def _explanations(c14: dict | None, c15: dict | None = None, c16: dict | None = 
         "",
         *(_groups_paragraph(c15, k) if c15 else []),
         *(_recourse_paragraph(c16) if c16 else []),
+        *(_stability_paragraph(c17) if c17 else []),
         f"{PENDING}: " + ("" if c15 else "reason groups and the true adverse set (C15), ")
-        + ("" if c16 else "recourse (C16), ") + "stability (C17), and the LLM letter conditions with their verified "
-        "pass rates (C18-C25).",
+        + ("" if c16 else "recourse (C16), ") + ("" if c17 else "stability (C17), ")
+        + "and the LLM letter conditions with their verified pass rates (C18-C25).",
     ])
+
+
+def _stability_paragraph(c17: dict) -> list[str]:
+    eff = "; ".join(f"{name} {v * 100:+.1f} points" for name, v in c17["effects"].items() if v is not None)
+    rv = c17["range_validity_pooled"]
+    return [
+        f"**Stability and claim 3 (C17, validation weeks, provisional).** Reasons were recomputed for "
+        f"{len(c17['seeds'])} retraining seeds of G1 and G2 and {c17['draws']} perturbations of amounts by "
+        f"+/-{c17['perturbation_share']:.0%}. Range validity of single-lever recourse (every larger change also approved): "
+        f"G2 {pct(rv['G2'])}, G1 {pct(rv['G1'])}. Effects: {eff}. Under the pre-registered rule (Section 7.3) claim 3 is "
+        f"**{c17['claim3_verdict']}** on validation weeks; C23 repeats it on test weeks.",
+        "",
+    ]
 
 
 def _recourse_paragraph(c16: dict) -> list[str]:

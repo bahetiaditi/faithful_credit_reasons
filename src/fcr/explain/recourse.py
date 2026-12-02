@@ -250,3 +250,31 @@ def relative_change(sp: Space, lever: Lever, t: np.ndarray, rows: np.ndarray | N
         return np.full(len(t), np.nan)
     rows = np.arange(len(t)) if rows is None else rows
     return t * (sp.s_bound[lever.id][rows] - 1.0)
+
+
+def range_validity(sp: Space, X: np.ndarray, res: Result, score, threshold: float, grid_points: int) -> dict[str, np.ndarray]:
+    """Per lever: for applicants with single-lever recourse at t*, whether every larger change along the same
+    lever (t* and each grid point above it, up to the bound) is also approved. NaN where there is no recourse.
+
+    This is "recourse validity" as C17 measures it: every returned recourse flips at its own point by construction,
+    so what can fail is the sentence a letter would build on it ("reducing the amount below X ..."), which promises
+    that going further also works.
+    """
+    grid = np.linspace(0, 1, grid_points)
+    out = {}
+    for lv in sp.levers:
+        t = res.single_t[lv.id]
+        rows = np.flatnonzero(np.isfinite(t))
+        ok = np.full(X.shape[0], np.nan)
+        if rows.size:
+            good = np.ones(rows.size, dtype=bool)
+            for g in grid:
+                sel = g > t[rows]
+                if not sel.any():
+                    continue
+                r = rows[sel]
+                s = score(apply(sp, X[r], {lv.id: np.full(r.size, g)}, r))
+                good[np.flatnonzero(sel)[s >= threshold]] = False
+            ok[rows] = good
+        out[lv.id] = ok
+    return out

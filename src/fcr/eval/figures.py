@@ -260,7 +260,39 @@ def plot_shares(table: pl.DataFrame, path: Path, title: str, xlabel: str) -> Pat
     _style(ax)
     ax.grid(axis="y", visible=False)
     ax.grid(axis="x", color=GRID, linewidth=0.8)
-    fig.tight_layout(rect=(0, 0, 1, 0.95))
+    fig.tight_layout(rect=(0, 0, 1, 0.93))
+    fig.suptitle(title, color=TEXT, fontsize=12, x=0.01, ha="left")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(path, dpi=150)
+    plt.close(fig)
+    return path
+
+
+def plot_paired(table: pl.DataFrame, path: Path, title: str, xlabel: str) -> Path:
+    """Paired horizontal bars, one bar per model (series) per label; model colours from MODEL_COLORS.
+    `table` has columns label, series and value (0-1). The legend names the models."""
+    labels = list(dict.fromkeys(table["label"].to_list()))
+    present = set(table["series"].to_list())
+    series = [s for s in ("G2", "G1", "S0") if s in present]       # production model on top
+    fig, ax = plt.subplots(figsize=(9, 0.7 * len(labels) + 1.8))
+    y = np.arange(len(labels))[::-1]
+    h = 0.8 / max(len(series), 1)
+    for i, name in enumerate(series):
+        vals = dict(table.filter(pl.col("series") == name).select("label", "value").iter_rows())
+        v = [float(vals.get(lbl) or 0.0) for lbl in labels]
+        pos = y + (len(series) / 2 - i - 0.5) * h
+        ax.barh(pos, v, height=h * 0.9, color=MODEL_COLORS[name], label=name)
+        for p, x in zip(pos, v):
+            ax.text(x + 0.005, p, f"{x:.2f}", va="center", fontsize=8, color=TEXT)
+    ax.set_yticks(y, labels, fontsize=9, color=TEXT)
+    ax.set_xlim(0, 1.08)
+    ax.set_xlabel(xlabel, color=TEXT_2, fontsize=9)
+    ax.legend(frameon=False, fontsize=9, labelcolor=TEXT, loc="lower right", bbox_to_anchor=(1.0, 1.0),
+              ncol=len(series))
+    _style(ax)
+    ax.grid(axis="y", visible=False)
+    ax.grid(axis="x", color=GRID, linewidth=0.8)
+    fig.tight_layout(rect=(0, 0, 1, 0.93))
     fig.suptitle(title, color=TEXT, fontsize=12, x=0.01, ha="left")
     path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(path, dpi=150)
