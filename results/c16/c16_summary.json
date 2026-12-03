@@ -1,5 +1,5 @@
 {
- "commit": "8417ea5",
+ "commit": "064cb0e",
  "dataset_commit": "a04a6f3",
  "mode": "REAL",
  "model": "G2",
@@ -25,7 +25,7 @@
  "matrix_scoring_gap": 0.0,
  "cheapest_on_stated_reason_share": 0.2876,
  "any_single_on_stated_reason_share": 0.2714,
- "search_seconds": 20.8,
+ "search_seconds": 22.4,
  "levers": [
   {
    "lever": "smaller_loan",
@@ -98,7 +98,7 @@
    "flips_on_stated_reason_share": 0.1688888888888889
   }
  ],
- "elapsed_s": 200.6,
- "peak_memory_gb": 12.87,
+ "elapsed_s": 200.2,
+ "peak_memory_gb": 12.88,
  "failures": []
 }

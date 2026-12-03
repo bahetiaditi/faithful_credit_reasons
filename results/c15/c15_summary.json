@@ -1,5 +1,5 @@
 {
- "commit": "173a109",
+ "commit": "064cb0e",
  "dataset_commit": "a04a6f3",
  "mode": "REAL",
  "model": "G2",
@@ -99,7 +99,7 @@
   }
  },
  "hand_check_max_difference": 2.220446049250313e-16,
- "elapsed_s": 131.6,
- "peak_memory_gb": 14.2,
+ "elapsed_s": 234.7,
+ "peak_memory_gb": 12.88,
  "failures": []
 }

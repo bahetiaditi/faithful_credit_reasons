@@ -1,5 +1,5 @@
 {
- "commit": "78a33a0",
+ "commit": "064cb0e",
  "dataset_commit": "a04a6f3",
  "mode": "REAL",
  "explained": {
@@ -34,7 +34,7 @@
  },
  "claim3_verdict": "falsified",
  "claim3_rule": "supported if any effect >= 10 points; falsified if all < 5; else inconclusive (Section 7.3)",
- "elapsed_s": 11551.5,
- "peak_memory_gb": 19.35,
+ "elapsed_s": 11895.7,
+ "peak_memory_gb": 19.34,
  "failures": []
 }
