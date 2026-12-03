@@ -45,6 +45,7 @@ class Lever(BaseModel):
     features: list[str] = Field(default_factory=list)
     set: dict[str, float] = Field(default_factory=dict)
     scales_raw: list[str] = Field(default_factory=list)
+    sentence: str | None = None      # C18: the letter's recourse sentence; {value} is the anchor's new value
 
     @model_validator(mode="after")
     def _shape(self) -> Lever:

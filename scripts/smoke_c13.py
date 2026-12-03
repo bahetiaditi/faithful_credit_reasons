@@ -24,7 +24,7 @@ import polars as pl
 
 from fcr.config import load_config, repo_root, resolve_path
 from fcr.eval.model_card import HEADINGS, PENDING, Evidence, missing_sections, render
-from fcr.runinfo import git_commit
+from fcr.runinfo import changed_since, git_commit
 
 COVERAGE_STEP = 0.15
 MIN_MONTH_CASES = 500
@@ -75,6 +75,35 @@ def coverage_check(root: Path, data_dir: Path) -> tuple[list[dict], list[dict], 
     return rows, breaks, missing
 
 
+# Results that depend on the reason-group map, the recourse levers or the explanation code. If any input of a result
+# changed after the commit it was produced at, the result describes an older map and must be rerun.
+_EXPLAIN = ["configs/reason_groups.yaml", "src/fcr/explain"]
+EXPLAIN_INPUTS = {
+    "c15": _EXPLAIN,
+    "c16": _EXPLAIN + ["configs/recourse.yaml"],
+    "c17": _EXPLAIN + ["configs/recourse.yaml"],
+    "c17_1": _EXPLAIN,
+    "c18": _EXPLAIN + ["configs/recourse.yaml", "configs/verifier.yaml", "src/fcr/verify", "src/fcr/generate"],
+}
+
+
+def stale_explain_results(root: Path) -> tuple[list[str], list[str]]:
+    """(problems, notes): explanation results produced before a change to the map, levers or explanation code."""
+    problems, notes = [], []
+    for name, inputs in EXPLAIN_INPUTS.items():
+        path = root / "results" / name / f"{name}_summary.json"
+        if not path.is_file():
+            continue
+        commit = json.loads(path.read_text()).get("commit", "")
+        changed = changed_since(commit, inputs, root)
+        if changed is None:
+            notes.append(f"results/{name}: produced at {commit or 'an unknown commit'}, which git cannot compare")
+        elif changed:
+            problems.append(f"results/{name} were produced at {commit}, before later changes to the reason-group map, "
+                            "levers or explanation code: rerun it on Kaggle at the current commit")
+    return problems, notes
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--local", action="store_true", help="also run the coverage check on data/sample.parquet")
@@ -113,6 +142,10 @@ def main() -> int:
     stale = c07_consistency(root)
     if stale:
         failures.append(stale)
+    old, notes = stale_explain_results(root)
+    failures += old
+    for n in notes:
+        print(f"NOTE: {n}")
     card = render(Evidence.load(root), git_commit())
     problems = missing_sections(card)
     failures += problems

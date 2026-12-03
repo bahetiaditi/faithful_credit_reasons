@@ -64,6 +64,14 @@ from fcr.models.suite import QUICK, load_suite
 from fcr.runinfo import git_commit, peak_rss_gb
 
 
+def attached_model(name: str) -> list:
+    """A seed model from an attached input: under a c17_models/ folder first, else anywhere (a Dataset version
+    uploaded with the files flat). Seed models depend only on the data and the tuned parameters, not the map."""
+    if not KAGGLE_INPUT_ROOT.is_dir():
+        return []
+    return sorted(KAGGLE_INPUT_ROOT.glob(f"**/c17_models/{name}")) or sorted(KAGGLE_INPUT_ROOT.glob(f"**/{name}"))
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     mode = parser.add_mutually_exclusive_group()
@@ -137,7 +145,7 @@ def main() -> int:
     for name in ("G2", "G1"):
         for s in seeds:
             path = cache / f"{name.lower()}_seed{s}.txt"
-            attached = sorted(KAGGLE_INPUT_ROOT.glob(f"**/c17_models/{path.name}")) if KAGGLE_INPUT_ROOT.is_dir() else []
+            attached = attached_model(path.name)
             if path.is_file() or attached:
                 src = path if path.is_file() else attached[0]
                 boosters[(name, s)] = lgb.Booster(model_file=str(src))

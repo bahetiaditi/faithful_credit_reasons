@@ -19,7 +19,7 @@ from fcr.data.dataset import (
     REGISTRY, FeatureTable, feature_dataset_candidates, load_feature_table, locate_feature_dataset,
 )
 from fcr.models.guard import development_table, train_validation
-from fcr.runinfo import git_commit
+from fcr.runinfo import expected_commit_problem, git_commit
 
 
 @dataclass
@@ -68,6 +68,10 @@ def build_synthetic_dataset(cfg: Config) -> Path:
 
 def open_run(cfg: Config, mode: str) -> Run | None:
     """Load and verify the dataset for `mode`; None (with a message printed) if it cannot be found."""
+    problem = expected_commit_problem()
+    if problem:
+        print(problem)
+        return None
     if mode == "synthetic":
         cfg = synthetic_cfg(cfg)
         directory = build_synthetic_dataset(cfg)

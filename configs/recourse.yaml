@@ -13,6 +13,7 @@
 # The approved population is training applicants the production model approves (Section 6.4: the 5th to
 # 95th percentile). The search finds, per lever, the smallest t whose re-scored raw log-odds falls below the
 # threshold, then the cheapest pair of levers (cost = t1 + t2) for applicants no single lever helps.
+# `sentence` is what a letter says (C18); a sentence without {value} is only used at the lever's bound (t = 1).
 # Every lever's features must belong to mutable or partly mutable reason groups; a test enforces it.
 
 bounds:
@@ -30,6 +31,7 @@ levers:
     anchor: credamount_770A
     features: [credamount_770A, annuity_780A, price_1097A, disbursedcredamount_1113A, inittransactionamount_650A]
     scales_raw: [credamount_770A, annuity_780A]          # ratio inputs that move with it
+    sentence: Applying for {value} instead would likely change the outcome.
 
   - id: pay_down_debt
     action: Pay down existing debt
@@ -40,6 +42,7 @@ levers:
                sumoutstandtotalest_4493215A, residualamount_856A__max, residualamount_856A__min,
                credacc_actualbalance_314A__max, credacc_actualbalance_314A__min]
     scales_raw: [totaldebt_9A]
+    sentence: Reducing the debt you currently owe to {value} would likely change the outcome.
 
   - id: clear_arrears
     action: Pay the amounts currently past due
@@ -48,12 +51,14 @@ levers:
     target: 0              # arrears can be cleared entirely; historical maxima are history and stay
     features: [debtoverdue_47A__max, overdueamount_659A__max, totaldebtoverduevalue_178A__max]
     scales_raw: []
+    sentence: Paying all amounts currently past due would likely change the outcome.
 
   - id: pause_applications
     action: Avoid new credit applications for 30 days
     kind: set
     set: {days30_165L: 0, applications30d_658L: 0}      # older enquiries age into the 90-360 day counts
     scales_raw: []
+    sentence: Not applying for other credit for 30 days would likely change the outcome.
 
   - id: document_more_income
     action: Document additional income
@@ -61,3 +66,4 @@ levers:
     anchor: mainoccupationinc_384A__applicant
     features: [mainoccupationinc_384A__applicant, maininc_215A]
     scales_raw: [mainoccupationinc_384A__applicant]
+    sentence: Documenting an income of {value} would likely change the outcome.

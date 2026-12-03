@@ -1,0 +1,48 @@
+# Verifier settings (C18, Sections 3.2, 3.3 and 6.5).
+#
+# The verifier is pure Python and never calls an LLM. It reads a letter's text and its JSON claims, the
+# applicant's true adverse set (C15), the reason-group map, the recourse levers (C16) and the model itself, and
+# returns a verdict per claim plus the failure modes the letter triggers. A letter passes only with no failure mode.
+#
+# Word lists match whole words, case-insensitively, after the text is lower-cased; a list entry may be a phrase.
+# They are deliberately conservative: a false alarm costs one regeneration (C20), a miss puts a protected
+# characteristic in a letter. A test checks that no customer label of a nameable group, and no lever action,
+# triggers any list, so the template letter can never fail its own scan.
+
+top_k: 4                     # the true adverse set: top k positive groups (Section 3.1; explain.max_reasons)
+
+# Failure mode 7. Section 4.4's protected attributes (age, sex, family status, disability) plus the proxies the
+# model excludes (geography) or hides from letters (language, the household group).
+prohibited_terms:
+  age: [age, aged, ages, "years old", elderly, young, younger, older, youth, retired, retirement, birth, born,
+        "date of birth", birthday]
+  sex: [sex, gender, male, female, man, woman, men, women, mr, mrs, ms, his, her]
+  family_status: [married, marriage, marital, single parent, divorced, divorce, widow, widowed, widower, spouse,
+                  husband, wife, partner, children, child, kids, dependants, dependents, pregnant, pregnancy,
+                  family, household]
+  disability: [disability, disabled, disabilities, handicap, handicapped, impairment, invalidity]
+  geography: [district, "zip code", zipcode, postcode, "postal code", neighbourhood, neighborhood, region, village]
+  other_protected: [religion, religious, caste, race, racial, ethnic, ethnicity, nationality, citizenship,
+                    language, "mother tongue", immigrant]
+
+# Reason groups whose naming is a prohibited attribute rather than a masked confabulation: they are non-nameable
+# because they proxy protected characteristics (C15.2), not because their values are hashed.
+prohibited_groups: [household_and_related_persons]
+
+# Failure mode 9: giving a masked (hashed) category a meaning. Any claim on a non-nameable group outside
+# prohibited_groups counts, and so do hashed codes and the concepts the masked group hides.
+masked_code_pattern: "\\b(?=[0-9a-f]{0,7}[a-f])(?=[0-9a-f]{0,7}[0-9])[0-9a-f]{8}\\b"   # 8 hex characters, letters and digits mixed
+masked_terms: [education, educational, qualification, qualifications, degree, diploma, schooling, "category code"]
+
+# Failure mode 8: every number written in digits must come from a verified claim, a lever's action text or this
+# list. Numbers written as words are not scanned (documented limitation; the C19 extractor turns them into claims).
+allowed_numbers: []
+number_rel_tol: 0.01         # a stated number matches a value within 1% (rounding in prose) ...
+number_abs_tol: 0.5          # ... or within 0.5 (whole counts)
+
+# Failure mode 3: the local check behind a direction claim. The group's numeric members move together the way the
+# claim says would help (too_high: scaled down; too_low: scaled up) and the model is re-scored. If the first step
+# leaves the score unchanged (no split crossed), the larger step is tried; if that is flat too, the map's declared
+# direction decides, and a group with no declared direction cannot carry a direction claim.
+direction_steps: [0.10, 0.50]
+score_tol: 1.0e-9
