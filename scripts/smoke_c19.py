@@ -135,7 +135,7 @@ def main() -> int:
 
     rng = np.random.default_rng(gcfg.dev_seed)
     pick = sorted(rng.choice(es.rows.height, size=min(gcfg.dev_applicants, es.rows.height), replace=False).tolist())
-    dev, out_letters = [], []
+    dev, out_letters, dev_failed = [], [], []
     t0 = time.perf_counter()
     for i in pick:
         case = V.Case.build(ctx, es.X[i], i, gphi[i])
@@ -154,8 +154,10 @@ def main() -> int:
                 failures.append(f"{cond}: extraction did not parse ({str(exc)[:120]})")
                 continue
             except QuotaExhausted as exc:
-                failures.append(f"quota exhausted during the dev letters; rerun after the reset ({str(exc)[-120:]})")
-                break
+                dev_failed.append(f"{cond} #{len(out_letters) // 2 + 1}: {why(exc)}")
+                out_letters.append({"condition": cond, "applicant": len(out_letters) // 2, "letter": letter,
+                                    "not_extracted": why(exc)})
+                continue
             tokens["extraction"].append(usage(ex.response))
             v = V.verify(ex.letter, case, ctx, text_in)
             dev.append({"condition": cond, "words": len(letter.split()), "claims": len(ex.letter.claims),
@@ -166,10 +168,18 @@ def main() -> int:
                                 "evidence": ex.evidence, "rejected": ex.rejected, "normalised": ex.normalised,
                                 "verdict": v.explain()})
     print(f"\n== E0 and E1 on {len(pick)} rejected validation applicants ({time.perf_counter() - t0:.0f}s)")
+    for f in dev_failed:
+        print(f"  NOT EXTRACTED {f}")
+    if dev_failed:
+        failures.append(f"{len(dev_failed)} dev letters could not be extracted (provider unavailable or out of quota)")
     print(f"  {'condition':<10}{'letters':>8}{'words':>7}{'claims':>8}{'invalid':>9}{'pass':>7}   failure modes (letters)")
     by_cond = {}
     for cond in ("E0", "E1"):
         d = [r for r in dev if r["condition"] == cond]
+        if not d:
+            print(f"  {cond:<10}{0:>8}   (no letter extracted)")
+            by_cond[cond] = {"letters": 0}
+            continue
         modes: dict[str, int] = {}
         for r in d:
             for m in r["modes"]:
@@ -188,7 +198,7 @@ def main() -> int:
                   "repaired by the fixed rules; both are listed in the local file")
     print("\n  E1 letters in full (E1 is shown no applicant values, so its letters hold none to leak)")
     for r in out_letters:
-        if r["condition"] == "E1":
+        if r["condition"] == "E1" and "letter" in r:
             print(f"  --- E1 #{r['applicant'] + 1}")
             for line in r["letter"].splitlines():
                 if line.strip():
@@ -263,7 +273,7 @@ def score_extractor(provider, letters, gmap, levers, feature_group, name, tokens
     t0 = time.perf_counter()
     per_type = {t: {"gold": 0, "pred": 0, "matched": 0} for t in TYPES}
     tot_g = tot_p = tot_m = repaired = 0
-    rows = []
+    rows, failed = [], []
     print(f"\n== Extractor on the {name} letters ({len(letters)} letters, "
           f"{sum(len(g['claims']) for g in letters)} claims)")
     for item in letters:
@@ -273,9 +283,11 @@ def score_extractor(provider, letters, gmap, levers, feature_group, name, tokens
             failures.append(f"{name} {item['id']}: extraction did not parse ({str(exc)[:120]})")
             continue
         except QuotaExhausted as exc:
-            failures.append(f"quota exhausted during the {name} letters; rerun after the reset, cached calls are kept "
-                            f"({str(exc)[-120:]})")
-            break
+            # every attempt failed: out of quota, or the provider unavailable (503) or empty. Count it and go on;
+            # the cache keeps every call that succeeded, so a rerun only repeats the failed ones.
+            failed.append(f"{item['id']}: {why(exc)}")
+            print(f"  {item['id']:<36} NOT EXTRACTED: {why(exc)}")
+            continue
         tokens["extraction"].append(usage(ex.response))
         repaired += len(ex.normalised)
         m, missed, spurious = L.match_claims(ex.letter.claims, item["claims"])
@@ -299,14 +311,29 @@ def score_extractor(provider, letters, gmap, levers, feature_group, name, tokens
             print(f"      invalid  {r}")
         for note in ex.normalised:
             print(f"      repaired {note}")
+    if failed:
+        failures.append(f"{len(failed)} of the {name} letters could not be extracted (provider unavailable or out "
+                        "of quota); rerun to complete them")
     recall, precision = tot_m / max(tot_g, 1), tot_m / max(tot_p, 1)
     print(f"  claims: recall {recall:.1%}, precision {precision:.1%} ({tot_m} of {tot_g} gold, {tot_p} extracted; "
           f"{repaired} items repaired by the fixed rules; {time.perf_counter() - t0:.0f}s)")
     for t, s in per_type.items():
         if s["gold"] or s["pred"]:
             print(f"    {t:<14} gold {s['gold']:>2}  extracted {s['pred']:>2}  matched {s['matched']:>2}")
-    return {"letters": len(letters), "claims": tot_g, "extracted": tot_p, "matched": tot_m, "recall": recall,
+    return {"letters": len(letters), "not_extracted": failed, "claims": tot_g, "extracted": tot_p, "matched": tot_m, "recall": recall,
             "precision": precision, "repaired_items": repaired, "by_type": per_type, "by_letter": rows}
+
+
+def why(exc: Exception) -> str:
+    """The provider's reason, short: quota, 503 high demand, or an empty response."""
+    text = str(exc)
+    if "UNAVAILABLE" in text or "high demand" in text:
+        return "provider unavailable (503, high demand)"
+    if "empty response" in text:
+        return "empty response"
+    if "tokens used today" in text or "requests used today" in text:
+        return "daily quota exhausted"
+    return text[-100:]
 
 
 def usage(resp) -> tuple[int, int, bool]:

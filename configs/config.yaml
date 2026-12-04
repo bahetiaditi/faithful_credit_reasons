@@ -166,9 +166,11 @@ llm:                            # Section 6.3; ported from Project 2 in C2
   # gitignored .cache/ folder.
   quota_ledger_path: .cache/quota_ledger.json
   retry:
-    max_attempts: 3
-    initial_backoff_s: 2.0
-    backoff_multiplier: 2.0
+    # C19.4: 5 attempts from 5 s, tripling (5, 15, 45, 135 s). Gemma's 503 "high demand" spells lasted longer than
+    # the old 2 s and 4 s backoffs, and each failure cost a cached-nothing call.
+    max_attempts: 5
+    initial_backoff_s: 5.0
+    backoff_multiplier: 3.0
     retry_on_status: [500, 502, 503, 504]
     # A 429 is never retried on the same model for a day window; a minute
     # window is waited out up to this long before falling through.
@@ -214,7 +216,9 @@ llm:                            # Section 6.3; ported from Project 2 in C2
         limits: {rpm: 30, rpd: 1000, tpm: 8000, tpd: 200000, reset_timezone: UTC}
       - provider: gemini
         model: gemma-4-31b-it
-        max_output_tokens: 2048
+        # C19.4: 8192, was 2048. Gemma always thinks and its thinking counts against this cap; extractions used about
+        # 1,150 completion tokens on average, and longer letters ran out and came back empty ("empty response").
+        max_output_tokens: 8192
         supports_json_mode: false          # Gemma: no JSON mode; local repair handles it
         supports_system_instruction: false # Gemma: no system role; folded into the prompt
         limits: {rpm: 30, rpd: 14400, tpm: 16000, reset_timezone: America/Los_Angeles}
