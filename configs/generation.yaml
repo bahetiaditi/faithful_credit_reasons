@@ -15,8 +15,10 @@ e0_features: 40
 dev_applicants: 10        # C19 exit check: E0 and E1 letters parse and extract for 10 validation-week applicants
 dev_seed: 19
 
-# Extractor accuracy (C19 exit check): tests/fixtures/extractor_gold.yaml, hand-labelled letters in E0/E1 style.
-# Fixed before the first live extraction: recall and precision of claims must both reach 0.90.
+# Extractor accuracy (C19 exit check): hand-labelled letters in E0/E1 style. Fixed before the first live extraction:
+# recall and precision of claims must both reach 0.90. The first set became the development set once the prompt was
+# tuned on it (C19.1, C19.2); the exit check is judged on the held-out set, frozen before it was ever extracted.
 gold_path: tests/fixtures/extractor_gold.yaml
+holdout_path: tests/fixtures/extractor_holdout.yaml
 gold_min_recall: 0.90
 gold_min_precision: 0.90

@@ -239,3 +239,9 @@ def test_numbers_in_the_writers_input_are_not_invented(world):
     lt = letter(BASE_LINES + ["Late payments were 62% of the push toward rejection."], BASE_CLAIMS)
     assert V.verify(lt, case, ctx).modes == ["invented_specificity"]
     assert V.verify(lt, case, ctx, input_text="1. Late payments: raised risk, 62% of the push").passed
+
+
+def test_recourse_without_an_amount_is_true_if_some_change_within_bounds_flips(world):
+    """C19.2: "a smaller loan could help" is checked along the lever, not called infeasible."""
+    assert _modes(world, BASE_LINES + ["Applying for a smaller amount would likely change the outcome."],
+                  BASE_CLAIMS + [{"type": "recourse", "lever": "smaller_loan"}]) == []

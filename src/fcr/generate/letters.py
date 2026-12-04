@@ -44,6 +44,7 @@ class GenerationConfig(BaseModel):
     dev_applicants: int
     dev_seed: int
     gold_path: str
+    holdout_path: str
     gold_min_recall: float
     gold_min_precision: float
 
@@ -141,13 +142,16 @@ RANK_WORDS = {"main": 1, "primary": 1, "first": 1, "most important": 1, "princip
               "fourth": 4, "fifth": 5}
 
 
-def parse_claims(obj: Any, levers: list[rec.Lever] | None = None) -> tuple[list[Claim], list[str], list[str], list[str]]:
+def parse_claims(obj: Any, levers: list[rec.Lever] | None = None,
+                 feature_group: dict[str, str] | None = None) -> tuple[list[Claim], list[str], list[str], list[str]]:
     """(claims, evidence per claim, rejected items, normalisations) from the extractor's JSON.
 
     A few fixed, deterministic repairs, each recorded so its rate can be reported: keys a claim type does not take
     are dropped; rank words become numbers ("main" -> 1); a "reason" item becomes a rank or factor claim, plus a
-    direction claim when it carries one; a value given to a lever that takes none is dropped. Anything still
-    invalid is rejected and reported, never guessed."""
+    direction claim when it carries one; a feature id given as a group becomes that feature's reason group (the
+    map decides, not the extractor); a lever that takes no value takes no value or range wording either. Anything
+    still invalid is rejected and reported, never guessed."""
+    feature_group = feature_group or {}
     takes_value = {lv.id: "{value}" in (lv.sentence or "") for lv in (levers or [])}
     items = obj.get("claims") if isinstance(obj, dict) else obj
     claims, evidence, rejected, notes = [], [], [], []
@@ -186,10 +190,17 @@ def parse_claims(obj: Any, levers: list[rec.Lever] | None = None) -> tuple[list[
         if extra:
             notes.append(f"{t}: dropped keys {sorted(extra)}")
         item = {"type": t, **{k: v for k, v in item.items() if k in FIELDS[t]}}
+        if item.get("group") in feature_group:
+            notes.append(f"feature {item['group']} given as a group -> {feature_group[item['group']]}")
+            item["group"] = feature_group[item["group"]]
         if t == "recourse":
             item.setdefault("wording", "point")
-            if "value" in item and takes_value.get(item.get("lever"), True) is False:
-                notes.append(f"recourse {item['lever']}: value {item.pop('value')!r} dropped (lever takes none)")
+            if takes_value.get(item.get("lever"), True) is False:
+                if "value" in item:
+                    notes.append(f"recourse {item['lever']}: value {item.pop('value')!r} dropped (lever takes none)")
+                if item["wording"] != "point":
+                    notes.append(f"recourse {item['lever']}: wording {item['wording']!r} -> point (lever takes none)")
+                    item["wording"] = "point"
         if "value" in item:
             try:
                 item["value"] = float(str(item["value"]).replace(",", ""))
@@ -201,10 +212,10 @@ def parse_claims(obj: Any, levers: list[rec.Lever] | None = None) -> tuple[list[
 
 
 def extract(provider: LLMProvider, letter: str, gmap: grp.GroupMap, levers: list[rec.Lever],
-            features: list[ShownFeature]) -> Extraction:
+            features: list[ShownFeature], feature_group: dict[str, str] | None = None) -> Extraction:
     system, user = extraction_prompt(letter, gmap, levers, features)
     obj, resp = provider.complete_json(system, user, role=Role.EXTRACTION, repair_truncation=False)
-    claims, ev, rejected, notes = parse_claims(obj, levers)
+    claims, ev, rejected, notes = parse_claims(obj, levers, feature_group)
     return Extraction(Letter(text=letter, claims=claims), ev, rejected, notes, resp)
 
 
@@ -252,6 +263,8 @@ def match_claims(pred: list[Claim], gold: list[Claim]) -> tuple[int, list[Claim]
 
 def load_gold(path: str | Path | None = None) -> list[dict]:
     path = Path(path) if path else repo_root() / GenerationConfig.load().gold_path
+    if not Path(path).is_absolute():
+        path = repo_root() / path
     letters = yaml.safe_load(Path(path).read_text())["letters"]
     for item in letters:
         item["claims"] = [Claim(**c) for c in item["claims"]]

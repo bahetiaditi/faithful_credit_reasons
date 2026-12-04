@@ -72,57 +72,23 @@ def main() -> int:
     rcfg = rec.RecourseConfig.load()
     gold = L.load_gold()
     failures: list[str] = []
+    tokens = {r.value: [] for r in Role}
 
-    provider = offline_provider(cfg, gold) if args.offline else LLMProvider(cfg.llm)
+    provider = offline_provider(cfg, gold + L.load_gold(gcfg.holdout_path)) if args.offline else LLMProvider(cfg.llm)
     print(f"mode: {'OFFLINE (fake LLM)' if args.offline else 'LIVE'}   commit {git_commit()}")
     for role in Role:
         print(f"  {role.value:<11} {[s.model for s in provider.chains[role]]}")
 
     # --- extractor accuracy on the hand-labelled letters ------------------------------------------------------------
-    t0 = time.perf_counter()
-    per_type = {t: {"gold": 0, "pred": 0, "matched": 0} for t in TYPES}
-    tot_g = tot_p = tot_m = 0
-    gold_rows, tokens = [], {r.value: [] for r in Role}
-    print(f"\n== Extractor on {len(gold)} hand-labelled letters ({sum(len(g['claims']) for g in gold)} claims)")
-    norm_gold = 0
-    for item in gold:
-        try:
-            ex = L.extract(provider, item["text"], gmap, rcfg.levers, item["shown"])
-        except StructuredOutputError as exc:
-            failures.append(f"gold {item['id']}: extraction did not parse ({str(exc)[:120]})")
-            continue
-        tokens["extraction"].append(usage(ex.response))
-        norm_gold += len(ex.normalised)
-        m, missed, spurious = L.match_claims(ex.letter.claims, item["claims"])
-        tot_g, tot_p, tot_m = tot_g + len(item["claims"]), tot_p + len(ex.letter.claims), tot_m + m
-        for t in TYPES:
-            g_t = [c for c in item["claims"] if c.type == t]
-            p_t = [c for c in ex.letter.claims if c.type == t]
-            per_type[t]["gold"] += len(g_t)
-            per_type[t]["pred"] += len(p_t)
-            per_type[t]["matched"] += L.match_claims(p_t, g_t)[0]
-        for note in ex.normalised:
-            print(f"      repaired {note}")
-        gold_rows.append({"letter": item["id"], "gold": len(item["claims"]), "extracted": len(ex.letter.claims),
-                          "matched": m, "missed": [show(c) for c in missed], "spurious": [show(c) for c in spurious],
-                          "rejected": ex.rejected})
-        flag = "" if not (missed or spurious or ex.rejected) else "   <-"
-        print(f"  {item['id']:<36} gold {len(item['claims']):>2}  extracted {len(ex.letter.claims):>2}  matched {m:>2}{flag}")
-        for c in missed:
-            print(f"      missed   {show(c)}")
-        for c in spurious:
-            print(f"      spurious {show(c)}")
-        for r in ex.rejected:
-            print(f"      invalid  {r}")
-    recall, precision = tot_m / max(tot_g, 1), tot_m / max(tot_p, 1)
-    print(f"  claims: recall {recall:.1%}, precision {precision:.1%} ({tot_m} of {tot_g} gold, {tot_p} extracted; "
-          f"{norm_gold} items repaired by the fixed rules; {time.perf_counter() - t0:.0f}s)")
-    for t, s in per_type.items():
-        if s["gold"] or s["pred"]:
-            print(f"    {t:<14} gold {s['gold']:>2}  extracted {s['pred']:>2}  matched {s['matched']:>2}")
-    if recall < gcfg.gold_min_recall or precision < gcfg.gold_min_precision:
-        failures.append(f"extractor recall {recall:.1%} / precision {precision:.1%} below "
-                        f"{gcfg.gold_min_recall:.0%} / {gcfg.gold_min_precision:.0%}")
+    registry = load_registry_groups(gmap)
+    scores = {}
+    for name, path in (("development", gcfg.gold_path), ("held-out", gcfg.holdout_path)):
+        letters = L.load_gold(path)
+        scores[name] = score_extractor(provider, letters, gmap, rcfg.levers, registry, name, tokens, failures)
+    held = scores["held-out"]
+    if held["recall"] < gcfg.gold_min_recall or held["precision"] < gcfg.gold_min_precision:
+        failures.append(f"extractor on the held-out letters: recall {held['recall']:.1%} / precision "
+                        f"{held['precision']:.1%} below {gcfg.gold_min_recall:.0%} / {gcfg.gold_min_precision:.0%}")
 
     # --- E0 and E1 on dev applicants --------------------------------------------------------------------------------
     run = open_run(cfg, mode_from_args(args))
@@ -181,7 +147,8 @@ def main() -> int:
             letter, resp = L.write_letter(provider, text_in, gcfg)
             tokens["generation"].append(usage(resp))
             try:
-                ex = L.extract(provider, letter, gmap, rcfg.levers, feats)
+                ex = L.extract(provider, letter, gmap, rcfg.levers, feats, dict(zip(assignment.features,
+                                                                                     assignment.feature_group)))
             except StructuredOutputError as exc:
                 failures.append(f"{cond}: extraction did not parse ({str(exc)[:120]})")
                 continue
@@ -215,6 +182,13 @@ def main() -> int:
         if b["invalid_items"] or b["normalised_items"]:
             print(f"    {b['invalid_items']} extracted item(s) were not valid claims and {b['normalised_items']} were "
                   "repaired by the fixed rules; both are listed in the local file")
+    print("\n  E1 letters in full (E1 is shown no applicant values, so its letters hold none to leak)")
+    for r in out_letters:
+        if r["condition"] == "E1":
+            print(f"  --- E1 #{r['applicant'] + 1}")
+            for line in r["letter"].splitlines():
+                if line.strip():
+                    print(f"    | {line}")
     print("\n  Verdicts per letter (E0 details with digits masked: they can quote the applicant's values)")
     for n, r in enumerate(dev):
         lines = r["details"] or ["passed"]
@@ -252,9 +226,7 @@ def main() -> int:
     results.mkdir(parents=True, exist_ok=True)
     summ = {"commit": git_commit(), "mode": run.label, "offline": args.offline, "model_source": model.source,
             "models": {r.value: [s.model for s in provider.chains[r]] for r in Role},
-            "extractor_gold": {"letters": len(gold), "claims": tot_g, "extracted": tot_p, "matched": tot_m,
-                               "recall": recall, "precision": precision, "repaired_items": norm_gold,
-                               "by_type": per_type, "by_letter": gold_rows},
+            "extractor": scores,
             "dev": {"applicants": len(pick), "by_condition": by_cond}, "tokens": budget,
             "elapsed_s": round(time.perf_counter() - started, 1), "failures": failures}
     (results / "c19_summary.json").write_text(json.dumps(summ, indent=1, default=float))
@@ -267,6 +239,66 @@ def main() -> int:
         return 1
     print("SMOKE PASSED")
     return 0
+
+
+def load_registry_groups(gmap: grp.GroupMap) -> dict[str, str]:
+    """feature -> reason group for every feature the committed registry keeps (the extractor sometimes names a
+    feature where a group belongs; the map, not the extractor, decides which group that is)."""
+    import csv
+    path = repo_root() / "results" / "c07" / "feature_registry.csv"
+    if not path.is_file():
+        return {}
+    with path.open() as fh:
+        rows = [r for r in csv.DictReader(fh) if r["status"] == "kept"]
+    registry = {r["feature"]: r for r in rows}
+    a = grp.assign(gmap, list(registry), registry, fallback="application_details")
+    return dict(zip(a.features, a.feature_group))
+
+
+def score_extractor(provider, letters, gmap, levers, feature_group, name, tokens, failures) -> dict:
+    t0 = time.perf_counter()
+    per_type = {t: {"gold": 0, "pred": 0, "matched": 0} for t in TYPES}
+    tot_g = tot_p = tot_m = repaired = 0
+    rows = []
+    print(f"\n== Extractor on the {name} letters ({len(letters)} letters, "
+          f"{sum(len(g['claims']) for g in letters)} claims)")
+    for item in letters:
+        try:
+            ex = L.extract(provider, item["text"], gmap, levers, item["shown"], feature_group)
+        except StructuredOutputError as exc:
+            failures.append(f"{name} {item['id']}: extraction did not parse ({str(exc)[:120]})")
+            continue
+        tokens["extraction"].append(usage(ex.response))
+        repaired += len(ex.normalised)
+        m, missed, spurious = L.match_claims(ex.letter.claims, item["claims"])
+        tot_g, tot_p, tot_m = tot_g + len(item["claims"]), tot_p + len(ex.letter.claims), tot_m + m
+        for t in TYPES:
+            g_t = [c for c in item["claims"] if c.type == t]
+            p_t = [c for c in ex.letter.claims if c.type == t]
+            per_type[t]["gold"] += len(g_t)
+            per_type[t]["pred"] += len(p_t)
+            per_type[t]["matched"] += L.match_claims(p_t, g_t)[0]
+        rows.append({"letter": item["id"], "gold": len(item["claims"]), "extracted": len(ex.letter.claims),
+                     "matched": m, "missed": [show(c) for c in missed], "spurious": [show(c) for c in spurious],
+                     "rejected": ex.rejected, "repaired": ex.normalised})
+        flag = "" if not (missed or spurious or ex.rejected) else "   <-"
+        print(f"  {item['id']:<36} gold {len(item['claims']):>2}  extracted {len(ex.letter.claims):>2}  matched {m:>2}{flag}")
+        for c in missed:
+            print(f"      missed   {show(c)}")
+        for c in spurious:
+            print(f"      spurious {show(c)}")
+        for r in ex.rejected:
+            print(f"      invalid  {r}")
+        for note in ex.normalised:
+            print(f"      repaired {note}")
+    recall, precision = tot_m / max(tot_g, 1), tot_m / max(tot_p, 1)
+    print(f"  claims: recall {recall:.1%}, precision {precision:.1%} ({tot_m} of {tot_g} gold, {tot_p} extracted; "
+          f"{repaired} items repaired by the fixed rules; {time.perf_counter() - t0:.0f}s)")
+    for t, s in per_type.items():
+        if s["gold"] or s["pred"]:
+            print(f"    {t:<14} gold {s['gold']:>2}  extracted {s['pred']:>2}  matched {s['matched']:>2}")
+    return {"letters": len(letters), "claims": tot_g, "extracted": tot_p, "matched": tot_m, "recall": recall,
+            "precision": precision, "repaired_items": repaired, "by_type": per_type, "by_letter": rows}
 
 
 def usage(resp) -> tuple[int, int, bool]:

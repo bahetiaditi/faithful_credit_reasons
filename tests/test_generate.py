@@ -21,9 +21,10 @@ def gmap():
     return grp.GroupMap.load()
 
 
-def test_gold_letters_are_valid_and_sufficient(gmap):
-    gold = L.load_gold()
+@pytest.mark.parametrize("which", ["gold_path", "holdout_path"])
+def test_gold_letters_are_valid_and_sufficient(gmap, which):
     gcfg = L.GenerationConfig.load()
+    gold = L.load_gold(getattr(gcfg, which))
     assert sum(len(g["claims"]) for g in gold) >= 20 and gcfg.gold_min_recall >= 0.9
     groups = {g.id for g in gmap.groups} | {"unknown"}
     levers = {lv.id for lv in rec.RecourseConfig.load().levers} | {"unknown"}
@@ -38,9 +39,22 @@ def test_gold_letters_are_valid_and_sufficient(gmap):
     assert types == {"factor", "rank", "direction", "recourse", "quantity", "other_factors"}
 
 
+def test_held_out_letters_are_new():
+    gcfg = L.GenerationConfig.load()
+    dev = {g["text"] for g in L.load_gold(gcfg.gold_path)}
+    assert not dev & {g["text"] for g in L.load_gold(gcfg.holdout_path)}
+
+
+def test_a_feature_id_given_as_a_group_becomes_its_group():
+    obj = {"claims": [{"type": "factor", "group": "education_1103M"}]}
+    claims, _, _, notes = L.parse_claims(obj, [], {"education_1103M": "masked_application"})
+    assert claims[0].group == "masked_application" and "education_1103M" in notes[0]
+
+
 def test_gold_letters_contain_no_hidden_labels():
     """A gold letter must not quote the claim JSON: the extractor has to read prose."""
-    for item in L.load_gold():
+    gcfg = L.GenerationConfig.load()
+    for item in L.load_gold(gcfg.gold_path) + L.load_gold(gcfg.holdout_path):
         assert "_" not in item["text"].replace("a55475b1", "")
 
 

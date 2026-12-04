@@ -79,7 +79,7 @@ def load_suite(run, features: list[str], categorical: set[str], levels: dict) ->
     for name in NAMES:
         booster = None
         if name == "S0":
-            path = locate_model("s0", run.work, suffix=".pkl")
+            path = locate_model("s0", run.work, suffix=".pkl", use_env=run.mode != "synthetic")
             s0 = pickle.loads(path.read_bytes()) if path else None
             if s0 is None:
                 if run.mode == "real":
@@ -94,7 +94,7 @@ def load_suite(run, features: list[str], categorical: set[str], levels: dict) ->
                 return cal.logit(s0.pd(df))
             source = str(path) if path else "quick fit"
         else:
-            path = locate_model(name.lower(), run.work)
+            path = locate_model(name.lower(), run.work, use_env=run.mode != "synthetic")
             if path is not None:
                 import lightgbm as lgb
                 booster = lgb.Booster(model_file=str(path))

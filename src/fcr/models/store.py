@@ -37,9 +37,11 @@ def model_candidates(name: str, search_root: Path = KAGGLE_INPUT_ROOT, max_depth
     return found
 
 
-def locate_model(name: str, work: Path, search_root: Path = KAGGLE_INPUT_ROOT, suffix: str = ".txt") -> Path | None:
-    """$FCR_MODELS_DIR/<name><suffix>, else this run's models/, else an attached Kaggle input."""
-    env = os.environ.get("FCR_MODELS_DIR")
+def locate_model(name: str, work: Path, search_root: Path = KAGGLE_INPUT_ROOT, suffix: str = ".txt",
+                 use_env: bool = True) -> Path | None:
+    """$FCR_MODELS_DIR/<name><suffix>, else this run's models/, else an attached Kaggle input. Synthetic runs pass
+    use_env=False: real models cannot score the fixture's features."""
+    env = os.environ.get("FCR_MODELS_DIR") if use_env else None
     if env and (Path(env) / f"{name}{suffix}").is_file():
         return Path(env) / f"{name}{suffix}"
     own = work / "models" / f"{name}{suffix}"

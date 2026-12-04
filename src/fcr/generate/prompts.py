@@ -58,16 +58,20 @@ other key. Examples:
   {{"type": "other_factors", "evidence": "other information also contributed"}}
 
 Rules:
+- Groups are the reason groups above, never feature ids. A reason about the applicant's household, family or
+  related persons is household_and_related_persons. A reason about age, sex, marital status, disability, ethnicity,
+  religion, language or where the applicant lives, or anything else that matches no group, is "unknown".
 - One claim per reason the letter gives for the decision. Use "rank" when the letter marks the reason's importance
   ("main", "primary", "most important", or first, second ... in a list the letter says is in order of importance),
   with "rank" an integer: 1 for the main reason. Otherwise use "factor". A reason matching no group above gets
   "group": "unknown". A reason stated with a direction gets both its factor (or rank) claim and a direction claim.
-- A "direction" claim ("too_high" or "too_low") only when the letter says the applicant's value was too high, too
-  low, not enough, excessive, or similar.
-- One "recourse" claim per change the letter suggests. "lever": the matching id, or "unknown" if none fits (for
-  example, changing something in the past). "value": the new amount the letter states, as a number, only for levers
-  whose example contains X. "wording": "range" when the letter says below, under, less than, at least, more than or
-  similar; otherwise "point".
+- A "direction" claim ("too_high" or "too_low") only when the letter itself says the applicant's value was too
+  high, too low, not enough, excessive, or similar. Never infer a direction the letter does not state.
+- One "recourse" claim per change the letter says could or would have changed the outcome, including changes to
+  the past ("if you had paid on time"). "lever": the matching id, or "unknown" if none fits; anything about the past
+  is "unknown". "value": the new amount the letter states, as a number, only for levers whose example contains X;
+  leave it out when the letter gives no amount. "wording": "range" when the amount is a bound (below, under, less
+  than, at most, at least, more than, over, or similar), "point" when it is a single amount.
 - One "quantity" claim per specific number the letter states about the applicant's own data, whether written in
   digits or words: "feature" is the matching feature id, or "unknown"; "value" is the number. A recourse amount is
   not also a quantity. Numbers that are not about the applicant (a deadline to reply, a phone number) are not claims.

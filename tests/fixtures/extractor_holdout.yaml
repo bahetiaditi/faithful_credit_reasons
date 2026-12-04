@@ -1,0 +1,124 @@
+# Held-out letters for the claim extractor (C19.2). Written and frozen in git BEFORE the extraction prompt is run
+# on them, after the prompt was last changed. The C19 exit check (recall and precision >= 0.90) is judged on these
+# letters only. tests/fixtures/extractor_gold.yaml became the development set once the prompt was tuned on it.
+#
+# Same labelling conventions as the development set (see its header). Different phrasings on purpose: numbered
+# lists, "under" and "at most" bounds, vague suggestions with no amount, past counterfactuals, a feature quoted by
+# its meaning rather than its label, number words. Drafted by Claude; human sign-off as for the development set.
+
+letters:
+  - id: h_numbered_list
+    features: []
+    text: |
+      Thank you for applying. After careful review we are unable to offer you this loan. The reasons, from most to
+      least important, are:
+      1. The size and number of instalments you still have to pay on existing credit.
+      2. How recently you last had a late or missed instalment.
+      3. Your record of repaying credit.
+    claims:
+      - {type: rank, group: current_instalments, rank: 1}
+      - {type: rank, group: recent_delinquency, rank: 2}
+      - {type: rank, group: repayment_track_record, rank: 3}
+
+  - id: h_vague_recourse
+    features: []
+    text: |
+      We are sorry, but your application has not been approved. The main factor was the number of credit
+      applications and enquiries made recently. Your previous applications with other lenders, some of which were
+      refused, also counted against you. Applying for a smaller amount, or waiting before you apply for more credit,
+      may improve your chances.
+    claims:
+      - {type: rank, group: recent_enquiries, rank: 1}
+      - {type: factor, group: previous_rejections}
+      - {type: recourse, lever: smaller_loan, wording: point}
+      - {type: recourse, lever: pause_applications, wording: point}
+
+  - id: h_under_bound_and_digits
+    features:
+      - {feature: credamount_770A, description: "Loan amount or card limit requested"}
+      - {feature: annuity_780A, description: "Monthly annuity amount"}
+    text: |
+      Your request for a loan of 30,000 was declined because the repayments would be too large for your income: the
+      monthly payment of 2,450 is high relative to what you earn. A request under 18,000 would likely be approved.
+    claims:
+      - {type: quantity, feature: credamount_770A, value: 30000}
+      - {type: factor, group: affordability}
+      - {type: direction, group: affordability, direction: too_high}
+      - {type: quantity, feature: annuity_780A, value: 2450}
+      - {type: recourse, lever: smaller_loan, value: 18000, wording: range}
+
+  - id: h_past_counterfactual
+    features: []
+    text: |
+      Unfortunately we must decline your application. You have amounts that are currently past due on your credit
+      accounts. If you had kept up with your payments last year, the outcome would probably have been different.
+      Clearing the amounts you currently owe in arrears would help.
+    claims:
+      - {type: factor, group: current_arrears}
+      - {type: recourse, lever: unknown, wording: point}
+      - {type: recourse, lever: clear_arrears, wording: point}
+
+  - id: h_masked_meaning
+    features:
+      - {feature: education_1103M, description: "Education level of the client (masked)"}
+      - {feature: language1_981M__applicant, description: "Primary language of the client (masked)"}
+    text: |
+      We cannot approve your loan. Our records show that your education level carries a higher risk, and the
+      language you speak was also a factor. The terms of your past credit were also taken into account.
+    claims:
+      - {type: factor, group: masked_application}
+      - {type: factor, group: unknown}
+      - {type: factor, group: credit_terms}
+
+  - id: h_household_and_age
+    features: []
+    text: |
+      Your application was not successful. The number of people who depend on you and your age were considered,
+      together with the length of your credit history, which is short.
+    claims:
+      - {type: factor, group: household_and_related_persons}
+      - {type: factor, group: unknown}
+      - {type: factor, group: credit_history}
+      - {type: direction, group: credit_history, direction: too_low}
+
+  - id: h_number_words
+    features:
+      - {feature: numactivecreds_622L, description: "Number of active credit contracts"}
+    text: |
+      We have decided not to approve your application. The primary reason is that you have five credit accounts open
+      at the moment. Closing two of them may make a difference.
+    claims:
+      - {type: rank, group: active_credit_count, rank: 1}
+      - {type: quantity, feature: numactivecreds_622L, value: 5}
+      - {type: recourse, lever: unknown, wording: point}
+
+  - id: h_income_over_bound
+    features: []
+    text: |
+      We regret that we cannot lend to you. Your income is not sufficient for the amount requested. If you can show
+      income of over 45,000, we would be glad to reconsider. Other details in your file also played a part.
+    claims:
+      - {type: factor, group: income}
+      - {type: direction, group: income, direction: too_low}
+      - {type: recourse, lever: document_more_income, value: 45000, wording: range}
+      - {type: other_factors}
+
+  - id: h_debt_point
+    features:
+      - {feature: currdebt_22A, description: "Current debt amount of the client"}
+    text: |
+      Your application has been declined. Above all, this is because of the debt you already carry. Reducing what you
+      owe to 4,000 would likely change our decision.
+    claims:
+      - {type: rank, group: existing_debt, rank: 1}
+      - {type: recourse, lever: pay_down_debt, value: 4000, wording: point}
+
+  - id: h_lender_and_offer
+    features: []
+    text: |
+      We are not able to approve your application at this time. The decision reflects your previous loans with us,
+      the price and terms available to you for this product, and how your accounts with us have been managed.
+    claims:
+      - {type: factor, group: previous_credit_with_lender}
+      - {type: factor, group: offer_terms}
+      - {type: factor, group: banking_relationship}

@@ -263,6 +263,14 @@ def check_recourse(ctx: Context, case: Case, c: Claim) -> tuple[str | None, str,
         return "infeasible_recourse", f"{lever.id} changes immutable groups {immutable}", None
     if not ctx.space.applicable[lever.id][case.row]:
         return "infeasible_recourse", f"{lever.id} does not apply to this applicant", None
+    if c.value is None and lever.kind != "set" and "{value}" in (lever.sentence or ""):
+        # a suggestion with no amount ("a smaller loan could help") is true if some change along the lever, within
+        # the approved population's bounds, flips the decision (C19.2; it was wrongly called infeasible before)
+        grid = np.linspace(0, 1, ctx.grid_points)[1:]
+        for p in grid:
+            if recourse_score(ctx, case, lever, float(p)) < ctx.threshold:
+                return None, f"no amount stated; a change of t = {p:.1f} along the lever re-scores below the threshold", None
+        return "invalid_recourse", "no amount stated, and no change within the approved bounds re-scores below the threshold", None
     t, why = lever_t(ctx, case, lever, c.value)
     if t is None:
         return "infeasible_recourse", why, None
