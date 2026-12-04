@@ -1,0 +1,100 @@
+{
+ "commit": "43b474f",
+ "dataset_commit": "a04a6f3",
+ "mode": "REAL",
+ "model": "G2",
+ "model_source": "/kaggle/input/datasets/aditibaheti/fcr-models-dataset/models/g2.txt",
+ "raw_threshold": -2.9466469391631627,
+ "reference": "approved_near_threshold",
+ "explained": {
+  "explained": 5000,
+  "rejected": 13930,
+  "fingerprint": "4e75cf0655160552"
+ },
+ "templates": {
+  "e2_pass_share": 1.0,
+  "e3_pass_share": 1.0,
+  "e3_recourse_share": 0.4246,
+  "single_lever_recourse_share": 0.4246,
+  "other_factors_disclosed_share": 0.1066,
+  "reasons_named_counts": {
+   "0": 0,
+   "1": 0,
+   "2": 0,
+   "3": 0,
+   "4": 5000
+  }
+ },
+ "mutations": {
+  "applicants": 2000,
+  "by_mode": [
+   {
+    "mode": "omission",
+    "letters": 2000,
+    "detected_share": 1.0,
+    "exact_share": 1.0,
+    "other_modes": "{}"
+   },
+   {
+    "mode": "fabrication",
+    "letters": 2000,
+    "detected_share": 1.0,
+    "exact_share": 1.0,
+    "other_modes": "{}"
+   },
+   {
+    "mode": "sign_error",
+    "letters": 1910,
+    "detected_share": 0.9031413612565445,
+    "exact_share": 0.9031413612565445,
+    "other_modes": "{}"
+   },
+   {
+    "mode": "rank_inflation",
+    "letters": 2000,
+    "detected_share": 1.0,
+    "exact_share": 1.0,
+    "other_modes": "{}"
+   },
+   {
+    "mode": "invalid_recourse",
+    "letters": 1173,
+    "detected_share": 1.0,
+    "exact_share": 1.0,
+    "other_modes": "{}"
+   },
+   {
+    "mode": "infeasible_recourse",
+    "letters": 2000,
+    "detected_share": 1.0,
+    "exact_share": 1.0,
+    "other_modes": "{}"
+   },
+   {
+    "mode": "prohibited_attribute",
+    "letters": 2000,
+    "detected_share": 1.0,
+    "exact_share": 1.0,
+    "other_modes": "{}"
+   },
+   {
+    "mode": "invented_specificity",
+    "letters": 2000,
+    "detected_share": 1.0,
+    "exact_share": 1.0,
+    "other_modes": "{}"
+   },
+   {
+    "mode": "masked_confabulation",
+    "letters": 2000,
+    "detected_share": 1.0,
+    "exact_share": 1.0,
+    "other_modes": "{}"
+   }
+  ],
+  "sign_error_model_disagrees": 185
+ },
+ "elapsed_s": 286.0,
+ "peak_memory_gb": 12.88,
+ "failures": []
+}

@@ -1,5 +1,5 @@
 {
- "commit": "064cb0e",
+ "commit": "43b474f",
  "dataset_commit": "a04a6f3",
  "mode": "REAL",
  "explained": {
@@ -23,18 +23,18 @@
  },
  "effects": {
   "M1 range validity (G2 - G1)": 0.009326830914508477,
-  "M1 seed stability (G2 - G1)": 0.024793904761904795,
-  "M1 perturbation stability (G2 - G1)": 0.0018666666666669052,
-  "M2 seed stability (R-approved - R-all)": -0.013399619047618994,
-  "M2 perturbation stability (R-approved - R-all)": -0.0025493333333332924
+  "M1 seed stability (G2 - G1)": 0.016380190476190548,
+  "M1 perturbation stability (G2 - G1)": 0.004181333333333259,
+  "M2 seed stability (R-approved - R-all)": -0.010739809523809263,
+  "M2 perturbation stability (R-approved - R-all)": -0.0015573333333331885
  },
  "m3": {
-  "M3 seed stability (groups - features)": 0.18860190476190486,
-  "M3 perturbation stability (groups - features)": 0.0016320000000000778
+  "M3 seed stability (groups - features)": 0.19257828571428592,
+  "M3 perturbation stability (groups - features)": 0.002874666666666692
  },
  "claim3_verdict": "falsified",
  "claim3_rule": "supported if any effect >= 10 points; falsified if all < 5; else inconclusive (Section 7.3)",
- "elapsed_s": 11895.7,
+ "elapsed_s": 11203.2,
  "peak_memory_gb": 19.34,
  "failures": []
 }

@@ -1,0 +1,10 @@
+mode,letters,detected_share,exact_share,other_modes
+omission,2000,1.0,1.0,{}
+fabrication,2000,1.0,1.0,{}
+sign_error,1910,0.9031413612565445,0.9031413612565445,{}
+rank_inflation,2000,1.0,1.0,{}
+invalid_recourse,1173,1.0,1.0,{}
+infeasible_recourse,2000,1.0,1.0,{}
+prohibited_attribute,2000,1.0,1.0,{}
+invented_specificity,2000,1.0,1.0,{}
+masked_confabulation,2000,1.0,1.0,{}

@@ -1,37 +1,40 @@
 {
- "commit": "064cb0e",
+ "commit": "43b474f",
  "dataset_commit": "a04a6f3",
  "mode": "REAL",
  "model": "G2",
  "model_source": "/kaggle/input/datasets/aditibaheti/fcr-models-dataset/models/g2.txt",
- "groups": 24,
- "rules": 29,
+ "groups": 27,
+ "rules": 43,
  "features": 453,
  "group_feature_counts": {
-  "payment_delays": 32,
-  "overdue_instalments": 17,
-  "overdue_amounts": 14,
-  "recent_delinquency": 24,
-  "repayment_track_record": 29,
-  "existing_debt": 25,
-  "current_instalments": 11,
-  "active_credit_count": 5,
-  "credit_history": 74,
-  "recent_enquiries": 11,
-  "previous_rejections": 7,
-  "previous_credit_with_lender": 49,
-  "income": 20,
-  "affordability": 4,
-  "requested_credit": 15,
-  "employment": 7,
-  "shared_contact_details": 23,
+  "payment_delays": 28,
+  "overdue_instalments": 14,
+  "overdue_amounts": 11,
+  "current_arrears": 3,
+  "recent_delinquency": 21,
+  "repayment_track_record": 27,
+  "existing_debt": 14,
+  "current_instalments": 10,
+  "active_credit_count": 6,
+  "credit_history": 82,
+  "credit_terms": 44,
+  "recent_enquiries": 10,
+  "previous_rejections": 17,
+  "previous_credit_with_lender": 60,
+  "income": 8,
+  "income_records": 11,
+  "affordability": 3,
+  "requested_credit": 12,
+  "offer_terms": 4,
+  "employment": 9,
+  "shared_contact_details": 22,
   "income_type": 1,
   "household_and_related_persons": 10,
-  "application_details": 3,
+  "application_details": 4,
   "banking_relationship": 14,
   "point_of_sale_risk": 3,
-  "masked_bureau": 33,
-  "masked_application": 22
+  "masked_application": 5
  },
  "max_reasons": 4,
  "explained": {
@@ -47,11 +50,11 @@
  "references": {
   "all": {
    "rows": 5000,
-   "mean_top4_share_of_positive": 0.6499288922711703,
-   "mean_top4_share_of_positive_nameable": 0.6396952482626671,
-   "non_nameable_share_of_positive": 0.0854347715091982,
-   "adverse_set_has_non_nameable_share": 0.265,
-   "first_reason_non_nameable_share": 0.0232,
+   "mean_top4_share_of_positive": 0.6444056499728672,
+   "mean_top4_share_of_positive_nameable": 0.6436476914163141,
+   "non_nameable_share_of_positive": 0.0386630974935998,
+   "adverse_set_has_non_nameable_share": 0.0474,
+   "first_reason_non_nameable_share": 0.0004,
    "adverse_set_size_counts": {
     "0": 0,
     "1": 0,
@@ -59,18 +62,18 @@
     "3": 0,
     "4": 5000
    },
-   "adverse_set_has_changeable_share": 0.84,
-   "first_reason_changeable_share": 0.3092,
+   "adverse_set_has_changeable_share": 0.57,
+   "first_reason_changeable_share": 0.1946,
    "max_additivity_error": 3.6415315207705135e-14,
    "base_raw": -4.269060582016293
   },
   "approved_near_threshold": {
    "rows": 5000,
-   "mean_top4_share_of_positive": 0.692930121754778,
-   "mean_top4_share_of_positive_nameable": 0.6756039660793416,
-   "non_nameable_share_of_positive": 0.09398885613253778,
-   "adverse_set_has_non_nameable_share": 0.3166,
-   "first_reason_non_nameable_share": 0.0332,
+   "mean_top4_share_of_positive": 0.6824577356610393,
+   "mean_top4_share_of_positive_nameable": 0.6795233997731841,
+   "non_nameable_share_of_positive": 0.045043025505310356,
+   "adverse_set_has_non_nameable_share": 0.1066,
+   "first_reason_non_nameable_share": 0.0022,
    "adverse_set_size_counts": {
     "0": 0,
     "1": 0,
@@ -78,28 +81,28 @@
     "3": 0,
     "4": 5000
    },
-   "adverse_set_has_changeable_share": 0.8188,
-   "first_reason_changeable_share": 0.3454,
-   "max_additivity_error": 1.7763568394002505e-14,
+   "adverse_set_has_changeable_share": 0.5974,
+   "first_reason_changeable_share": 0.2214,
+   "max_additivity_error": 1.8207657603852567e-14,
    "base_raw": -3.1715235744466055
   }
  },
  "reference_comparison": {
   "all_groups": {
    "rows": 5000,
-   "first_reason_agreement": 0.8786,
-   "mean_top4_jaccard": 0.83968,
-   "top4_identical_share": 0.614
+   "first_reason_agreement": 0.8806,
+   "mean_top4_jaccard": 0.8562933333333335,
+   "top4_identical_share": 0.6534
   },
   "nameable_groups": {
    "rows": 5000,
-   "first_reason_agreement": 0.879,
-   "mean_top4_jaccard": 0.8449485714285715,
-   "top4_identical_share": 0.6254
+   "first_reason_agreement": 0.8812,
+   "mean_top4_jaccard": 0.8652266666666666,
+   "top4_identical_share": 0.672
   }
  },
- "hand_check_max_difference": 2.220446049250313e-16,
- "elapsed_s": 234.7,
- "peak_memory_gb": 12.88,
+ "hand_check_max_difference": 3.3306690738754696e-16,
+ "elapsed_s": 269.0,
+ "peak_memory_gb": 12.87,
  "failures": []
 }
