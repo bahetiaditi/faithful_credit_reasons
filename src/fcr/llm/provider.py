@@ -187,6 +187,54 @@ class GroqBackend:
         return text, int(usage.prompt_tokens), int(usage.completion_tokens)
 
 
+class DeepInfraError(ProviderError):
+    """An HTTP error from DeepInfra, carrying the status and response so classify() and retry_after_seconds() treat
+    it like the SDK errors of the other providers."""
+
+    def __init__(self, message: str, status_code: int, response: Any = None) -> None:
+        super().__init__(message)
+        self.status_code = status_code
+        self.response = response
+
+
+class DeepInfraBackend:
+    """DeepInfra's OpenAI-compatible chat endpoint (C19.5, paid). Hosts the same open weights as the free tiers
+    (gpt-oss-120b, Gemma 4 31B) without their daily caps. Every response carries DeepInfra's own cost estimate,
+    summed in `spent_usd` so a run can report what it spent."""
+
+    name = "deepinfra"
+    URL = "https://api.deepinfra.com/v1/openai/chat/completions"
+
+    def __init__(self, api_key: str | None = None, client: Any = None) -> None:
+        import httpx
+
+        self._key = api_key or require_env("DEEPINFRA_API_KEY")
+        self._client = client or httpx.Client(timeout=300.0)
+        self.spent_usd = 0.0
+        self.calls = 0
+
+    def complete(self, spec, system, user, temperature, max_output_tokens, json_mode):
+        if spec.supports_system_instruction:
+            messages = [{"role": "system", "content": system}, {"role": "user", "content": user}]
+        else:
+            messages = [{"role": "user", "content": f"{system}\n\n---\n\n{user}"}]
+        payload: dict[str, Any] = {"model": spec.model, "messages": messages, "temperature": temperature,
+                                   "max_tokens": max_output_tokens}
+        if spec.reasoning_effort:
+            payload["reasoning_effort"] = spec.reasoning_effort
+        if json_mode and spec.supports_json_mode:
+            payload["response_format"] = {"type": "json_object"}
+        resp = self._client.post(self.URL, json=payload, headers={"Authorization": f"Bearer {self._key}"})
+        if resp.status_code >= 400:
+            raise DeepInfraError(f"{resp.status_code} from DeepInfra: {resp.text[:500]}", resp.status_code, resp)
+        data = resp.json()
+        text = (data.get("choices") or [{}])[0].get("message", {}).get("content") or ""
+        usage = data.get("usage") or {}
+        self.calls += 1
+        self.spent_usd += float(usage.get("estimated_cost") or 0.0)
+        return text, int(usage.get("prompt_tokens") or 0), int(usage.get("completion_tokens") or 0)
+
+
 class GeminiBackend:
     name = "gemini"
 
@@ -330,6 +378,8 @@ def classify(exc: Exception, retry_statuses: list[int]) -> str:
         # quota is untouched — hence retry_plain's "move on without
         # exhausting" path rather than switch's.
         return "retry_plain"
+    if status == 429 and isinstance(exc, DeepInfraError):
+        return "wait"                # paid tier: no daily window, only a concurrency or rate limit
     if status == 429:
         # Which window ran out decides everything (C27.3). Until then every
         # 429 was "switch", and the switch path burned the model's whole
@@ -468,6 +518,8 @@ class LLMProvider:
                 self._backends[name] = GroqBackend()
             elif name == "gemini":
                 self._backends[name] = GeminiBackend()
+            elif name == "deepinfra":
+                self._backends[name] = DeepInfraBackend()
             else:
                 raise ProviderError(f"unknown provider {name!r}")
         return self._backends[name]

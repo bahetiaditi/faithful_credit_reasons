@@ -241,7 +241,7 @@ class LimitsConfig(_Strict):
 
 
 class LLMModelConfig(_Strict):
-    provider: Literal["groq", "gemini"]
+    provider: Literal["groq", "gemini", "deepinfra"]
     model: str
     max_output_tokens: int = Field(default=2048, gt=0)
     reasoning_effort: Literal["none", "low", "medium", "high"] | None = None

@@ -191,13 +191,16 @@ llm:                            # Section 6.3; ported from Project 2 in C2
   roles:
     # Writes the adverse-action letters under test (E0-E3). The chain is for
     # development; C19 pins one model so all four conditions use the same one.
+    # C19.5: gpt-oss-120b is served by DeepInfra (paid, no daily cap) instead of Groq's free tier, whose 200,000
+    # tokens a day would have spread C24 over about 16 days. Same open weights; every C24 letter comes from
+    # DeepInfra. The Groq letters before C19.5 were development checks only. A model id may appear once in the
+    # config (one id, one set of limits), so the Groq entry is gone.
     generation:
-      - provider: groq
+      - provider: deepinfra
         model: openai/gpt-oss-120b
-        max_output_tokens: 2048
+        max_output_tokens: 4096
         reasoning_effort: medium
         supports_json_mode: true
-        limits: {rpm: 30, rpd: 1000, tpm: 8000, tpd: 200000, reset_timezone: UTC}
       - provider: groq
         model: qwen/qwen3.8-27b
         max_output_tokens: 2048
@@ -208,6 +211,12 @@ llm:                            # Section 6.3; ported from Project 2 in C2
     # Turns free-text letters (E0, E1) into claim JSON for the verifier.
     # Mechanical, so a smaller model leads.
     extraction:
+      # C19.5: Gemma 4 31B on DeepInfra, the model that met the C19 exit check on Google's free API, without that
+      # API's 503 overloads. Thinking counts against the output cap, hence 8192.
+      - provider: deepinfra
+        model: google/gemma-4-31B-it
+        max_output_tokens: 8192
+        supports_json_mode: true
       - provider: groq
         model: openai/gpt-oss-20b
         max_output_tokens: 1024
@@ -244,7 +253,9 @@ llm:                            # Section 6.3; ported from Project 2 in C2
   # extractions (C24 needs about 600), it varied between identical runs, and it scored 83-86% on the development
   # letters. Gemma has no daily token cap and is neither the generator nor the grader: an extractor that shared a
   # model with the grader would correlate the verifier's inputs with the grader's judgments (claim 1b).
+  # C19.5: both moved to DeepInfra (paid; about $3 for C24, approved 2026-12-04). The grader stays on Gemini's free
+  # tier: 500 requests a day cover C24's grading in about 3 days, and it must stay a different family from the writer.
   pin:
     generation: openai/gpt-oss-120b
-    extraction: gemma-4-31b-it
+    extraction: google/gemma-4-31B-it
     grader: gemini-3.1-flash-lite

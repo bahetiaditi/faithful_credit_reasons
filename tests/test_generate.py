@@ -175,7 +175,7 @@ def test_extract_end_to_end_on_the_pinned_extraction_model(tmp_path):
     gold = L.load_gold()
     fake = _Echo(gold)
     limits = {m.model: ModelLimits() for chain in cfg.llm.roles.values() for m in chain}
-    provider = LLMProvider(cfg.llm, backends={"groq": fake, "gemini": fake},
+    provider = LLMProvider(cfg.llm, backends={"groq": fake, "gemini": fake, "deepinfra": fake},
                            ledger=QuotaLedger(tmp_path / "l.json", limits), cache=PromptCache(tmp_path, enabled=False))
     levers = rec.RecourseConfig.load().levers
     for item in gold:

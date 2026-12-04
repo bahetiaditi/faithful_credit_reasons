@@ -13,7 +13,8 @@ from fcr.llm.provider import (
     classify,
     estimate_tokens,
 )
-from fcr.llm.rate_limit import QuotaExhausted, QuotaLedger
+from fcr.llm.provider import ModelSpec
+from fcr.llm.rate_limit import ModelLimits, QuotaExhausted, QuotaLedger
 
 T0 = 1_757_000_000.0
 
@@ -662,14 +663,14 @@ def test_prompt_budget_is_the_tightest_model_in_the_chain(tmp_path):
 
 
 def test_the_real_generation_chain_has_room_for_a_prompt(tmp_path):
-    """8K TPM minus a 2,048-token output reservation leaves ~5.9K."""
+    """C19.5: the pinned generator is on DeepInfra's paid tier, which has no token window, so no budget applies."""
     from fcr.llm.cache import PromptCache
     from fcr.llm.provider import LLMProvider, Role
 
     provider = LLMProvider(load_config().llm, root=tmp_path,
                            cache=PromptCache(tmp_path / "c", enabled=False))
     budget = provider.prompt_token_budget(Role.GENERATION)
-    assert budget is not None and 4000 < budget < 8000
+    assert budget is None
 
 
 
@@ -730,3 +731,49 @@ def test_real_config_builds_a_provider_without_network(tmp_path):
     assert [s.model for s in provider.chains[Role.GRADER]] == ["gemini-3.1-flash-lite"]
     assert provider.cache.dir == tmp_path / ".cache" / "llm"
     assert provider.ledger.path == tmp_path / ".cache" / "quota_ledger.json"
+
+
+
+# --- C19.5: DeepInfra backend -----------------------------------------------
+
+
+def _deepinfra(handler):
+    import httpx
+    from fcr.llm.provider import DeepInfraBackend
+    return DeepInfraBackend(api_key="k", client=httpx.Client(transport=httpx.MockTransport(handler)))
+
+
+def test_deepinfra_sends_an_openai_style_request_and_sums_its_cost():
+    import json as _json
+    seen = {}
+
+    def handler(request):
+        import httpx
+        seen["auth"] = request.headers["authorization"]
+        seen["body"] = _json.loads(request.content)
+        return httpx.Response(200, json={"choices": [{"message": {"content": '{"ok": true}'}}],
+                                         "usage": {"prompt_tokens": 120, "completion_tokens": 30,
+                                                   "estimated_cost": 0.00002}})
+
+    backend = _deepinfra(handler)
+    spec = ModelSpec(provider="deepinfra", model="openai/gpt-oss-120b", limits=ModelLimits(),
+                     reasoning_effort="medium")
+    text, p, c = backend.complete(spec, "sys", "user", 0.0, 4096, True)
+    assert (text, p, c) == ('{"ok": true}', 120, 30)
+    assert seen["auth"] == "Bearer k"
+    body = seen["body"]
+    assert body["messages"][0] == {"role": "system", "content": "sys"} and body["max_tokens"] == 4096
+    assert body["reasoning_effort"] == "medium" and body["response_format"] == {"type": "json_object"}
+    assert backend.spent_usd == pytest.approx(0.00002) and backend.calls == 1
+
+
+def test_deepinfra_errors_classify_like_the_other_providers():
+    import httpx
+    from fcr.llm.provider import DeepInfraError, classify
+
+    for status, kind in ((429, "wait"), (503, "retry"), (401, "fatal"), (402, "fatal")):
+        backend = _deepinfra(lambda r, s=status: httpx.Response(s, text="nope"))
+        spec = ModelSpec(provider="deepinfra", model="m", limits=ModelLimits())
+        with pytest.raises(DeepInfraError) as err:
+            backend.complete(spec, "s", "u", 0.0, 10, False)
+        assert classify(err.value, [500, 502, 503, 504]) == kind

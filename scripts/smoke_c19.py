@@ -228,11 +228,21 @@ def main() -> int:
         per = budget["generation"]["prompt"] + budget["generation"]["completion"]
         planned = 1800 * per
         tpd = spec.limits.tpd if spec.limits else None
-        days = planned / tpd if tpd else float("nan")
-        print(f"  C24 generation, about 1,800 calls (1,200 letters + up to 600 regenerations) at {per:,.0f} tokens: "
-              f"{planned / 1e6:.1f}M tokens, about {days:.0f} days at {spec.model}'s {tpd or '?':,} tokens a day")
+        if tpd:
+            days = planned / tpd
+            print(f"  C24 generation, about 1,800 calls (1,200 letters + up to 600 regenerations) at {per:,.0f} "
+                  f"tokens: {planned / 1e6:.1f}M tokens, about {days:.0f} days at {spec.model}'s {tpd:,} tokens a day")
+        else:
+            days = 0.0
+            print(f"  C24 generation, about 1,800 calls at {per:,.0f} tokens: {planned / 1e6:.1f}M tokens on "
+                  f"{spec.provider} (no daily cap)")
         budget["c24_generation_days"] = days
     print(provider.quota_report())
+    spent = getattr(provider._backends.get("deepinfra"), "spent_usd", None)
+    if spent is not None:
+        print(f"  DeepInfra: {provider._backends['deepinfra'].calls} calls, ${spent:.4f} spent "
+              "(DeepInfra's own estimate per response; cached calls cost nothing)")
+        budget["deepinfra_usd"] = spent
 
     # a live run writes its aggregates straight into results/c19 (C19 runs on the Mac, not on Kaggle)
     results = (Path(tempfile.mkdtemp(prefix="fcr_c19_")) / "c19_results" if args.offline
@@ -395,7 +405,7 @@ def offline_provider(cfg, gold: list[dict]) -> LLMProvider:
     # no limits: the fake has no quota, and the live ledger is never touched
     from fcr.llm.rate_limit import ModelLimits
     unlimited = {m.model: ModelLimits() for chain in cfg.llm.roles.values() for m in chain}
-    return LLMProvider(cfg.llm, backends={"groq": fake, "gemini": fake}, ledger=QuotaLedger(tmp / "ledger.json", unlimited),
+    return LLMProvider(cfg.llm, backends={"groq": fake, "gemini": fake, "deepinfra": fake}, ledger=QuotaLedger(tmp / "ledger.json", unlimited),
                        cache=PromptCache(tmp / "cache", enabled=False))
 
 
