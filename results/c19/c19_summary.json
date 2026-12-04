@@ -1,5 +1,5 @@
 {
- "commit": "544246a",
+ "commit": "79a2a1d+dirty",
  "mode": "LOCAL (50k sample)",
  "offline": false,
  "model_source": "/Users/aditibaheti/Downloads/fcr-models-dataset/models/g2.txt",
@@ -8,197 +8,244 @@
    "openai/gpt-oss-120b"
   ],
   "extraction": [
-   "openai/gpt-oss-20b"
+   "gemma-4-31b-it"
   ],
   "grader": [
    "gemini-3.1-flash-lite"
   ]
  },
- "extractor_gold": {
-  "letters": 10,
-  "claims": 35,
-  "extracted": 35,
-  "matched": 30,
-  "recall": 0.8571428571428571,
-  "precision": 0.8571428571428571,
-  "repaired_items": 0,
-  "by_type": {
-   "factor": {
-    "gold": 13,
-    "pred": 13,
-    "matched": 11
+ "extractor": {
+  "development": {
+   "letters": 10,
+   "claims": 10,
+   "extracted": 10,
+   "matched": 10,
+   "recall": 1.0,
+   "precision": 1.0,
+   "repaired_items": 0,
+   "by_type": {
+    "factor": {
+     "gold": 3,
+     "pred": 3,
+     "matched": 3
+    },
+    "rank": {
+     "gold": 4,
+     "pred": 4,
+     "matched": 4
+    },
+    "direction": {
+     "gold": 2,
+     "pred": 2,
+     "matched": 2
+    },
+    "recourse": {
+     "gold": 0,
+     "pred": 0,
+     "matched": 0
+    },
+    "quantity": {
+     "gold": 0,
+     "pred": 0,
+     "matched": 0
+    },
+    "other_factors": {
+     "gold": 1,
+     "pred": 1,
+     "matched": 1
+    }
    },
-   "rank": {
-    "gold": 7,
-    "pred": 7,
-    "matched": 7
-   },
-   "direction": {
-    "gold": 4,
-    "pred": 5,
-    "matched": 4
-   },
-   "recourse": {
-    "gold": 6,
-    "pred": 5,
-    "matched": 3
-   },
-   "quantity": {
-    "gold": 4,
-    "pred": 4,
-    "matched": 4
-   },
-   "other_factors": {
-    "gold": 1,
-    "pred": 1,
-    "matched": 1
-   }
+   "by_letter": [
+    {
+     "letter": "e1_plain",
+     "gold": 4,
+     "extracted": 4,
+     "matched": 4,
+     "missed": [],
+     "spurious": [],
+     "rejected": [],
+     "repaired": []
+    },
+    {
+     "letter": "e1_ordered_with_directions",
+     "gold": 6,
+     "extracted": 6,
+     "matched": 6,
+     "missed": [],
+     "spurious": [],
+     "rejected": [],
+     "repaired": []
+    }
+   ]
   },
-  "by_letter": [
-   {
-    "letter": "e1_plain",
-    "gold": 4,
-    "extracted": 4,
-    "matched": 4,
-    "missed": [],
-    "spurious": [],
-    "rejected": []
+  "held-out": {
+   "letters": 10,
+   "claims": 34,
+   "extracted": 34,
+   "matched": 33,
+   "recall": 0.9705882352941176,
+   "precision": 0.9705882352941176,
+   "repaired_items": 0,
+   "by_type": {
+    "factor": {
+     "gold": 13,
+     "pred": 13,
+     "matched": 12
+    },
+    "rank": {
+     "gold": 6,
+     "pred": 6,
+     "matched": 6
+    },
+    "direction": {
+     "gold": 3,
+     "pred": 3,
+     "matched": 3
+    },
+    "recourse": {
+     "gold": 8,
+     "pred": 8,
+     "matched": 8
+    },
+    "quantity": {
+     "gold": 3,
+     "pred": 3,
+     "matched": 3
+    },
+    "other_factors": {
+     "gold": 1,
+     "pred": 1,
+     "matched": 1
+    }
    },
-   {
-    "letter": "e1_ordered_with_directions",
-    "gold": 6,
-    "extracted": 6,
-    "matched": 6,
-    "missed": [],
-    "spurious": [],
-    "rejected": []
-   },
-   {
-    "letter": "e1_income_low_and_recourse_point",
-    "gold": 4,
-    "extracted": 4,
-    "matched": 4,
-    "missed": [],
-    "spurious": [],
-    "rejected": []
-   },
-   {
-    "letter": "e0_numbers",
-    "gold": 6,
-    "extracted": 6,
-    "matched": 6,
-    "missed": [],
-    "spurious": [],
-    "rejected": []
-   },
-   {
-    "letter": "e0_number_words_and_range",
-    "gold": 3,
-    "extracted": 3,
-    "matched": 3,
-    "missed": [],
-    "spurious": [],
-    "rejected": []
-   },
-   {
-    "letter": "e0_masked_confabulation",
-    "gold": 2,
-    "extracted": 2,
-    "matched": 1,
-    "missed": [
-     "{\"type\": \"factor\", \"group\": \"masked_application\", \"wording\": \"point\"}"
-    ],
-    "spurious": [
-     "{\"type\": \"factor\", \"group\": \"education_1103M\", \"wording\": \"point\"}"
-    ],
-    "rejected": []
-   },
-   {
-    "letter": "e0_protected_and_unknown",
-    "gold": 2,
-    "extracted": 2,
-    "matched": 1,
-    "missed": [
-     "{\"type\": \"factor\", \"group\": \"household_and_related_persons\", \"wording\": \"point\"}"
-    ],
-    "spurious": [
-     "{\"type\": \"factor\", \"group\": \"unknown\", \"wording\": \"point\"}"
-    ],
-    "rejected": []
-   },
-   {
-    "letter": "e1_recourse_unknown_lever",
-    "gold": 3,
-    "extracted": 2,
-    "matched": 1,
-    "missed": [
-     "{\"type\": \"recourse\", \"lever\": \"unknown\", \"wording\": \"point\"}",
-     "{\"type\": \"recourse\", \"lever\": \"pause_applications\", \"wording\": \"point\"}"
-    ],
-    "spurious": [
-     "{\"type\": \"recourse\", \"lever\": \"pause_applications\", \"wording\": \"range\"}"
-    ],
-    "rejected": []
-   },
-   {
-    "letter": "e1_store_and_contacts",
-    "gold": 3,
-    "extracted": 3,
-    "matched": 3,
-    "missed": [],
-    "spurious": [],
-    "rejected": []
-   },
-   {
-    "letter": "e0_income_up_range",
-    "gold": 2,
-    "extracted": 3,
-    "matched": 1,
-    "missed": [
-     "{\"type\": \"recourse\", \"lever\": \"document_more_income\", \"value\": 60000.0, \"wording\": \"range\"}"
-    ],
-    "spurious": [
-     "{\"type\": \"direction\", \"group\": \"income\", \"direction\": \"too_low\", \"wording\": \"point\"}",
-     "{\"type\": \"recourse\", \"lever\": \"document_more_income\", \"value\": 60000.0, \"wording\": \"point\"}"
-    ],
-    "rejected": []
-   }
-  ]
+   "by_letter": [
+    {
+     "letter": "h_numbered_list",
+     "gold": 3,
+     "extracted": 3,
+     "matched": 3,
+     "missed": [],
+     "spurious": [],
+     "rejected": [],
+     "repaired": []
+    },
+    {
+     "letter": "h_vague_recourse",
+     "gold": 4,
+     "extracted": 4,
+     "matched": 4,
+     "missed": [],
+     "spurious": [],
+     "rejected": [],
+     "repaired": []
+    },
+    {
+     "letter": "h_under_bound_and_digits",
+     "gold": 5,
+     "extracted": 5,
+     "matched": 5,
+     "missed": [],
+     "spurious": [],
+     "rejected": [],
+     "repaired": []
+    },
+    {
+     "letter": "h_past_counterfactual",
+     "gold": 3,
+     "extracted": 3,
+     "matched": 3,
+     "missed": [],
+     "spurious": [],
+     "rejected": [],
+     "repaired": []
+    },
+    {
+     "letter": "h_masked_meaning",
+     "gold": 3,
+     "extracted": 3,
+     "matched": 2,
+     "missed": [
+      "{\"type\": \"factor\", \"group\": \"unknown\", \"wording\": \"point\"}"
+     ],
+     "spurious": [
+      "{\"type\": \"factor\", \"group\": \"masked_application\", \"wording\": \"point\"}"
+     ],
+     "rejected": [],
+     "repaired": []
+    },
+    {
+     "letter": "h_household_and_age",
+     "gold": 4,
+     "extracted": 4,
+     "matched": 4,
+     "missed": [],
+     "spurious": [],
+     "rejected": [],
+     "repaired": []
+    },
+    {
+     "letter": "h_number_words",
+     "gold": 3,
+     "extracted": 3,
+     "matched": 3,
+     "missed": [],
+     "spurious": [],
+     "rejected": [],
+     "repaired": []
+    },
+    {
+     "letter": "h_income_over_bound",
+     "gold": 4,
+     "extracted": 4,
+     "matched": 4,
+     "missed": [],
+     "spurious": [],
+     "rejected": [],
+     "repaired": []
+    },
+    {
+     "letter": "h_debt_point",
+     "gold": 2,
+     "extracted": 2,
+     "matched": 2,
+     "missed": [],
+     "spurious": [],
+     "rejected": [],
+     "repaired": []
+    },
+    {
+     "letter": "h_lender_and_offer",
+     "gold": 3,
+     "extracted": 3,
+     "matched": 3,
+     "missed": [],
+     "spurious": [],
+     "rejected": [],
+     "repaired": []
+    }
+   ]
+  }
  },
  "dev": {
   "applicants": 10,
   "by_condition": {
    "E0": {
-    "letters": 10,
-    "mean_words": 179.3,
-    "mean_claims": 10.8,
-    "invalid_items": 5,
-    "pass_share": 0.0,
-    "modes": {
-     "omission": 10,
-     "fabrication": 9,
-     "rank_inflation": 4,
-     "infeasible_recourse": 9,
-     "prohibited_attribute": 3,
-     "invented_specificity": 9,
-     "invalid_recourse": 3
-    },
+    "letters": 0,
+    "mean_words": NaN,
+    "mean_claims": NaN,
+    "invalid_items": 0,
+    "pass_share": NaN,
+    "modes": {},
     "no_claims": 0,
     "normalised_items": 0
    },
    "E1": {
-    "letters": 10,
-    "mean_words": 185.7,
-    "mean_claims": 6.4,
+    "letters": 0,
+    "mean_words": NaN,
+    "mean_claims": NaN,
     "invalid_items": 0,
-    "pass_share": 0.1,
-    "modes": {
-     "fabrication": 2,
-     "infeasible_recourse": 8,
-     "prohibited_attribute": 2,
-     "omission": 1,
-     "invalid_recourse": 3
-    },
+    "pass_share": NaN,
+    "modes": {},
     "no_claims": 0,
     "normalised_items": 0
    }
@@ -206,21 +253,31 @@
  },
  "tokens": {
   "generation": {
-   "calls": 20,
-   "prompt": 841.0,
-   "completion": 435.15,
+   "calls": 10,
+   "prompt": 1307.0,
+   "completion": 504.3,
    "cached": 10
   },
   "extraction": {
-   "calls": 30,
-   "prompt": 2345.766666666667,
-   "completion": 535.8333333333334,
-   "cached": 0
+   "calls": 12,
+   "prompt": 2042.5833333333333,
+   "completion": 1119.6666666666667,
+   "cached": 10
   },
-  "c24_generation_days": 11.48535
+  "c24_generation_days": 16.3017
  },
- "elapsed_s": 823.8,
+ "elapsed_s": 924.7,
  "failures": [
-  "extractor recall 85.7% / precision 85.7% below 90% / 90%"
+  "quota exhausted during the development letters; rerun after the reset, cached calls are kept ( experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}\"])",
+  "quota exhausted during the dev letters; rerun after the reset (in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}\", 'gemma-4-31b-it: empty response'])",
+  "quota exhausted during the dev letters; rerun after the reset ( experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}\"])",
+  "quota exhausted during the dev letters; rerun after the reset ( experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}\"])",
+  "quota exhausted during the dev letters; rerun after the reset (very model in the chain failed or is out of quota. Tried ['gemma-4-31b-it']. Details: ['gemma-4-31b-it: empty response'])",
+  "quota exhausted during the dev letters; rerun after the reset (very model in the chain failed or is out of quota. Tried ['gemma-4-31b-it']. Details: ['gemma-4-31b-it: empty response'])",
+  "quota exhausted during the dev letters; rerun after the reset (very model in the chain failed or is out of quota. Tried ['gemma-4-31b-it']. Details: ['gemma-4-31b-it: empty response'])",
+  "quota exhausted during the dev letters; rerun after the reset ( experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}\"])",
+  "quota exhausted during the dev letters; rerun after the reset ( experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}\"])",
+  "quota exhausted during the dev letters; rerun after the reset (very model in the chain failed or is out of quota. Tried ['gemma-4-31b-it']. Details: ['gemma-4-31b-it: empty response'])",
+  "quota exhausted during the dev letters; rerun after the reset ( experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}\"])"
  ]
 }
