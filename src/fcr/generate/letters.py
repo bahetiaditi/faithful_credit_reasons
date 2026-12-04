@@ -13,6 +13,7 @@ hand-labelled letters (tests/fixtures/extractor_gold.yaml).
 from __future__ import annotations
 
 import math
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -138,6 +139,12 @@ class Extraction:
 # The keys each claim type takes; anything else the extractor sends is dropped (it fills unused keys with "unknown").
 FIELDS = {"factor": {"group"}, "rank": {"group", "rank"}, "direction": {"group", "direction"},
           "recourse": {"lever", "value", "wording"}, "quantity": {"feature", "value"}, "other_factors": set()}
+# Deterministic checks on the extractor's own evidence quote (C19.3). A bound word next to a recourse amount makes it
+# range wording; a direction claim whose quote has no word of direction is dropped (the prompt forbids inferring one).
+BOUND = re.compile(r"\b(under|below|less than|lower than|at most|up to|no more than|not more than|at least|more than|"
+                   r"over|above|exceeding|or more|or less|or lower|or higher)\b", re.I)
+DIRECTION_WORDS = re.compile(r"\b(too|high|higher|low|lower|enough|insufficient|sufficient|excessive|large|larger|"
+                             r"small|smaller|short|shorter|many|few|much|little|exceed\w*|limited|heavy)\b", re.I)
 RANK_WORDS = {"main": 1, "primary": 1, "first": 1, "most important": 1, "principal": 1, "second": 2, "third": 3,
               "fourth": 4, "fifth": 5}
 
@@ -149,8 +156,10 @@ def parse_claims(obj: Any, levers: list[rec.Lever] | None = None,
     A few fixed, deterministic repairs, each recorded so its rate can be reported: keys a claim type does not take
     are dropped; rank words become numbers ("main" -> 1); a "reason" item becomes a rank or factor claim, plus a
     direction claim when it carries one; a feature id given as a group becomes that feature's reason group (the
-    map decides, not the extractor); a lever that takes no value takes no value or range wording either. Anything
-    still invalid is rejected and reported, never guessed."""
+    map decides, not the extractor); a lever that takes no value takes no value or range wording either. Two checks
+    use the extractor's own evidence quote: a bound word ("under", "at least") makes a recourse amount range wording,
+    and a direction claim whose quote states no direction is dropped. Anything still invalid is rejected and
+    reported, never guessed."""
     feature_group = feature_group or {}
     takes_value = {lv.id: "{value}" in (lv.sentence or "") for lv in (levers or [])}
     items = obj.get("claims") if isinstance(obj, dict) else obj
@@ -193,8 +202,14 @@ def parse_claims(obj: Any, levers: list[rec.Lever] | None = None,
         if item.get("group") in feature_group:
             notes.append(f"feature {item['group']} given as a group -> {feature_group[item['group']]}")
             item["group"] = feature_group[item["group"]]
+        if t == "direction" and ev and not DIRECTION_WORDS.search(ev):
+            notes.append(f"direction on {item.get('group')} dropped: its evidence states no direction")
+            continue
         if t == "recourse":
             item.setdefault("wording", "point")
+            if item["wording"] == "point" and "value" in item and BOUND.search(ev):
+                notes.append(f"recourse {item.get('lever')}: wording point -> range (bound word in the evidence)")
+                item["wording"] = "range"
             if takes_value.get(item.get("lever"), True) is False:
                 if "value" in item:
                     notes.append(f"recourse {item['lever']}: value {item.pop('value')!r} dropped (lever takes none)")

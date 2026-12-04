@@ -44,6 +44,7 @@ from fcr.llm.cache import PromptCache
 from fcr.llm.provider import LLMProvider, Role
 from fcr.llm.rate_limit import QuotaLedger
 from fcr.llm.structured import StructuredOutputError
+from fcr.llm.rate_limit import QuotaExhausted
 from fcr.models.guard import assert_no_test
 from fcr.models.runs import mode_from_args, open_run
 from fcr.models.suite import PRODUCTION, load_suite
@@ -152,6 +153,9 @@ def main() -> int:
             except StructuredOutputError as exc:
                 failures.append(f"{cond}: extraction did not parse ({str(exc)[:120]})")
                 continue
+            except QuotaExhausted as exc:
+                failures.append(f"quota exhausted during the dev letters; rerun after the reset ({str(exc)[-120:]})")
+                break
             tokens["extraction"].append(usage(ex.response))
             v = V.verify(ex.letter, case, ctx, text_in)
             dev.append({"condition": cond, "words": len(letter.split()), "claims": len(ex.letter.claims),
@@ -268,6 +272,10 @@ def score_extractor(provider, letters, gmap, levers, feature_group, name, tokens
         except StructuredOutputError as exc:
             failures.append(f"{name} {item['id']}: extraction did not parse ({str(exc)[:120]})")
             continue
+        except QuotaExhausted as exc:
+            failures.append(f"quota exhausted during the {name} letters; rerun after the reset, cached calls are kept "
+                            f"({str(exc)[-120:]})")
+            break
         tokens["extraction"].append(usage(ex.response))
         repaired += len(ex.normalised)
         m, missed, spurious = L.match_claims(ex.letter.claims, item["claims"])

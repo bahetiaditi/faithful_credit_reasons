@@ -220,3 +220,18 @@ def world_ctx():
     ctx = V.Context(gmap, a, np.ones(len(T.FEATS), dtype=bool), T.score, T.THRESHOLD, V.VerifierConfig.load(), sp)
     gphi = grp.group_attributions(T.X * T.COEF, a)[0]
     return ctx, V.Case.build(ctx, T.X[0], 0, gphi)
+
+
+def test_evidence_rules_fix_bound_wording_and_drop_inferred_directions():
+    levers = rec.RecourseConfig.load().levers
+    obj = {"claims": [
+        {"type": "recourse", "lever": "smaller_loan", "value": 18000, "wording": "point",
+         "evidence": "A request under 18,000 would likely be approved"},
+        {"type": "recourse", "lever": "document_more_income", "value": 60000, "evidence": "income of at least 60,000"},
+        {"type": "recourse", "lever": "smaller_loan", "value": 8000, "evidence": "Applying for 8,000 instead"},
+        {"type": "direction", "group": "income", "direction": "too_low", "evidence": "The primary reason is your income"},
+        {"type": "direction", "group": "income", "direction": "too_low", "evidence": "your income was too low"}]}
+    claims, _, _, notes = L.parse_claims(obj, levers)
+    assert [c.wording for c in claims if c.type == "recourse"] == ["range", "range", "point"]
+    assert len([c for c in claims if c.type == "direction"]) == 1
+    assert sum("dropped" in n for n in notes) == 1 and sum("-> range" in n for n in notes) == 2

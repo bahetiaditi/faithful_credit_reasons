@@ -236,7 +236,11 @@ llm:                            # Section 6.3; ported from Project 2 in C2
   # fallback can never silently change which model produced a result. Generation and grader are different
   # providers and families (checked on load). A day-window 429 now fails the call instead of falling back; the
   # C24 run resumes the next day from the cache.
+  # C19.3: extraction moves from gpt-oss-20b to gemma-4-31b-it. gpt-oss-20b's 200,000 tokens a day allow about 70
+  # extractions (C24 needs about 600), it varied between identical runs, and it scored 83-86% on the development
+  # letters. Gemma has no daily token cap and is neither the generator nor the grader: an extractor that shared a
+  # model with the grader would correlate the verifier's inputs with the grader's judgments (claim 1b).
   pin:
     generation: openai/gpt-oss-120b
-    extraction: openai/gpt-oss-20b
+    extraction: gemma-4-31b-it
     grader: gemini-3.1-flash-lite
