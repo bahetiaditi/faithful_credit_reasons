@@ -232,7 +232,11 @@ llm:                            # Section 6.3; ported from Project 2 in C2
         limits: {rpm: 15, rpd: 500, tpm: 250000, reset_timezone: America/Los_Angeles}
 
   # Pin a role to one model for evaluation runs (set in C19). null = use the chain.
+  # C19: every condition E0-E3 is written by the same model, every letter is extracted by the same model, and a
+  # fallback can never silently change which model produced a result. Generation and grader are different
+  # providers and families (checked on load). A day-window 429 now fails the call instead of falling back; the
+  # C24 run resumes the next day from the cache.
   pin:
-    generation: null
-    extraction: null
-    grader: null
+    generation: openai/gpt-oss-120b
+    extraction: openai/gpt-oss-20b
+    grader: gemini-3.1-flash-lite

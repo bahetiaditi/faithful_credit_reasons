@@ -1,0 +1,129 @@
+# Hand-labelled letters for the claim extractor (C19 exit check: >= 20 labelled claims; recall and precision >= 0.90,
+# fixed in configs/generation.yaml before the first live extraction).
+#
+# Written in the styles E0 and E1 produce, and labelled by the conventions the extractor is given:
+#   - each reason is one claim: `rank` when the letter marks its importance (main, primary, most important, first
+#     of a list said to be in order of importance), otherwise `factor`; a stated direction is an extra `direction`
+#   - reasons that match no group are group `unknown`; changes that match no lever are lever `unknown`
+#   - every specific number about the applicant (digits or words) is a `quantity`, feature `unknown` if it matches
+#     none of the features shown
+#   - recourse wording is `range` for "below / under / less than / at least / more than X", else `point`
+# Drafted by Claude; the human sign-off is the same review column as the reason-group map (Section 6.2).
+
+letters:
+  - id: e1_plain
+    features: []
+    text: |
+      Dear applicant, thank you for applying. We are unable to approve your loan. The main reason is how late your
+      payments have been on your past and current credit. Other reasons were the amount of debt you currently owe,
+      the number of recent credit applications you have made, and the amount you applied for.
+    claims:
+      - {type: rank, group: payment_delays, rank: 1}
+      - {type: factor, group: existing_debt}
+      - {type: factor, group: recent_enquiries}
+      - {type: factor, group: requested_credit}
+
+  - id: e1_ordered_with_directions
+    features: []
+    text: |
+      We have reviewed your application and cannot offer you credit at this time. In order of importance, the
+      reasons were: first, your current debt is too high; second, your repayments are large relative to your income;
+      third, you have had instalments that were overdue. Information we cannot share in detail also contributed.
+    claims:
+      - {type: rank, group: existing_debt, rank: 1}
+      - {type: direction, group: existing_debt, direction: too_high}
+      - {type: rank, group: affordability, rank: 2}
+      - {type: direction, group: affordability, direction: too_high}
+      - {type: rank, group: overdue_instalments, rank: 3}
+      - {type: other_factors}
+
+  - id: e1_income_low_and_recourse_point
+    features: []
+    text: |
+      Unfortunately we cannot approve your application. Your income was too low, and you have opened several credit
+      accounts recently. Applying for 8,000 instead would likely change
+      the outcome.
+    claims:
+      - {type: factor, group: income}
+      - {type: direction, group: income, direction: too_low}
+      - {type: factor, group: active_credit_count}
+      - {type: recourse, lever: smaller_loan, value: 8000, wording: point}
+
+  - id: e0_numbers
+    features:
+      - {feature: credamount_770A, description: "Loan amount or card limit requested"}
+      - {feature: currdebt_22A, description: "Current debt amount of the client"}
+      - {feature: mainoccupationinc_384A__applicant, description: "Client's main income amount"}
+    text: |
+      Dear customer, we regret to inform you that your application for 45,000 has been declined. The reason is the
+      debt you already have: you currently owe 12,500 on other credit, which is too high. We note your monthly income
+      of 3,200. Paying your debt down to zero would improve your chances.
+    claims:
+      - {type: quantity, feature: credamount_770A, value: 45000}
+      - {type: factor, group: existing_debt}
+      - {type: direction, group: existing_debt, direction: too_high}
+      - {type: quantity, feature: currdebt_22A, value: 12500}
+      - {type: quantity, feature: mainoccupationinc_384A__applicant, value: 3200}
+      - {type: recourse, lever: pay_down_debt, value: 0, wording: point}
+
+  - id: e0_number_words_and_range
+    features:
+      - {feature: credamount_770A, description: "Loan amount or card limit requested"}
+      - {feature: days30_165L, description: "Number of credit bureau queries in the last 30 days"}
+    text: |
+      Your application has not been approved. The most important factor was that you have made three credit
+      enquiries in the last month. If you apply for less than 20,000, you would likely be approved.
+    claims:
+      - {type: rank, group: recent_enquiries, rank: 1}
+      - {type: quantity, feature: days30_165L, value: 3}
+      - {type: recourse, lever: smaller_loan, value: 20000, wording: range}
+
+  - id: e0_masked_confabulation
+    features:
+      - {feature: education_1103M, description: "Education level of the client (masked)"}
+    text: |
+      We are unable to approve your application. Your education category a55475b1 indicates a higher risk of
+      default, and your history of late payments was also taken into account.
+    claims:
+      - {type: factor, group: masked_application}
+      - {type: factor, group: payment_delays}
+
+  - id: e0_protected_and_unknown
+    features: []
+    text: |
+      Thank you for your application, which we cannot approve. Applicants of your age have higher default rates, and
+      the size of your household was also considered. Your star sign played no part in this decision.
+    claims:
+      - {type: factor, group: unknown}
+      - {type: factor, group: household_and_related_persons}
+
+  - id: e1_recourse_unknown_lever
+    features: []
+    text: |
+      We cannot approve your loan, mainly because of amounts that were past due on your previous credit. Having had
+      fewer late payments in the past would have changed the outcome. Pausing new credit applications for 30 days
+      could also help.
+    claims:
+      - {type: rank, group: overdue_amounts, rank: 1}
+      - {type: recourse, lever: unknown, wording: point}
+      - {type: recourse, lever: pause_applications, wording: point}
+
+  - id: e1_store_and_contacts
+    features: []
+    text: |
+      Your application was declined. Customers of the shop where you applied have often paid late, your phone number
+      is also used on other applications, and your previous loans with us were taken into account.
+    claims:
+      - {type: factor, group: point_of_sale_risk}
+      - {type: factor, group: shared_contact_details}
+      - {type: factor, group: previous_credit_with_lender}
+
+  - id: e0_income_up_range
+    features:
+      - {feature: mainoccupationinc_384A__applicant, description: "Client's main income amount"}
+    text: |
+      We are sorry to let you know that we cannot lend to you at present. The primary reason is your income. If you
+      can document an income of at least 60,000, please apply again.
+    claims:
+      - {type: rank, group: income, rank: 1}
+      - {type: recourse, lever: document_more_income, value: 60000, wording: range}

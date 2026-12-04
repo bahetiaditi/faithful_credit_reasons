@@ -104,6 +104,8 @@ def _model(name, provider="groq"):
     ],
 )
 def test_invalid_llm_setups_are_rejected(raw, dotted, value, message):
+    if dotted == "llm.roles":
+        raw = _with(raw, "llm.pin", {})      # the repo's C19 pins name models these replacement chains lack
     with pytest.raises(ValidationError, match=message):
         Config.model_validate(_with(raw, dotted, value))
 
@@ -113,7 +115,10 @@ def test_repo_llm_config_has_every_role_and_an_independent_grader(repo_root):
     assert set(cfg.llm.roles) == {"generation", "extraction", "grader"}
     generators = {m.model for m in cfg.llm.roles["generation"]}
     assert generators.isdisjoint(m.model for m in cfg.llm.roles["grader"])
-    assert all(v is None for v in cfg.llm.pin.values()), "pins are set in C19, not before"
+    # pinned in C19: one model per role for every evaluation run, each from its own chain
+    assert set(cfg.llm.pin) == {"generation", "extraction", "grader"}
+    for role, model in cfg.llm.pin.items():
+        assert model in {m.model for m in cfg.llm.roles[role]}
 
 
 def test_relative_paths_resolve_against_the_repo_root(repo_root, tmp_path):

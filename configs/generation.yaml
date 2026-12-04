@@ -1,0 +1,22 @@
+# Letter generation and claim extraction (C19-C21, Section 6.3).
+#
+# Every condition gets the same system prompt and the same letter-writing instructions; what changes is only the
+# input (Section 7.1): E0 the applicant's readable feature values, E1 the top reason groups with signs and sizes,
+# E2/E3 the same plus a required JSON claim list (C20/C21).
+
+max_words: 200            # asked of every condition; not enforced (length is reported, not failed)
+k: 4                      # reason groups shown to E1 (the true adverse set size, explain.max_reasons)
+
+# E0: which of the applicant's values the naive deployment shows. All 453 would not fit a free-tier token budget,
+# so E0 shows G2's most important features by total gain, with their competition definitions. Masked values are
+# shown as they are (hashed codes): that is the deployment the masked-confabulation failure mode is about.
+e0_features: 40
+
+dev_applicants: 10        # C19 exit check: E0 and E1 letters parse and extract for 10 validation-week applicants
+dev_seed: 19
+
+# Extractor accuracy (C19 exit check): tests/fixtures/extractor_gold.yaml, hand-labelled letters in E0/E1 style.
+# Fixed before the first live extraction: recall and precision of claims must both reach 0.90.
+gold_path: tests/fixtures/extractor_gold.yaml
+gold_min_recall: 0.90
+gold_min_precision: 0.90
