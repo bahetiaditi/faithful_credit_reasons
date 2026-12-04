@@ -88,18 +88,39 @@ def test_extraction_prompt_has_every_group_lever_and_feature(gmap):
 
 
 def test_parse_claims_keeps_valid_items_and_reports_the_rest():
+    levers = rec.RecourseConfig.load().levers
     obj = {"claims": [
         {"type": "rank", "group": "payment_delays", "rank": 1, "evidence": "mainly late payments"},
         {"type": "recourse", "lever": "smaller_loan", "value": "8,000"},
         {"type": "direction", "group": "existing_debt"},                  # missing direction
         {"type": "quantity", "feature": "x", "value": "a lot"},
-        {"type": "factor", "group": "income", "direction": None, "colour": "blue"},
+        {"type": "factor", "group": "income", "direction": "unknown", "colour": "blue"},
+        {"type": "opinion", "group": "income"},
         "not a claim"]}
-    claims, evidence, rejected = L.parse_claims(obj)
-    assert [c.type for c in claims] == ["rank", "recourse"]
+    claims, evidence, rejected, notes = L.parse_claims(obj, levers)
+    assert [c.type for c in claims] == ["rank", "recourse", "factor"]
     assert claims[1].value == 8000 and claims[1].wording == "point"
     assert evidence[0] == "mainly late payments"
-    assert len(rejected) == 4
+    assert len(rejected) == 4 and any("dropped keys" in n for n in notes)
+
+
+def test_parse_claims_repairs_the_live_extractor_shapes():
+    """The shapes gpt-oss-20b produced in the first live C19 run, before the prompt listed the types."""
+    levers = rec.RecourseConfig.load().levers
+    obj = {"claims": [
+        {"type": "reason", "group": "payment_delays", "rank": "main"},
+        {"type": "reason", "group": "affordability", "direction": "too_high", "rank": "second", "lever": "unknown",
+         "wording": "point", "feature": "unknown"},
+        {"type": "reason", "group": "existing_debt"},
+        {"type": "other_factors", "group": "unknown", "direction": "unknown", "rank": "unknown"},
+        {"type": "recourse", "lever": "pause_applications", "value": 30}]}
+    claims, _, rejected, notes = L.parse_claims(obj, levers)
+    got = [(c.type, c.group, c.rank, c.direction) for c in claims]
+    assert got == [("rank", "payment_delays", 1, None), ("direction", "affordability", None, "too_high"),
+                   ("rank", "affordability", 2, None), ("factor", "existing_debt", None, None),
+                   ("other_factors", None, None, None), ("recourse", None, None, None)]
+    assert claims[-1].lever == "pause_applications" and claims[-1].value is None
+    assert not rejected and len(notes) >= 6
 
 
 def test_match_claims_is_one_to_one_with_value_tolerance():
@@ -113,6 +134,13 @@ def test_match_claims_is_one_to_one_with_value_tolerance():
     assert [c.type for c in spurious] == ["quantity", "factor"]
 
 
+def _dump(c: Claim) -> dict:
+    d = c.model_dump(exclude_none=True)
+    if c.type != "recourse":
+        d.pop("wording", None)
+    return d
+
+
 class _Echo:
     """Returns the gold labels for gold letters: the extractor pipeline end to end, without an API."""
     name = "fake"
@@ -124,7 +152,7 @@ class _Echo:
     def complete(self, spec, system, user, temperature, max_output_tokens, json_mode):
         self.calls.append((spec.model, json_mode))
         letter = user.split("<<<", 1)[1].rsplit(">>>", 1)[0].strip()
-        claims = [c.model_dump(exclude_none=True) for c in self.gold[letter]]
+        claims = [_dump(c) for c in self.gold[letter]]
         return "```json\n" + json.dumps({"claims": claims}) + "\n```", 100, 50
 
 

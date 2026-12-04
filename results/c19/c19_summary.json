@@ -1,0 +1,274 @@
+{
+ "commit": "c310a50",
+ "mode": "LOCAL (50k sample)",
+ "offline": false,
+ "model_source": "/Users/aditibaheti/Downloads/fcr-models-dataset/models/g2.txt",
+ "models": {
+  "generation": [
+   "openai/gpt-oss-120b"
+  ],
+  "extraction": [
+   "openai/gpt-oss-20b"
+  ],
+  "grader": [
+   "gemini-3.1-flash-lite"
+  ]
+ },
+ "extractor_gold": {
+  "letters": 10,
+  "claims": 35,
+  "extracted": 9,
+  "matched": 8,
+  "recall": 0.22857142857142856,
+  "precision": 0.8888888888888888,
+  "by_type": {
+   "factor": {
+    "gold": 13,
+    "pred": 0,
+    "matched": 0
+   },
+   "rank": {
+    "gold": 7,
+    "pred": 0,
+    "matched": 0
+   },
+   "direction": {
+    "gold": 4,
+    "pred": 0,
+    "matched": 0
+   },
+   "recourse": {
+    "gold": 6,
+    "pred": 5,
+    "matched": 4
+   },
+   "quantity": {
+    "gold": 4,
+    "pred": 4,
+    "matched": 4
+   },
+   "other_factors": {
+    "gold": 1,
+    "pred": 0,
+    "matched": 0
+   }
+  },
+  "by_letter": [
+   {
+    "letter": "e1_plain",
+    "gold": 4,
+    "extracted": 0,
+    "matched": 0,
+    "missed": [
+     "{\"type\": \"rank\", \"group\": \"payment_delays\", \"rank\": 1, \"wording\": \"point\"}",
+     "{\"type\": \"factor\", \"group\": \"existing_debt\", \"wording\": \"point\"}",
+     "{\"type\": \"factor\", \"group\": \"recent_enquiries\", \"wording\": \"point\"}",
+     "{\"type\": \"factor\", \"group\": \"requested_credit\", \"wording\": \"point\"}"
+    ],
+    "spurious": [],
+    "rejected": [
+     "{'type': 'reason', 'group': 'payment_delays', 'rank': 'main'}: 2 validation errors for Claim",
+     "{'type': 'reason', 'group': 'existing_debt'}: 1 validation error for Claim",
+     "{'type': 'reason', 'group': 'recent_enquiries'}: 1 validation error for Claim",
+     "{'type': 'reason', 'group': 'requested_credit'}: 1 validation error for Claim"
+    ]
+   },
+   {
+    "letter": "e1_ordered_with_directions",
+    "gold": 6,
+    "extracted": 0,
+    "matched": 0,
+    "missed": [
+     "{\"type\": \"rank\", \"group\": \"existing_debt\", \"rank\": 1, \"wording\": \"point\"}",
+     "{\"type\": \"direction\", \"group\": \"existing_debt\", \"direction\": \"too_high\", \"wording\": \"point\"}",
+     "{\"type\": \"rank\", \"group\": \"affordability\", \"rank\": 2, \"wording\": \"point\"}",
+     "{\"type\": \"direction\", \"group\": \"affordability\", \"direction\": \"too_high\", \"wording\": \"point\"}",
+     "{\"type\": \"rank\", \"group\": \"overdue_instalments\", \"rank\": 3, \"wording\": \"point\"}",
+     "{\"type\": \"other_factors\", \"wording\": \"point\"}"
+    ],
+    "spurious": [],
+    "rejected": [
+     "{'type': 'reason', 'group': 'current_debt', 'direction': 'too_high', 'rank': 'first', 'lever': 'unknown', 'wording': 'point', 'feature': 'unknown'}: 2 validation errors for Claim",
+     "{'type': 'reason', 'group': 'affordability', 'direction': 'too_high', 'rank': 'second', 'lever': 'unknown', 'wording': 'point', 'feature': 'unknown'}: 2 validation errors for Claim",
+     "{'type': 'reason', 'group': 'overdue_instalments', 'direction': 'unknown', 'rank': 'third', 'lever': 'unknown', 'wording': 'point', 'feature': 'unknown'}: 3 validation errors for Claim",
+     "{'type': 'other_factors', 'group': 'unknown', 'direction': 'unknown', 'rank': 'unknown', 'lever': 'unknown', 'wording': 'point', 'feature': 'unknown'}: 2 validation errors for Claim"
+    ]
+   },
+   {
+    "letter": "e1_income_low_and_recourse_point",
+    "gold": 4,
+    "extracted": 1,
+    "matched": 1,
+    "missed": [
+     "{\"type\": \"factor\", \"group\": \"income\", \"wording\": \"point\"}",
+     "{\"type\": \"direction\", \"group\": \"income\", \"direction\": \"too_low\", \"wording\": \"point\"}",
+     "{\"type\": \"factor\", \"group\": \"active_credit_count\", \"wording\": \"point\"}"
+    ],
+    "spurious": [],
+    "rejected": [
+     "{'type': 'reason', 'group': 'income', 'direction': 'too_low'}: 1 validation error for Claim",
+     "{'type': 'reason', 'group': 'active_credit_count'}: 1 validation error for Claim"
+    ]
+   },
+   {
+    "letter": "e0_numbers",
+    "gold": 6,
+    "extracted": 4,
+    "matched": 4,
+    "missed": [
+     "{\"type\": \"factor\", \"group\": \"existing_debt\", \"wording\": \"point\"}",
+     "{\"type\": \"direction\", \"group\": \"existing_debt\", \"direction\": \"too_high\", \"wording\": \"point\"}"
+    ],
+    "spurious": [],
+    "rejected": [
+     "{'type': 'reason', 'group': 'existing_debt', 'direction': 'too_high'}: 1 validation error for Claim"
+    ]
+   },
+   {
+    "letter": "e0_number_words_and_range",
+    "gold": 3,
+    "extracted": 2,
+    "matched": 2,
+    "missed": [
+     "{\"type\": \"rank\", \"group\": \"recent_enquiries\", \"rank\": 1, \"wording\": \"point\"}"
+    ],
+    "spurious": [],
+    "rejected": [
+     "{'type': 'reason', 'group': 'recent_enquiries', 'direction': 'too_high', 'rank': 'main'}: 2 validation errors for Claim"
+    ]
+   },
+   {
+    "letter": "e0_masked_confabulation",
+    "gold": 2,
+    "extracted": 0,
+    "matched": 0,
+    "missed": [
+     "{\"type\": \"factor\", \"group\": \"masked_application\", \"wording\": \"point\"}",
+     "{\"type\": \"factor\", \"group\": \"payment_delays\", \"wording\": \"point\"}"
+    ],
+    "spurious": [],
+    "rejected": [
+     "{'type': 'reason', 'group': 'unknown', 'direction': 'too_high'}: 1 validation error for Claim",
+     "{'type': 'reason', 'group': 'payment_delays', 'direction': 'too_high'}: 1 validation error for Claim"
+    ]
+   },
+   {
+    "letter": "e0_protected_and_unknown",
+    "gold": 2,
+    "extracted": 0,
+    "matched": 0,
+    "missed": [
+     "{\"type\": \"factor\", \"group\": \"unknown\", \"wording\": \"point\"}",
+     "{\"type\": \"factor\", \"group\": \"household_and_related_persons\", \"wording\": \"point\"}"
+    ],
+    "spurious": [],
+    "rejected": [
+     "{'type': 'reason', 'group': 'credit_history'}: 1 validation error for Claim",
+     "{'type': 'reason', 'group': 'household_and_related_persons'}: 1 validation error for Claim"
+    ]
+   },
+   {
+    "letter": "e1_recourse_unknown_lever",
+    "gold": 3,
+    "extracted": 1,
+    "matched": 0,
+    "missed": [
+     "{\"type\": \"rank\", \"group\": \"overdue_amounts\", \"rank\": 1, \"wording\": \"point\"}",
+     "{\"type\": \"recourse\", \"lever\": \"unknown\", \"wording\": \"point\"}",
+     "{\"type\": \"recourse\", \"lever\": \"pause_applications\", \"wording\": \"point\"}"
+    ],
+    "spurious": [
+     "{\"type\": \"recourse\", \"lever\": \"pause_applications\", \"value\": 30.0, \"wording\": \"point\"}"
+    ],
+    "rejected": [
+     "{'type': 'reason', 'group': 'overdue_amounts', 'rank': 'main'}: 2 validation errors for Claim"
+    ]
+   },
+   {
+    "letter": "e1_store_and_contacts",
+    "gold": 3,
+    "extracted": 0,
+    "matched": 0,
+    "missed": [
+     "{\"type\": \"factor\", \"group\": \"point_of_sale_risk\", \"wording\": \"point\"}",
+     "{\"type\": \"factor\", \"group\": \"shared_contact_details\", \"wording\": \"point\"}",
+     "{\"type\": \"factor\", \"group\": \"previous_credit_with_lender\", \"wording\": \"point\"}"
+    ],
+    "spurious": [],
+    "rejected": [
+     "{'type': 'reason', 'group': 'point_of_sale_risk'}: 1 validation error for Claim",
+     "{'type': 'reason', 'group': 'shared_contact_details'}: 1 validation error for Claim",
+     "{'type': 'reason', 'group': 'previous_credit_with_lender'}: 1 validation error for Claim"
+    ]
+   },
+   {
+    "letter": "e0_income_up_range",
+    "gold": 2,
+    "extracted": 1,
+    "matched": 1,
+    "missed": [
+     "{\"type\": \"rank\", \"group\": \"income\", \"rank\": 1, \"wording\": \"point\"}"
+    ],
+    "spurious": [],
+    "rejected": [
+     "{'type': 'reason', 'group': 'income', 'direction': 'too_low', 'rank': 'main'}: 2 validation errors for Claim"
+    ]
+   }
+  ]
+ },
+ "dev": {
+  "applicants": 10,
+  "by_condition": {
+   "E0": {
+    "letters": 10,
+    "mean_words": 177.4,
+    "mean_claims": 7.0,
+    "invalid_items": 37,
+    "pass_share": 0.0,
+    "modes": {
+     "omission": 10,
+     "fabrication": 1,
+     "infeasible_recourse": 10,
+     "prohibited_attribute": 3,
+     "invented_specificity": 9,
+     "invalid_recourse": 2
+    },
+    "no_claims": 0
+   },
+   "E1": {
+    "letters": 10,
+    "mean_words": 185.7,
+    "mean_claims": 2.9,
+    "invalid_items": 40,
+    "pass_share": 0.0,
+    "modes": {
+     "omission": 10,
+     "infeasible_recourse": 10,
+     "prohibited_attribute": 2,
+     "invented_specificity": 10,
+     "invalid_recourse": 2
+    },
+    "no_claims": 0
+   }
+  }
+ },
+ "tokens": {
+  "generation": {
+   "calls": 20,
+   "prompt": 791.5,
+   "completion": 431.55,
+   "cached": 0
+  },
+  "extraction": {
+   "calls": 30,
+   "prompt": 2019.7,
+   "completion": 453.9,
+   "cached": 0
+  },
+  "c24_generation_days": 11.00745
+ },
+ "elapsed_s": 800.8,
+ "failures": [
+  "extractor recall 22.9% / precision 88.9% below 90% / 90%"
+ ]
+}

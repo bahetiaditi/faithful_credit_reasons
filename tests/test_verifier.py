@@ -231,3 +231,11 @@ def test_expected_commit_guard(monkeypatch):
     assert runinfo.expected_commit_problem() is None
     monkeypatch.setenv(runinfo.EXPECT_ENV, "064cb0e")
     assert "064cb0e" in runinfo.expected_commit_problem()
+
+
+def test_numbers_in_the_writers_input_are_not_invented(world):
+    """Section 3.3: invented specificity is a number that is not in the input (C19 passes the condition's input)."""
+    ctx, case = world
+    lt = letter(BASE_LINES + ["Late payments were 62% of the push toward rejection."], BASE_CLAIMS)
+    assert V.verify(lt, case, ctx).modes == ["invented_specificity"]
+    assert V.verify(lt, case, ctx, input_text="1. Late payments: raised risk, 62% of the push").passed

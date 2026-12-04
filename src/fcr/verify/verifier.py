@@ -279,11 +279,13 @@ def check_recourse(ctx: Context, case: Case, c: Claim) -> tuple[str | None, str,
 
 # --- the verifier ---------------------------------------------------------------------------------------------------
 
-def verify(letter: Letter, case: Case, ctx: Context) -> Verdict:
+def verify(letter: Letter, case: Case, ctx: Context, input_text: str = "") -> Verdict:
+    """`input_text`: what the letter writer was shown. Section 3.3 defines invented specificity as a number or date
+    that is not in the input, so a number that appears there is accounted for (C19)."""
     vcfg = ctx.vcfg
     verdicts: list[ClaimVerdict] = []
     named_groups: set[str] = set()
-    backed: list[float] = list(ctx.fixed_numbers)
+    backed: list[float] = list(ctx.fixed_numbers) + [v for _, v in numbers_in(input_text)]
     disclosed = False
     col = {f: j for j, f in enumerate(ctx.assignment.features)}
 

@@ -130,41 +130,82 @@ class Extraction:
     letter: Letter
     evidence: list[str] = field(default_factory=list)
     rejected: list[str] = field(default_factory=list)       # items that were not valid claims
+    normalised: list[str] = field(default_factory=list)     # items repaired by the fixed rules in parse_claims
     response: LLMResponse | None = None
 
 
-def parse_claims(obj: Any) -> tuple[list[Claim], list[str], list[str]]:
-    """(claims, evidence per claim, rejected items) from the extractor's JSON."""
+# The keys each claim type takes; anything else the extractor sends is dropped (it fills unused keys with "unknown").
+FIELDS = {"factor": {"group"}, "rank": {"group", "rank"}, "direction": {"group", "direction"},
+          "recourse": {"lever", "value", "wording"}, "quantity": {"feature", "value"}, "other_factors": set()}
+RANK_WORDS = {"main": 1, "primary": 1, "first": 1, "most important": 1, "principal": 1, "second": 2, "third": 3,
+              "fourth": 4, "fifth": 5}
+
+
+def parse_claims(obj: Any, levers: list[rec.Lever] | None = None) -> tuple[list[Claim], list[str], list[str], list[str]]:
+    """(claims, evidence per claim, rejected items, normalisations) from the extractor's JSON.
+
+    A few fixed, deterministic repairs, each recorded so its rate can be reported: keys a claim type does not take
+    are dropped; rank words become numbers ("main" -> 1); a "reason" item becomes a rank or factor claim, plus a
+    direction claim when it carries one; a value given to a lever that takes none is dropped. Anything still
+    invalid is rejected and reported, never guessed."""
+    takes_value = {lv.id: "{value}" in (lv.sentence or "") for lv in (levers or [])}
     items = obj.get("claims") if isinstance(obj, dict) else obj
-    claims, evidence, rejected = [], [], []
+    claims, evidence, rejected, notes = [], [], [], []
+
+    def add(item: dict, ev: str) -> None:
+        try:
+            claims.append(Claim(**item))
+            evidence.append(ev)
+        except (ValidationError, TypeError) as exc:
+            rejected.append(f"{item}: {str(exc).splitlines()[0]}")
+
     for item in items if isinstance(items, list) else []:
         if not isinstance(item, dict):
             rejected.append(repr(item)[:120])
             continue
         item = {k: v for k, v in item.items() if v is not None}
         ev = str(item.pop("evidence", ""))
-        if item.get("type") == "recourse" and "wording" not in item:
-            item["wording"] = "point"
+        t = str(item.get("type", "")).strip().lower()
+        if isinstance(item.get("rank"), str):
+            word = item["rank"].strip().lower()
+            item["rank"] = RANK_WORDS.get(word, int(word) if word.isdigit() else None)
+            if item["rank"] is None:
+                item.pop("rank")
+            else:
+                notes.append(f"rank word {word!r} -> {item['rank']}")
+        if t == "reason":
+            t = "rank" if isinstance(item.get("rank"), int) else "factor"
+            notes.append(f"type 'reason' -> {t}")
+            if item.get("direction") in ("too_high", "too_low") and item.get("group"):
+                add({"type": "direction", "group": item["group"], "direction": item["direction"]}, ev)
+                notes.append("direction split from a 'reason' item")
+        if t not in FIELDS:
+            rejected.append(f"{item}: unknown claim type {t!r}")
+            continue
+        extra = set(item) - FIELDS[t] - {"type"}
+        if extra:
+            notes.append(f"{t}: dropped keys {sorted(extra)}")
+        item = {"type": t, **{k: v for k, v in item.items() if k in FIELDS[t]}}
+        if t == "recourse":
+            item.setdefault("wording", "point")
+            if "value" in item and takes_value.get(item.get("lever"), True) is False:
+                notes.append(f"recourse {item['lever']}: value {item.pop('value')!r} dropped (lever takes none)")
         if "value" in item:
             try:
                 item["value"] = float(str(item["value"]).replace(",", ""))
             except ValueError:
-                rejected.append(f"non-numeric value {item['value']!r}")
+                rejected.append(f"{item}: non-numeric value {item['value']!r}")
                 continue
-        try:
-            claims.append(Claim(**item))
-            evidence.append(ev)
-        except (ValidationError, TypeError) as exc:
-            rejected.append(f"{item}: {str(exc).splitlines()[0]}")
-    return claims, evidence, rejected
+        add(item, ev)
+    return claims, evidence, rejected, notes
 
 
 def extract(provider: LLMProvider, letter: str, gmap: grp.GroupMap, levers: list[rec.Lever],
             features: list[ShownFeature]) -> Extraction:
     system, user = extraction_prompt(letter, gmap, levers, features)
     obj, resp = provider.complete_json(system, user, role=Role.EXTRACTION, repair_truncation=False)
-    claims, ev, rejected = parse_claims(obj)
-    return Extraction(Letter(text=letter, claims=claims), ev, rejected, resp)
+    claims, ev, rejected, notes = parse_claims(obj, levers)
+    return Extraction(Letter(text=letter, claims=claims), ev, rejected, notes, resp)
 
 
 # --- extractor accuracy ---------------------------------------------------------------------------------------------

@@ -40,28 +40,40 @@ EXTRACT_SYSTEM = (
 EXTRACT_INSTRUCTIONS = """Reason groups (use the id):
 {groups}
 
-Recourse levers (use the id; the example sentence shows what a stated value means):
+Recourse levers (use the id; a lever whose example contains X takes the stated amount as "value", the others take
+no value):
 {levers}
 
 Applicant features shown to the letter writer (use the feature id for numbers about them):
 {features}
 
+Each claim is a JSON object whose "type" is exactly one of: "factor", "rank", "direction", "recourse", "quantity",
+"other_factors". Give only the keys listed for that type, plus "evidence" (the letter's own words); leave out every
+other key. Examples:
+  {{"type": "factor", "group": "existing_debt", "evidence": "the amount of debt you currently owe"}}
+  {{"type": "rank", "group": "payment_delays", "rank": 1, "evidence": "the main reason is how late your payments"}}
+  {{"type": "direction", "group": "income", "direction": "too_low", "evidence": "your income was too low"}}
+  {{"type": "recourse", "lever": "smaller_loan", "value": 8000, "wording": "point", "evidence": "applying for 8,000"}}
+  {{"type": "quantity", "feature": "days30_165L", "value": 3, "evidence": "three credit enquiries"}}
+  {{"type": "other_factors", "evidence": "other information also contributed"}}
+
 Rules:
-- One claim per reason the letter gives for the decision. Use "rank" (with "rank": its position) when the letter
-  marks the reason's importance: "main", "primary", "most important", or first, second ... in a list the letter says
-  is in order of importance. Otherwise use "factor". A reason matching no group above gets "group": "unknown".
-- Add a "direction" claim ("too_high" or "too_low") only when the letter says the applicant's value was too high,
-  too low, not enough, excessive, or similar.
-- One "recourse" claim per change the letter suggests. "lever": the matching id, or "unknown" if none fits.
-  "value": the new amount the letter states, as a number, or null. "wording": "range" when the letter says below,
-  under, less than, at least, more than or similar; otherwise "point".
+- One claim per reason the letter gives for the decision. Use "rank" when the letter marks the reason's importance
+  ("main", "primary", "most important", or first, second ... in a list the letter says is in order of importance),
+  with "rank" an integer: 1 for the main reason. Otherwise use "factor". A reason matching no group above gets
+  "group": "unknown". A reason stated with a direction gets both its factor (or rank) claim and a direction claim.
+- A "direction" claim ("too_high" or "too_low") only when the letter says the applicant's value was too high, too
+  low, not enough, excessive, or similar.
+- One "recourse" claim per change the letter suggests. "lever": the matching id, or "unknown" if none fits (for
+  example, changing something in the past). "value": the new amount the letter states, as a number, only for levers
+  whose example contains X. "wording": "range" when the letter says below, under, less than, at least, more than or
+  similar; otherwise "point".
 - One "quantity" claim per specific number the letter states about the applicant's own data, whether written in
-  digits or words ("three enquiries"): "feature" is the matching feature id, or "unknown"; "value" is the number.
-  A number that is a recourse value is not also a quantity.
+  digits or words: "feature" is the matching feature id, or "unknown"; "value" is the number. A recourse amount is
+  not also a quantity. Numbers that are not about the applicant (a deadline to reply, a phone number) are not claims.
 - One "other_factors" claim if the letter says other or additional information also contributed.
 
-Reply with JSON only: {{"claims": [{{"type": ..., ...}}, ...]}}. Each claim has only these keys: type, group,
-direction, rank, lever, value, wording, feature, and "evidence" (the words of the letter it comes from).
+Reply with JSON only: {{"claims": [ ... ]}}, an empty list if the letter makes no claims.
 
 The letter:
 <<<

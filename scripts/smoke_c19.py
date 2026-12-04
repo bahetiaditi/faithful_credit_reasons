@@ -84,6 +84,7 @@ def main() -> int:
     tot_g = tot_p = tot_m = 0
     gold_rows, tokens = [], {r.value: [] for r in Role}
     print(f"\n== Extractor on {len(gold)} hand-labelled letters ({sum(len(g['claims']) for g in gold)} claims)")
+    norm_gold = 0
     for item in gold:
         try:
             ex = L.extract(provider, item["text"], gmap, rcfg.levers, item["shown"])
@@ -91,6 +92,7 @@ def main() -> int:
             failures.append(f"gold {item['id']}: extraction did not parse ({str(exc)[:120]})")
             continue
         tokens["extraction"].append(usage(ex.response))
+        norm_gold += len(ex.normalised)
         m, missed, spurious = L.match_claims(ex.letter.claims, item["claims"])
         tot_g, tot_p, tot_m = tot_g + len(item["claims"]), tot_p + len(ex.letter.claims), tot_m + m
         for t in TYPES:
@@ -99,6 +101,8 @@ def main() -> int:
             per_type[t]["gold"] += len(g_t)
             per_type[t]["pred"] += len(p_t)
             per_type[t]["matched"] += L.match_claims(p_t, g_t)[0]
+        for note in ex.normalised:
+            print(f"      repaired {note}")
         gold_rows.append({"letter": item["id"], "gold": len(item["claims"]), "extracted": len(ex.letter.claims),
                           "matched": m, "missed": [show(c) for c in missed], "spurious": [show(c) for c in spurious],
                           "rejected": ex.rejected})
@@ -112,7 +116,7 @@ def main() -> int:
             print(f"      invalid  {r}")
     recall, precision = tot_m / max(tot_g, 1), tot_m / max(tot_p, 1)
     print(f"  claims: recall {recall:.1%}, precision {precision:.1%} ({tot_m} of {tot_g} gold, {tot_p} extracted; "
-          f"{time.perf_counter() - t0:.0f}s)")
+          f"{norm_gold} items repaired by the fixed rules; {time.perf_counter() - t0:.0f}s)")
     for t, s in per_type.items():
         if s["gold"] or s["pred"]:
             print(f"    {t:<14} gold {s['gold']:>2}  extracted {s['pred']:>2}  matched {s['matched']:>2}")
@@ -158,7 +162,9 @@ def main() -> int:
     gain = model.booster.feature_importance(importance_type="gain")
     top = [features[j] for j in np.argsort(-gain)[: gcfg.e0_features]]
     print(f"  E0 shows G2's top {len(top)} features by gain; definitions "
-          f"{'from ' + str(args.definitions) if definitions else 'not found (feature names shown)'}")
+          f"{'from ' + str(args.definitions) if definitions else f'not found at {args.definitions} (feature names shown)'}")
+    if not definitions and not synthetic:
+        failures.append(f"feature definitions not found at {args.definitions}: E0 would show raw column names")
 
     rng = np.random.default_rng(gcfg.dev_seed)
     pick = sorted(rng.choice(es.rows.height, size=min(gcfg.dev_applicants, es.rows.height), replace=False).tolist())
@@ -180,12 +186,14 @@ def main() -> int:
                 failures.append(f"{cond}: extraction did not parse ({str(exc)[:120]})")
                 continue
             tokens["extraction"].append(usage(ex.response))
-            v = V.verify(ex.letter, case, ctx)
+            v = V.verify(ex.letter, case, ctx, text_in)
             dev.append({"condition": cond, "words": len(letter.split()), "claims": len(ex.letter.claims),
-                        "rejected": len(ex.rejected), "passed": v.passed, "modes": v.modes})
+                        "rejected": len(ex.rejected), "normalised": len(ex.normalised), "passed": v.passed,
+                        "modes": v.modes, "details": v.explain()})
             out_letters.append({"condition": cond, "applicant": len(out_letters) // 2, "letter": letter,
                                 "claims": [c.model_dump(exclude_none=True) for c in ex.letter.claims],
-                                "evidence": ex.evidence, "rejected": ex.rejected, "verdict": v.explain()})
+                                "evidence": ex.evidence, "rejected": ex.rejected, "normalised": ex.normalised,
+                                "verdict": v.explain()})
     print(f"\n== E0 and E1 on {len(pick)} rejected validation applicants ({time.perf_counter() - t0:.0f}s)")
     print(f"  {'condition':<10}{'letters':>8}{'words':>7}{'claims':>8}{'invalid':>9}{'pass':>7}   failure modes (letters)")
     by_cond = {}
@@ -203,8 +211,16 @@ def main() -> int:
         b["no_claims"] = int(sum(r["claims"] == 0 for r in d))
         print(f"  {cond:<10}{b['letters']:>8}{b['mean_words']:>7.0f}{b['mean_claims']:>8.1f}{b['invalid_items']:>9}"
               f"{b['pass_share']:>7.0%}   {dict(sorted(modes.items(), key=lambda kv: -kv[1]))}")
-        if b["invalid_items"]:
-            print(f"    {b['invalid_items']} extracted item(s) were not valid claims; they are listed in the local file")
+        b["normalised_items"] = int(sum(r["normalised"] for r in d))
+        if b["invalid_items"] or b["normalised_items"]:
+            print(f"    {b['invalid_items']} extracted item(s) were not valid claims and {b['normalised_items']} were "
+                  "repaired by the fixed rules; both are listed in the local file")
+    print("\n  Verdicts per letter (E0 details with digits masked: they can quote the applicant's values)")
+    for n, r in enumerate(dev):
+        lines = r["details"] or ["passed"]
+        for line in lines:
+            line = re.sub(r"\d", "#", line) if r["condition"] == "E0" else line
+            print(f"    {r['condition']} #{n // 2 + 1:<3} {line[:150]}")
     local_out = repo_root() / "data" / "c19_dev_letters.jsonl"
     local_out.parent.mkdir(exist_ok=True)
     local_out.write_text("\n".join(json.dumps(r) for r in out_letters))
@@ -237,7 +253,8 @@ def main() -> int:
     summ = {"commit": git_commit(), "mode": run.label, "offline": args.offline, "model_source": model.source,
             "models": {r.value: [s.model for s in provider.chains[r]] for r in Role},
             "extractor_gold": {"letters": len(gold), "claims": tot_g, "extracted": tot_p, "matched": tot_m,
-                               "recall": recall, "precision": precision, "by_type": per_type, "by_letter": gold_rows},
+                               "recall": recall, "precision": precision, "repaired_items": norm_gold,
+                               "by_type": per_type, "by_letter": gold_rows},
             "dev": {"applicants": len(pick), "by_condition": by_cond}, "tokens": budget,
             "elapsed_s": round(time.perf_counter() - started, 1), "failures": failures}
     (results / "c19_summary.json").write_text(json.dumps(summ, indent=1, default=float))
@@ -293,7 +310,11 @@ class OfflineBackend:
             claims = self.gold.get(letter)
             if claims is None:
                 claims = [Claim(type="factor", group=g.id) for g in self.gmap.groups if g.customer_label in letter]
-            text = json.dumps({"claims": [c.model_dump(exclude_none=True) for c in claims]})
+            dumped = [c.model_dump(exclude_none=True) for c in claims]
+            for d in dumped:
+                if d["type"] != "recourse":
+                    d.pop("wording", None)
+            text = json.dumps({"claims": dumped})
         else:
             labels = re.findall(r"^\d+\. (.+?) \(", user, flags=re.M)
             text = ("We cannot approve your application. The reasons were: " + "; ".join(labels) + "."
