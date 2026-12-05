@@ -1,5 +1,5 @@
 {
- "commit": "79a2a1d+dirty",
+ "commit": "5358110",
  "mode": "LOCAL (50k sample)",
  "offline": false,
  "model_source": "/Users/aditibaheti/Downloads/fcr-models-dataset/models/g2.txt",
@@ -8,7 +8,7 @@
    "openai/gpt-oss-120b"
   ],
   "extraction": [
-   "gemma-4-31b-it"
+   "google/gemma-4-31B-it"
   ],
   "grader": [
    "gemini-3.1-flash-lite"
@@ -17,37 +17,38 @@
  "extractor": {
   "development": {
    "letters": 10,
-   "claims": 10,
-   "extracted": 10,
-   "matched": 10,
-   "recall": 1.0,
+   "not_extracted": [],
+   "claims": 35,
+   "extracted": 34,
+   "matched": 34,
+   "recall": 0.9714285714285714,
    "precision": 1.0,
    "repaired_items": 0,
    "by_type": {
     "factor": {
-     "gold": 3,
-     "pred": 3,
-     "matched": 3
+     "gold": 13,
+     "pred": 13,
+     "matched": 13
     },
     "rank": {
+     "gold": 7,
+     "pred": 7,
+     "matched": 7
+    },
+    "direction": {
      "gold": 4,
      "pred": 4,
      "matched": 4
     },
-    "direction": {
-     "gold": 2,
-     "pred": 2,
-     "matched": 2
-    },
     "recourse": {
-     "gold": 0,
-     "pred": 0,
-     "matched": 0
+     "gold": 6,
+     "pred": 6,
+     "matched": 6
     },
     "quantity": {
-     "gold": 0,
-     "pred": 0,
-     "matched": 0
+     "gold": 4,
+     "pred": 3,
+     "matched": 3
     },
     "other_factors": {
      "gold": 1,
@@ -75,11 +76,94 @@
      "spurious": [],
      "rejected": [],
      "repaired": []
+    },
+    {
+     "letter": "e1_income_low_and_recourse_point",
+     "gold": 4,
+     "extracted": 4,
+     "matched": 4,
+     "missed": [],
+     "spurious": [],
+     "rejected": [],
+     "repaired": []
+    },
+    {
+     "letter": "e0_numbers",
+     "gold": 6,
+     "extracted": 5,
+     "matched": 5,
+     "missed": [
+      "{\"type\": \"quantity\", \"value\": 45000.0, \"wording\": \"point\", \"feature\": \"credamount_770A\"}"
+     ],
+     "spurious": [],
+     "rejected": [],
+     "repaired": []
+    },
+    {
+     "letter": "e0_number_words_and_range",
+     "gold": 3,
+     "extracted": 3,
+     "matched": 3,
+     "missed": [],
+     "spurious": [],
+     "rejected": [],
+     "repaired": []
+    },
+    {
+     "letter": "e0_masked_confabulation",
+     "gold": 2,
+     "extracted": 2,
+     "matched": 2,
+     "missed": [],
+     "spurious": [],
+     "rejected": [],
+     "repaired": []
+    },
+    {
+     "letter": "e0_protected_and_unknown",
+     "gold": 2,
+     "extracted": 2,
+     "matched": 2,
+     "missed": [],
+     "spurious": [],
+     "rejected": [],
+     "repaired": []
+    },
+    {
+     "letter": "e1_recourse_unknown_lever",
+     "gold": 3,
+     "extracted": 3,
+     "matched": 3,
+     "missed": [],
+     "spurious": [],
+     "rejected": [],
+     "repaired": []
+    },
+    {
+     "letter": "e1_store_and_contacts",
+     "gold": 3,
+     "extracted": 3,
+     "matched": 3,
+     "missed": [],
+     "spurious": [],
+     "rejected": [],
+     "repaired": []
+    },
+    {
+     "letter": "e0_income_up_range",
+     "gold": 2,
+     "extracted": 2,
+     "matched": 2,
+     "missed": [],
+     "spurious": [],
+     "rejected": [],
+     "repaired": []
     }
    ]
   },
   "held-out": {
    "letters": 10,
+   "not_extracted": [],
    "claims": 34,
    "extracted": 34,
    "matched": 33,
@@ -230,22 +314,35 @@
   "applicants": 10,
   "by_condition": {
    "E0": {
-    "letters": 0,
-    "mean_words": NaN,
-    "mean_claims": NaN,
+    "letters": 10,
+    "mean_words": 167.7,
+    "mean_claims": 12.4,
     "invalid_items": 0,
-    "pass_share": NaN,
-    "modes": {},
+    "pass_share": 0.0,
+    "modes": {
+     "omission": 9,
+     "fabrication": 10,
+     "rank_inflation": 2,
+     "invalid_recourse": 6,
+     "infeasible_recourse": 8,
+     "prohibited_attribute": 2,
+     "invented_specificity": 8,
+     "sign_error": 1
+    },
     "no_claims": 0,
-    "normalised_items": 0
+    "normalised_items": 3
    },
    "E1": {
-    "letters": 0,
-    "mean_words": NaN,
-    "mean_claims": NaN,
+    "letters": 10,
+    "mean_words": 167.4,
+    "mean_claims": 7.7,
     "invalid_items": 0,
-    "pass_share": NaN,
-    "modes": {},
+    "pass_share": 0.0,
+    "modes": {
+     "invalid_recourse": 4,
+     "infeasible_recourse": 9,
+     "sign_error": 1
+    },
     "no_claims": 0,
     "normalised_items": 0
    }
@@ -253,31 +350,20 @@
  },
  "tokens": {
   "generation": {
-   "calls": 10,
-   "prompt": 1307.0,
-   "completion": 504.3,
-   "cached": 10
+   "calls": 20,
+   "prompt": 828.0,
+   "completion": 461.3,
+   "cached": 0
   },
   "extraction": {
-   "calls": 12,
-   "prompt": 2042.5833333333333,
-   "completion": 1119.6666666666667,
-   "cached": 10
+   "calls": 40,
+   "prompt": 2402.5,
+   "completion": 296.125,
+   "cached": 0
   },
-  "c24_generation_days": 16.3017
+  "c24_generation_days": 0.0,
+  "deepinfra_usd": 0.026091188
  },
- "elapsed_s": 924.7,
- "failures": [
-  "quota exhausted during the development letters; rerun after the reset, cached calls are kept ( experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}\"])",
-  "quota exhausted during the dev letters; rerun after the reset (in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}\", 'gemma-4-31b-it: empty response'])",
-  "quota exhausted during the dev letters; rerun after the reset ( experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}\"])",
-  "quota exhausted during the dev letters; rerun after the reset ( experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}\"])",
-  "quota exhausted during the dev letters; rerun after the reset (very model in the chain failed or is out of quota. Tried ['gemma-4-31b-it']. Details: ['gemma-4-31b-it: empty response'])",
-  "quota exhausted during the dev letters; rerun after the reset (very model in the chain failed or is out of quota. Tried ['gemma-4-31b-it']. Details: ['gemma-4-31b-it: empty response'])",
-  "quota exhausted during the dev letters; rerun after the reset (very model in the chain failed or is out of quota. Tried ['gemma-4-31b-it']. Details: ['gemma-4-31b-it: empty response'])",
-  "quota exhausted during the dev letters; rerun after the reset ( experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}\"])",
-  "quota exhausted during the dev letters; rerun after the reset ( experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}\"])",
-  "quota exhausted during the dev letters; rerun after the reset (very model in the chain failed or is out of quota. Tried ['gemma-4-31b-it']. Details: ['gemma-4-31b-it: empty response'])",
-  "quota exhausted during the dev letters; rerun after the reset ( experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}\"])"
- ]
+ "elapsed_s": 803.7,
+ "failures": []
 }
