@@ -1,5 +1,5 @@
 {
- "commit": "78bcb67",
+ "commit": "c55b1cd",
  "mode": "LOCAL (50k sample)",
  "offline": false,
  "model_source": "/Users/aditibaheti/Downloads/fcr-models-dataset/models/g2.txt",
@@ -8,7 +8,7 @@
    "openai/gpt-oss-120b"
   ],
   "extraction": [
-   "google/gemma-4-31B-it"
+   "Qwen/Qwen3-235B-A22B-Instruct-2507"
   ],
   "grader": [
    "gemini-3.1-flash-lite"
@@ -19,16 +19,16 @@
    "letters": 10,
    "not_extracted": [],
    "claims": 35,
-   "extracted": 34,
+   "extracted": 37,
    "matched": 34,
    "recall": 0.9714285714285714,
-   "precision": 1.0,
+   "precision": 0.918918918918919,
    "repaired_items": 1,
-   "letters_re_asked": 2,
+   "letters_re_asked": 0,
    "by_type": {
     "factor": {
      "gold": 13,
-     "pred": 13,
+     "pred": 15,
      "matched": 13
     },
     "rank": {
@@ -53,7 +53,7 @@
     },
     "other_factors": {
      "gold": 1,
-     "pred": 1,
+     "pred": 2,
      "matched": 1
     }
    },
@@ -76,9 +76,7 @@
      "missed": [],
      "spurious": [],
      "rejected": [],
-     "repaired": [
-      "re-asked once: the first reply was unusable"
-     ]
+     "repaired": []
     },
     {
      "letter": "e1_income_low_and_recourse_point",
@@ -100,21 +98,19 @@
      ],
      "spurious": [],
      "rejected": [],
-     "repaired": [
-      "re-asked once: the first reply was unusable"
-     ]
+     "repaired": []
     },
     {
      "letter": "e0_number_words_and_range",
      "gold": 3,
-     "extracted": 3,
+     "extracted": 4,
      "matched": 3,
      "missed": [],
-     "spurious": [],
+     "spurious": [
+      "{\"type\": \"factor\", \"group\": \"recent_enquiries\", \"wording\": \"point\"}"
+     ],
      "rejected": [],
-     "repaired": [
-      "direction on recent_enquiries dropped: its evidence states no direction"
-     ]
+     "repaired": []
     },
     {
      "letter": "e0_masked_confabulation",
@@ -139,20 +135,24 @@
     {
      "letter": "e1_recourse_unknown_lever",
      "gold": 3,
-     "extracted": 3,
+     "extracted": 4,
      "matched": 3,
      "missed": [],
-     "spurious": [],
+     "spurious": [
+      "{\"type\": \"factor\", \"group\": \"overdue_instalments\", \"wording\": \"point\"}"
+     ],
      "rejected": [],
      "repaired": []
     },
     {
      "letter": "e1_store_and_contacts",
      "gold": 3,
-     "extracted": 3,
+     "extracted": 4,
      "matched": 3,
      "missed": [],
-     "spurious": [],
+     "spurious": [
+      "{\"type\": \"other_factors\", \"wording\": \"point\"}"
+     ],
      "rejected": [],
      "repaired": []
     },
@@ -164,7 +164,9 @@
      "missed": [],
      "spurious": [],
      "rejected": [],
-     "repaired": []
+     "repaired": [
+      "direction on income dropped: its evidence states no direction"
+     ]
     }
    ]
   },
@@ -173,16 +175,16 @@
    "not_extracted": [],
    "claims": 34,
    "extracted": 34,
-   "matched": 33,
-   "recall": 0.9705882352941176,
-   "precision": 0.9705882352941176,
-   "repaired_items": 1,
-   "letters_re_asked": 3,
+   "matched": 27,
+   "recall": 0.7941176470588235,
+   "precision": 0.7941176470588235,
+   "repaired_items": 3,
+   "letters_re_asked": 1,
    "by_type": {
     "factor": {
      "gold": 13,
-     "pred": 13,
-     "matched": 12
+     "pred": 14,
+     "matched": 9
     },
     "rank": {
      "gold": 6,
@@ -192,7 +194,7 @@
     "direction": {
      "gold": 3,
      "pred": 3,
-     "matched": 3
+     "matched": 1
     },
     "recourse": {
      "gold": 8,
@@ -201,8 +203,8 @@
     },
     "quantity": {
      "gold": 3,
-     "pred": 3,
-     "matched": 3
+     "pred": 2,
+     "matched": 2
     },
     "other_factors": {
      "gold": 1,
@@ -219,7 +221,10 @@
      "missed": [],
      "spurious": [],
      "rejected": [],
-     "repaired": []
+     "repaired": [
+      "direction on current_instalments dropped: its evidence states no direction",
+      "direction on recent_delinquency dropped: its evidence states no direction"
+     ]
     },
     {
      "letter": "h_vague_recourse",
@@ -234,14 +239,17 @@
     {
      "letter": "h_under_bound_and_digits",
      "gold": 5,
-     "extracted": 5,
-     "matched": 5,
-     "missed": [],
-     "spurious": [],
+     "extracted": 6,
+     "matched": 4,
+     "missed": [
+      "{\"type\": \"factor\", \"group\": \"affordability\", \"wording\": \"point\"}"
+     ],
+     "spurious": [
+      "{\"type\": \"factor\", \"group\": \"requested_credit\", \"wording\": \"point\"}",
+      "{\"type\": \"direction\", \"group\": \"requested_credit\", \"direction\": \"too_high\", \"wording\": \"point\"}"
+     ],
      "rejected": [],
-     "repaired": [
-      "re-asked once: the first reply was unusable"
-     ]
+     "repaired": []
     },
     {
      "letter": "h_past_counterfactual",
@@ -251,7 +259,9 @@
      "missed": [],
      "spurious": [],
      "rejected": [],
-     "repaired": []
+     "repaired": [
+      "direction on current_arrears dropped: its evidence states no direction"
+     ]
     },
     {
      "letter": "h_masked_meaning",
@@ -259,22 +269,22 @@
      "extracted": 3,
      "matched": 2,
      "missed": [
-      "{\"type\": \"factor\", \"group\": \"unknown\", \"wording\": \"point\"}"
-     ],
-     "spurious": [
       "{\"type\": \"factor\", \"group\": \"masked_application\", \"wording\": \"point\"}"
      ],
+     "spurious": [
+      "{\"type\": \"factor\", \"group\": \"unknown\", \"wording\": \"point\"}"
+     ],
      "rejected": [],
-     "repaired": [
-      "re-asked once: the first reply was unusable"
-     ]
+     "repaired": []
     },
     {
      "letter": "h_household_and_age",
      "gold": 4,
-     "extracted": 4,
-     "matched": 4,
-     "missed": [],
+     "extracted": 3,
+     "matched": 3,
+     "missed": [
+      "{\"type\": \"direction\", \"group\": \"credit_history\", \"direction\": \"too_low\", \"wording\": \"point\"}"
+     ],
      "spurious": [],
      "rejected": [],
      "repaired": []
@@ -283,22 +293,29 @@
      "letter": "h_number_words",
      "gold": 3,
      "extracted": 3,
-     "matched": 3,
-     "missed": [],
-     "spurious": [],
+     "matched": 2,
+     "missed": [
+      "{\"type\": \"quantity\", \"value\": 5.0, \"wording\": \"point\", \"feature\": \"numactivecreds_622L\"}"
+     ],
+     "spurious": [
+      "{\"type\": \"factor\", \"group\": \"active_credit_count\", \"wording\": \"point\"}"
+     ],
      "rejected": [],
-     "repaired": [
-      "re-asked once: the first reply was unusable",
-      "direction on active_credit_count dropped: its evidence states no direction"
-     ]
+     "repaired": []
     },
     {
      "letter": "h_income_over_bound",
      "gold": 4,
      "extracted": 4,
-     "matched": 4,
-     "missed": [],
-     "spurious": [],
+     "matched": 2,
+     "missed": [
+      "{\"type\": \"factor\", \"group\": \"income\", \"wording\": \"point\"}",
+      "{\"type\": \"direction\", \"group\": \"income\", \"direction\": \"too_low\", \"wording\": \"point\"}"
+     ],
+     "spurious": [
+      "{\"type\": \"factor\", \"group\": \"affordability\", \"wording\": \"point\"}",
+      "{\"type\": \"direction\", \"group\": \"affordability\", \"direction\": \"too_high\", \"wording\": \"point\"}"
+     ],
      "rejected": [],
      "repaired": []
     },
@@ -316,11 +333,17 @@
      "letter": "h_lender_and_offer",
      "gold": 3,
      "extracted": 3,
-     "matched": 3,
-     "missed": [],
-     "spurious": [],
+     "matched": 2,
+     "missed": [
+      "{\"type\": \"factor\", \"group\": \"banking_relationship\", \"wording\": \"point\"}"
+     ],
+     "spurious": [
+      "{\"type\": \"factor\", \"group\": \"repayment_track_record\", \"wording\": \"point\"}"
+     ],
      "rejected": [],
-     "repaired": []
+     "repaired": [
+      "re-asked once: the first reply was unusable"
+     ]
     }
    ]
   }
@@ -331,35 +354,34 @@
    "E0": {
     "letters": 10,
     "mean_words": 167.7,
-    "mean_claims": 12.1,
-    "invalid_items": 0,
+    "mean_claims": 11.1,
+    "invalid_items": 3,
     "pass_share": 0.0,
     "modes": {
      "omission": 9,
      "fabrication": 9,
-     "invalid_recourse": 6,
-     "infeasible_recourse": 8,
+     "invalid_recourse": 8,
+     "infeasible_recourse": 7,
      "prohibited_attribute": 2,
-     "invented_specificity": 8,
-     "rank_inflation": 1,
-     "sign_error": 1
+     "rank_inflation": 2,
+     "invented_specificity": 7
     },
     "no_claims": 0,
-    "normalised_items": 8
+    "normalised_items": 17
    },
    "E1": {
     "letters": 10,
     "mean_words": 167.4,
-    "mean_claims": 6.2,
+    "mean_claims": 7.6,
     "invalid_items": 0,
-    "pass_share": 0.3,
+    "pass_share": 0.1,
     "modes": {
-     "invalid_recourse": 3,
-     "infeasible_recourse": 5,
-     "sign_error": 1
+     "invalid_recourse": 5,
+     "infeasible_recourse": 8,
+     "rank_inflation": 1
     },
     "no_claims": 0,
-    "normalised_items": 3
+    "normalised_items": 0
    }
   }
  },
@@ -372,13 +394,15 @@
   },
   "extraction": {
    "calls": 40,
-   "prompt": 2766.05,
-   "completion": 242.675,
-   "cached": 29
+   "prompt": 2629.2,
+   "completion": 305.75,
+   "cached": 0
   },
   "c24_generation_days": 0.0,
-  "deepinfra_usd": 0.007603400000000001
+  "deepinfra_usd": 0.016399219999999992
  },
- "elapsed_s": 111.3,
- "failures": []
+ "elapsed_s": 432.7,
+ "failures": [
+  "extractor on the held-out letters: recall 79.4% / precision 79.4% below 90% / 90%"
+ ]
 }
