@@ -53,6 +53,48 @@ def reason_lines(ctx: V.Context, case: V.Case, phrases: dict[str, dict[str, str]
     return lines
 
 
+@dataclass
+class Candidate:
+    """One verified recourse option for E3 (C21): the lever, the sentence the writer may use (its amount rounded for a
+    letter and re-scored at that exact point), the claim it makes, and whether it acts on a stated reason."""
+    lever: str
+    sentence: str
+    claim: Any
+    tied: bool
+    t: float
+
+
+def recourse_candidates(ctx: V.Context, case: V.Case, single_t: dict[str, float]) -> list[Candidate]:
+    """Every single-lever change the C16 search found for this applicant, as letter sentences that re-score below the
+    threshold. `single_t`: lever -> the path position of its first crossing (NaN where the lever does not flip).
+
+    Untied advice (a lever whose group is not a stated reason) is kept and labelled, as the open decision proposed:
+    Regulation B asks for accurate reasons, not for advice that matches them, and C24 reports both shares."""
+    import math
+
+    from fcr.generate.template import recourse_claim
+
+    out = []
+    for lever_id, t in single_t.items():
+        if lever_id not in ctx.levers or t is None or not math.isfinite(t):
+            continue
+        got = recourse_claim(ctx, case, lever_id, float(t))
+        if got is None:
+            continue
+        tied = bool(ctx.lever_groups.get(lever_id, set()) & set(case.named))
+        out.append(Candidate(lever_id, got[0], got[1], tied, float(t)))
+    return sorted(out, key=lambda c: (not c.tied, c.t))
+
+
+def candidate_lines(cands: list[Candidate]) -> list[str]:
+    lines = []
+    for c in cands:
+        value = f", value {c.claim.value:g}" if c.claim.value is not None else ""
+        about = "acts on one of the reasons above" if c.tied else "does not act on the reasons above"
+        lines.append(f"- [{c.lever}{value}] \"{c.sentence}\" ({about})")
+    return lines
+
+
 def e2_input(lines: list[ReasonLine], other: bool, recourse_lines: list[str] | None = None) -> str:
     out = [P.E2_HEADER]
     for i, r in enumerate(lines, 1):

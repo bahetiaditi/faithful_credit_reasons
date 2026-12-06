@@ -203,3 +203,35 @@ def test_the_extractor_is_told_what_each_direction_means():
     _, user = extraction_prompt("LETTER", grp.GroupMap.load(), rec.RecourseConfig.load().levers, [])
     assert '- recent_delinquency: too_low means "your most recent late or missed payment was too recent"' in user
     assert "Naming a" in user and "state no direction" in user
+
+
+def test_e3_candidates_are_re_scored_sentences_labelled_tied_or_not(world):
+    ctx, case = world
+    t_loan = (350 / 1200 - 1) / (200 / 1200 - 1)
+    cands = G.recourse_candidates(ctx, case, {"smaller_loan": t_loan, "pay_down_debt": 1.0, "missing": float("nan")})
+    assert [c.lever for c in cands] == ["smaller_loan", "pay_down_debt"]
+    assert all(c.tied for c in cands)
+    assert cands[0].sentence == "Applying for 350 instead would likely change the outcome."
+    for c in cands:
+        assert V.check_recourse(ctx, case, c.claim)[0] is None
+    lines = G.candidate_lines(cands)
+    assert lines[0] == '- [smaller_loan, value 350] "Applying for 350 instead would likely change the outcome." ' \
+                       '(acts on one of the reasons above)'
+    text = G.e2_input(G.reason_lines(ctx, case), True, lines)
+    assert "Changes that the model confirms" in text and "Offer no change" not in text
+
+
+def test_e3_a_changed_amount_is_caught_and_regenerated(world, tmp_path):
+    """The writer must give the amount exactly: 600 instead of 350 does not re-score below the threshold."""
+    ctx, case = world
+    bad = {"letter": GOOD["letter"] + " Applying for 600 instead would likely change the outcome.",
+           "claims": GOOD["claims"] + [{"type": "recourse", "lever": "smaller_loan", "value": 600}]}
+    good = {"letter": GOOD["letter"] + " Applying for 350 instead would likely change the outcome.",
+            "claims": GOOD["claims"] + [{"type": "recourse", "lever": "smaller_loan", "value": 350}]}
+    provider, fake = provider_with(tmp_path, [bad, good])
+    t_loan = (350 / 1200 - 1) / (200 / 1200 - 1)
+    cands = G.recourse_candidates(ctx, case, {"smaller_loan": t_loan})
+    o = G.write_grounded(provider, ctx, case, GenerationConfig.load(), {}, recourse_lines=G.candidate_lines(cands),
+                         template_recourse=(cands[0].lever, cands[0].t))
+    assert o.attempts[0].modes == ["invalid_recourse"] and o.attempts[1].passed and not o.fallback
+    assert "is not below the threshold" in fake.prompts[1]

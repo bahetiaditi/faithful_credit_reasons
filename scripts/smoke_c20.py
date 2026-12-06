@@ -236,6 +236,13 @@ class OfflineWriter:
                       for i, (_, g) in enumerate(found)]
             if "Other information" in letter:
                 claims.append({"type": "other_factors"})
+            for lever, sentence in re.findall(r'^- (\w+): .+?\. Example: "(.+?)"$', user, flags=re.M):
+                head = sentence.split("X")[0].strip()
+                hit = re.search(re.escape(head) + r"\s*([\d,]+)", letter) if "X" in sentence else None
+                if hit:
+                    claims.append({"type": "recourse", "lever": lever, "value": float(hit.group(1).replace(",", ""))})
+                elif "X" not in sentence and sentence.split(" would")[0] in letter:
+                    claims.append({"type": "recourse", "lever": lever})
             reply = json.dumps({"claims": claims})
             return reply, len(user) // 4, len(reply) // 4
         reasons = re.findall(r"^\d+\. \[(\w+)\] (.+?) \(", user, flags=re.M)
@@ -245,7 +252,15 @@ class OfflineWriter:
         if "cannot be described to the applicant" in user:
             text += ". Other information in your credit file also contributed"
             claims.append({"type": "other_factors"})
-        reply = json.dumps({"letter": text + ".", "claims": claims})
+        text += "."
+        offer = re.search(r'^- \[(\w+)(?:, value ([-\d.e+]+))?\] "(.+?)" \(', user, flags=re.M)
+        if offer:                       # E3: offer the first verified candidate, exactly as given
+            text += " " + offer.group(3)
+            claim = {"type": "recourse", "lever": offer.group(1)}
+            if offer.group(2):
+                claim["value"] = float(offer.group(2))
+            claims.append(claim)
+        reply = json.dumps({"letter": text, "claims": claims})
         return reply, len(user) // 4, len(reply) // 4
 
 
