@@ -91,6 +91,7 @@ class Attempt:
     declared_modes: list[str] = field(default_factory=list)    # verifying the claims the writer declared
     extracted_modes: list[str] = field(default_factory=list)   # verifying the claims the extractor reads in the text
     undeclared: list[str] = field(default_factory=list)        # claims in the text that the writer did not declare
+    extraction_failed: bool = False                            # the extractor could not read the letter
 
 
 @dataclass
@@ -152,6 +153,7 @@ def write_grounded(provider: LLMProvider, ctx: V.Context, case: V.Case, gcfg: Ge
                 letter, injected = corrupted, True
                 raw_reply = _reply_json(corrupted)
         declared_modes, extracted_modes, undeclared = [], [], []
+        extraction_failed = False
         if letter is None:
             verdict = None
             problems = [unusable]
@@ -162,8 +164,15 @@ def write_grounded(provider: LLMProvider, ctx: V.Context, case: V.Case, gcfg: Ge
             problems = verdict.explain()
             declared_modes = verdict.modes
             passed = verdict.passed
+            read = None
             if extract is not None:
-                read = extract(letter.text)
+                try:
+                    read = extract(letter.text)
+                except StructuredOutputError:
+                    # the extractor could not read this letter (twice): judge the attempt on its declared claims
+                    # alone and flag it, so C24 can report results with and without such letters (Section 7.3)
+                    extraction_failed = True
+            if read is not None:
                 xv = V.verify(read, case, ctx, text_in)
                 extracted_modes = xv.modes
                 undeclared = [_show(c) for c in _undeclared(read.claims, letter.claims)]
@@ -175,7 +184,7 @@ def write_grounded(provider: LLMProvider, ctx: V.Context, case: V.Case, gcfg: Ge
             modes = sorted(set(declared_modes) | set(extracted_modes), key=V.MODES.index)
         att = Attempt(n, passed, modes, problems, repaired, injected,
                       resp.prompt_tokens if resp else 0, resp.completion_tokens if resp else 0,
-                      declared_modes, extracted_modes, undeclared)
+                      declared_modes, extracted_modes, undeclared, extraction_failed)
         attempts.append(att)
         if tracer is not None:
             tracer.decision("verifier", chosen="pass" if att.passed else "fail", alternatives=["pass", "fail"],

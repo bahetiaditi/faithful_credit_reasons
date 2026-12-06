@@ -72,7 +72,9 @@ def extract_json(text: str, *, repair_truncation: bool = True) -> Any:
     for candidate in candidates:
         try:
             return json.loads(candidate)
-        except json.JSONDecodeError as exc:
+        except ValueError as exc:
+            # JSONDecodeError, and also ValueError for a degenerate reply: a model stuck in a repetition loop can
+            # emit a number of thousands of digits, which json refuses to convert (C20.1 live run, Gemma)
             last_error = exc
 
     raise StructuredOutputError(

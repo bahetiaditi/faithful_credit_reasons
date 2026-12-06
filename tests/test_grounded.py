@@ -154,3 +154,21 @@ def test_factor_and_rank_on_the_same_group_cover_each_other():
     read = [Claim(type="factor", group="income"), Claim(type="rank", group="debt", rank=1)]
     declared = [Claim(type="rank", group="income", rank=1), Claim(type="factor", group="debt")]
     assert G._undeclared(read, declared) == []
+
+
+def test_an_unreadable_letter_is_judged_on_its_declared_claims_and_flagged(world, tmp_path):
+    from fcr.llm.structured import StructuredOutputError
+    ctx, case = world
+    provider, _ = provider_with(tmp_path, [GOOD])
+
+    def extract(text):
+        raise StructuredOutputError("degenerate reply", "9" * 9000)
+
+    o = G.write_grounded(provider, ctx, case, GenerationConfig.load(), {}, extract=extract)
+    assert o.attempts[0].passed and o.attempts[0].extraction_failed and not o.fallback
+
+
+def test_a_degenerate_number_is_a_parse_failure_not_a_crash():
+    from fcr.llm.structured import StructuredOutputError, extract_json
+    with pytest.raises(StructuredOutputError):
+        extract_json('{"claims": [{"type": "quantity", "value": ' + "9" * 9000 + "}]}")
