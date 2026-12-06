@@ -211,8 +211,16 @@ llm:                            # Section 6.3; ported from Project 2 in C2
     # Turns free-text letters (E0, E1) into claim JSON for the verifier.
     # Mechanical, so a smaller model leads.
     extraction:
-      # C19.5: Gemma 4 31B on DeepInfra, the model that met the C19 exit check on Google's free API, without that
-      # API's 503 overloads. Thinking counts against the output cap, hence 8192.
+      # C21.2: Qwen3-235B-A22B-Instruct-2507 on DeepInfra replaces Gemma 4 31B. Gemma met the C19 exit check, but at
+      # temperature 0 it fell into repetition loops on letters with numbers (a bare -1, an 8,187-digit number), and
+      # two of ten C21 E3 letters stayed unreadable after three tries. Failures that concentrate in the number-heavy
+      # conditions (E0, E3) would bias the comparison, which no retry can repair. Qwen3 Instruct-2507 does not think
+      # (no hidden reasoning to loop), is cheaper, and is a different family from the writer (OpenAI) and from the
+      # grader (Google; Gemma shared its maker with the grader).
+      - provider: deepinfra
+        model: Qwen/Qwen3-235B-A22B-Instruct-2507
+        max_output_tokens: 2048
+        supports_json_mode: true
       - provider: deepinfra
         model: google/gemma-4-31B-it
         max_output_tokens: 8192
@@ -257,5 +265,5 @@ llm:                            # Section 6.3; ported from Project 2 in C2
   # tier: 500 requests a day cover C24's grading in about 3 days, and it must stay a different family from the writer.
   pin:
     generation: openai/gpt-oss-120b
-    extraction: google/gemma-4-31B-it
+    extraction: Qwen/Qwen3-235B-A22B-Instruct-2507
     grader: gemini-3.1-flash-lite
