@@ -1,5 +1,5 @@
 {
- "commit": "6f8270e",
+ "commit": "db2a3ae+dirty",
  "mode": "LOCAL (50k sample)",
  "offline": false,
  "model_source": "/Users/aditibaheti/Downloads/fcr-models-dataset/models/g2.txt",
@@ -14,9 +14,12 @@
   "letters_offering_recourse": 4,
   "recourse_offers": 5,
   "untied_offers": 2,
-  "recourse_claims_checked": 7,
-  "recourse_claims_valid": 7,
-  "final_letters_not_extracted": 2,
+  "recourse_claims_checked": 10,
+  "recourse_claims_valid": 10,
+  "final_letters_not_extracted": 0,
+  "final_letters_read_by_fallback_extractor": 2,
+  "attempts_not_extracted": 0,
+  "attempts_read_by_fallback_extractor": 2,
   "first_pass": 0.8,
   "final_pass": 1.0,
   "regenerations": 2,
@@ -27,7 +30,7 @@
   },
   "mean_words": 80.8
  },
- "deepinfra_usd": 0.009131281000000002,
- "elapsed_s": 290.0,
+ "deepinfra_usd": 0.00074271,
+ "elapsed_s": 32.1,
  "failures": []
 }

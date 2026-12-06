@@ -1,5 +1,5 @@
 {
- "commit": "78bcb67+dirty",
+ "commit": "db2a3ae+dirty",
  "mode": "LOCAL (50k sample)",
  "offline": false,
  "model_source": "/Users/aditibaheti/Downloads/fcr-models-dataset/models/g2.txt",
@@ -29,6 +29,7 @@
   },
   "undeclared_claims": 1,
   "attempts_not_extracted": 0,
+  "attempts_read_by_fallback_extractor": 0,
   "mean_words": 77.6,
   "directions_offered": 23,
   "directions_offered_by_map_only": 3
@@ -38,7 +39,7 @@
   "completion": 1154.7272727272727,
   "calls": 11
  },
- "deepinfra_usd": 0.010034737,
- "elapsed_s": 146.8,
+ "deepinfra_usd": null,
+ "elapsed_s": 12.6,
  "failures": []
 }
