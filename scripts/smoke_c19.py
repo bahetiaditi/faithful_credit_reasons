@@ -282,7 +282,7 @@ def load_registry_groups(gmap: grp.GroupMap) -> dict[str, str]:
 def score_extractor(provider, letters, gmap, levers, feature_group, name, tokens, failures) -> dict:
     t0 = time.perf_counter()
     per_type = {t: {"gold": 0, "pred": 0, "matched": 0} for t in TYPES}
-    tot_g = tot_p = tot_m = repaired = 0
+    tot_g = tot_p = tot_m = repaired = retried = 0
     rows, failed = [], []
     print(f"\n== Extractor on the {name} letters ({len(letters)} letters, "
           f"{sum(len(g['claims']) for g in letters)} claims)")
@@ -299,7 +299,8 @@ def score_extractor(provider, letters, gmap, levers, feature_group, name, tokens
             print(f"  {item['id']:<36} NOT EXTRACTED: {why(exc)}")
             continue
         tokens["extraction"].append(usage(ex.response))
-        repaired += len(ex.normalised)
+        repaired += len(ex.normalised) - ex.retried
+        retried += ex.retried
         m, missed, spurious = L.match_claims(ex.letter.claims, item["claims"])
         tot_g, tot_p, tot_m = tot_g + len(item["claims"]), tot_p + len(ex.letter.claims), tot_m + m
         for t in TYPES:
@@ -326,12 +327,13 @@ def score_extractor(provider, letters, gmap, levers, feature_group, name, tokens
                         "of quota); rerun to complete them")
     recall, precision = tot_m / max(tot_g, 1), tot_m / max(tot_p, 1)
     print(f"  claims: recall {recall:.1%}, precision {precision:.1%} ({tot_m} of {tot_g} gold, {tot_p} extracted; "
-          f"{repaired} items repaired by the fixed rules; {time.perf_counter() - t0:.0f}s)")
+          f"{repaired} items repaired by the fixed rules; {retried} letters re-asked after an unusable reply; "
+          f"{time.perf_counter() - t0:.0f}s)")
     for t, s in per_type.items():
         if s["gold"] or s["pred"]:
             print(f"    {t:<14} gold {s['gold']:>2}  extracted {s['pred']:>2}  matched {s['matched']:>2}")
     return {"letters": len(letters), "not_extracted": failed, "claims": tot_g, "extracted": tot_p, "matched": tot_m, "recall": recall,
-            "precision": precision, "repaired_items": repaired, "by_type": per_type, "by_letter": rows}
+            "precision": precision, "repaired_items": repaired, "letters_re_asked": retried, "by_type": per_type, "by_letter": rows}
 
 
 def why(exc: Exception) -> str:

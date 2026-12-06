@@ -144,6 +144,7 @@ class Extraction:
     rejected: list[str] = field(default_factory=list)       # items that were not valid claims
     normalised: list[str] = field(default_factory=list)     # items repaired by the fixed rules in parse_claims
     response: LLMResponse | None = None
+    retried: bool = False                                   # the first reply was unusable and was re-asked (C20.4)
 
 
 # The keys each claim type takes; anything else the extractor sends is dropped (it fills unused keys with "unknown").
@@ -236,12 +237,49 @@ def parse_claims(obj: Any, levers: list[rec.Lever] | None = None,
     return claims, evidence, rejected, notes
 
 
+RETRY_NOTE = (
+    "\n\n---\nYour previous reply was not usable: {why}. Read the letter again and reply with JSON only, in the "
+    'form {{"claims": [ ... ]}}, one object per claim the letter makes.'
+)
+
+
+def _claim_list(obj: Any) -> bool:
+    return (isinstance(obj, dict) and isinstance(obj.get("claims"), list)
+            and all(isinstance(i, dict) for i in obj["claims"]))
+
+
+def _unusable(obj: Any, letter: str) -> str:
+    """Why an extractor reply cannot be taken at face value, or "" (C20.4). Gemma at temperature 0 sometimes falls
+    into a repetition loop and returns a bare number (it parsed to -1 four times in one run) or an empty list for a
+    letter that plainly gives reasons; taken as read, an empty list would turn into four omissions charged to the
+    letter."""
+    if not _claim_list(obj):
+        return "it was not a list of claim objects"
+    if not obj["claims"] and len(letter.split()) >= 25:
+        return "it listed no claims, although the letter gives reasons for its decision"
+    return ""
+
+
 def extract(provider: LLMProvider, letter: str, gmap: grp.GroupMap, levers: list[rec.Lever],
             features: list[ShownFeature], feature_group: dict[str, str] | None = None) -> Extraction:
+    """One extraction, re-asked once with a note when the reply is unusable. A reply still unusable after that
+    raises StructuredOutputError: the letter counts as not extracted, never as a letter with no claims."""
+    from fcr.llm.structured import StructuredOutputError
+
     system, user = extraction_prompt(letter, gmap, levers, features)
     obj, resp = provider.complete_json(system, user, role=Role.EXTRACTION, repair_truncation=False)
+    why = _unusable(obj, letter)
+    retried = bool(why)
+    if why:
+        obj, resp = provider.complete_json(system, user + RETRY_NOTE.format(why=why), role=Role.EXTRACTION,
+                                           repair_truncation=False)
+        why = _unusable(obj, letter)
+        if why and not _claim_list(obj):
+            raise StructuredOutputError(f"extractor reply unusable twice: {why}", str(obj)[:200])
     claims, ev, rejected, notes = parse_claims(obj, levers, feature_group)
-    return Extraction(Letter(text=letter, claims=claims), ev, rejected, notes, resp)
+    if retried:
+        notes = ["re-asked once: the first reply was unusable"] + notes
+    return Extraction(Letter(text=letter, claims=claims), ev, rejected, notes, resp, retried)
 
 
 # --- extractor accuracy ---------------------------------------------------------------------------------------------

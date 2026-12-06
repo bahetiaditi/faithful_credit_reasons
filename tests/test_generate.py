@@ -235,3 +235,50 @@ def test_evidence_rules_fix_bound_wording_and_drop_inferred_directions():
     assert [c.wording for c in claims if c.type == "recourse"] == ["range", "range", "point"]
     assert len([c for c in claims if c.type == "direction"]) == 1
     assert sum("dropped" in n for n in notes) == 1 and sum("-> range" in n for n in notes) == 2
+
+
+class _Seq:
+    """Replies in order, whatever the prompt."""
+    name = "fake"
+
+    def __init__(self, replies):
+        self.replies, self.prompts = list(replies), []
+
+    def complete(self, spec, system, user, temperature, max_output_tokens, json_mode):
+        self.prompts.append(user)
+        return self.replies.pop(0), 100, 20
+
+
+def _provider(tmp_path, replies):
+    cfg = load_config()
+    fake = _Seq(replies)
+    limits = {m.model: ModelLimits() for chain in cfg.llm.roles.values() for m in chain}
+    p = LLMProvider(cfg.llm, backends={"groq": fake, "gemini": fake, "deepinfra": fake},
+                    ledger=QuotaLedger(tmp_path / "l.json", limits), cache=PromptCache(tmp_path, enabled=False))
+    return p, fake
+
+
+LONG = ("We cannot approve your application. The main reason is how late your payments have been on your past and "
+        "current credit, and the amount of debt you currently owe also counted against you.")
+
+
+def test_an_unusable_extraction_is_re_asked_once(tmp_path, gmap):
+    good = json.dumps({"claims": [{"type": "rank", "group": "payment_delays", "rank": 1}]})
+    for first in ("-1", '{"claims": []}', '{"claims": [-1, -1]}'):
+        provider, fake = _provider(tmp_path, [first, good])
+        ex = L.extract(provider, LONG, gmap, rec.RecourseConfig.load().levers, [])
+        assert ex.retried and [c.group for c in ex.letter.claims] == ["payment_delays"]
+        assert "Your previous reply was not usable" in fake.prompts[1]
+
+
+def test_an_extraction_unusable_twice_is_not_extracted(tmp_path, gmap):
+    from fcr.llm.structured import StructuredOutputError
+    provider, _ = _provider(tmp_path, ["-1", "-1"])
+    with pytest.raises(StructuredOutputError):
+        L.extract(provider, LONG, gmap, rec.RecourseConfig.load().levers, [])
+
+
+def test_a_short_letter_may_make_no_claims(tmp_path, gmap):
+    provider, _ = _provider(tmp_path, ['{"claims": []}'])
+    ex = L.extract(provider, "We cannot approve your application.", gmap, rec.RecourseConfig.load().levers, [])
+    assert not ex.retried and ex.letter.claims == []
