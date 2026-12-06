@@ -1,0 +1,33 @@
+{
+ "commit": "6f8270e",
+ "mode": "LOCAL (50k sample)",
+ "offline": false,
+ "model_source": "/Users/aditibaheti/Downloads/fcr-models-dataset/models/g2.txt",
+ "writer": [
+  "openai/gpt-oss-120b"
+ ],
+ "e3_dev": {
+  "applicants": 10,
+  "with_candidates": 4,
+  "candidates": 6,
+  "tied_candidates": 3,
+  "letters_offering_recourse": 4,
+  "recourse_offers": 5,
+  "untied_offers": 2,
+  "recourse_claims_checked": 7,
+  "recourse_claims_valid": 7,
+  "final_letters_not_extracted": 2,
+  "first_pass": 0.8,
+  "final_pass": 1.0,
+  "regenerations": 2,
+  "fallbacks": 0,
+  "first_attempt_modes": {
+   "omission": 2,
+   "fabrication": 1
+  },
+  "mean_words": 80.8
+ },
+ "deepinfra_usd": 0.009131281000000002,
+ "elapsed_s": 290.0,
+ "failures": []
+}
