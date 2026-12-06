@@ -120,12 +120,21 @@ def write_letter(provider: LLMProvider, condition_input: str, gcfg: GenerationCo
 # --- extraction -----------------------------------------------------------------------------------------------------
 
 def extraction_prompt(letter: str, gmap: grp.GroupMap, levers: list[rec.Lever],
-                      features: list[ShownFeature]) -> tuple[str, str]:
+                      features: list[ShownFeature],
+                      phrases: dict[str, dict[str, str]] | None = None) -> tuple[str, str]:
+    """`phrases`: configs/generation.yaml direction_phrases (C20.3). They tell the extractor what too_high and
+    too_low mean for each group, in the same words the grounded writer is given ("too recent" is too_low for
+    recent_delinquency: too few days since the missed payment)."""
+    if phrases is None:
+        phrases = GenerationConfig.load().direction_phrases
     groups = "\n".join(f"- {g.id}: {g.customer_label} ({g.analyst_label})" for g in gmap.groups)
+    directions = "\n".join(f"- {g}: " + "; ".join(f'{d} means "{w}"' for d, w in ws.items())
+                           for g, ws in phrases.items()) or "(none)"
     lev = "\n".join(f"- {lv.id}: {lv.action}. Example: \"{(lv.sentence or lv.action).format(value='X')}\""
                     for lv in levers)
     feats = "\n".join(f"- {s.feature}: {s.description}" for s in features) or "(none)"
-    return P.EXTRACT_SYSTEM, P.EXTRACT_INSTRUCTIONS.format(groups=groups, levers=lev, features=feats, letter=letter)
+    return P.EXTRACT_SYSTEM, P.EXTRACT_INSTRUCTIONS.format(groups=groups, levers=lev, features=feats,
+                                                           directions=directions, letter=letter)
 
 
 @dataclass

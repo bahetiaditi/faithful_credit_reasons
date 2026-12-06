@@ -75,9 +75,10 @@ def main() -> int:
     pick = devrun.dev_pick(dev.es.rows.height, gcfg)
     levers = list(dev.ctx.levers.values())
 
-    def extract(text: str) -> Letter:
-        # the independent reader (C20.1): E2 is judged on what its text says, as E0 and E1 are
-        return L.extract(provider, text, dev.ctx.gmap, levers, [], dev.feature_group).letter
+    def extract(text: str) -> L.Extraction:
+        # the independent reader (C20.1): E2 is judged on what its text says, as E0 and E1 are; its evidence quotes
+        # go back to the writer with the findings (C20.3)
+        return L.extract(provider, text, dev.ctx.gmap, levers, [], dev.feature_group)
     trace_dir = repo_root() / "data" / "traces"
     tracer = Tracer(trace_dir, metadata={"script": "smoke_c20", "commit": git_commit(), "offline": args.offline})
 

@@ -145,7 +145,8 @@ def test_text_claims_the_writer_left_out_fail_the_attempt(world, tmp_path):
     a0 = o.attempts[0]
     assert not a0.passed and a0.declared_modes == [] and a0.extracted_modes == ["infeasible_recourse"]
     assert a0.undeclared == ["type=recourse, lever=unknown"]
-    assert "claims your claim list leaves out" in fake.prompts[1] and "(as read from the letter text)" in fake.prompts[1]
+    assert "makes a claim your claim list leaves out" in fake.prompts[1]
+    assert "is read as the claim [type=recourse, lever=unknown], which fails: infeasible_recourse" in fake.prompts[1]
     assert o.attempts[1].passed and not o.fallback
 
 
@@ -172,3 +173,33 @@ def test_a_degenerate_number_is_a_parse_failure_not_a_crash():
     from fcr.llm.structured import StructuredOutputError, extract_json
     with pytest.raises(StructuredOutputError):
         extract_json('{"claims": [{"type": "quantity", "value": ' + "9" * 9000 + "}]}")
+
+
+def test_feedback_quotes_the_sentence_the_extractor_read(world, tmp_path):
+    """C20.3: the writer is told which of its sentences failed, not the extractor's claim numbers."""
+    from fcr.generate.letters import Extraction
+    from fcr.verify.claims import Claim
+    ctx, case = world
+    provider, fake = provider_with(tmp_path, [GOOD, GOOD])
+    n = []
+
+    def extract(text):
+        n.append(1)
+        claims = [Claim(**c) for c in GOOD["claims"]]
+        ev = ["main reason"] * len(claims)
+        if len(n) == 1:
+            claims.append(Claim(type="direction", group="existing_debt", direction="too_low"))
+            ev.append("your debt is far too low")
+        return Extraction(Letter(text=text, claims=claims), ev)
+
+    o = G.write_grounded(provider, ctx, case, GenerationConfig.load(), {}, extract=extract)
+    assert not o.attempts[0].passed and o.attempts[1].passed
+    assert 'the sentence "your debt is far too low" is read as the claim' in fake.prompts[1]
+    assert 'the letter text ("your debt is far too low") makes a claim your claim list leaves out' in fake.prompts[1]
+
+
+def test_the_extractor_is_told_what_each_direction_means():
+    from fcr.generate.letters import extraction_prompt
+    _, user = extraction_prompt("LETTER", grp.GroupMap.load(), rec.RecourseConfig.load().levers, [])
+    assert '- recent_delinquency: too_low means "your most recent late or missed payment was too recent"' in user
+    assert "Naming a" in user and "state no direction" in user

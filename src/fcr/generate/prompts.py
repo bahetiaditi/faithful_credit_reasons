@@ -47,6 +47,9 @@ no value):
 Applicant features shown to the letter writer (use the feature id for numbers about them):
 {features}
 
+What each direction means, for the groups where it has a fixed meaning:
+{directions}
+
 Each claim is a JSON object whose "type" is exactly one of: "factor", "rank", "direction", "recourse", "quantity",
 "other_factors". Give only the keys listed for that type, plus "evidence" (the letter's own words); leave out every
 other key. Examples:
@@ -65,8 +68,11 @@ Rules:
   ("main", "primary", "most important", or first, second ... in a list the letter says is in order of importance),
   with "rank" an integer: 1 for the main reason. Otherwise use "factor". A reason matching no group above gets
   "group": "unknown". A reason stated with a direction gets both its factor (or rank) claim and a direction claim.
-- A "direction" claim ("too_high" or "too_low") only when the letter itself says the applicant's value was too
-  high, too low, not enough, excessive, or similar. Never infer a direction the letter does not state.
+- A "direction" claim ("too_high" or "too_low") only when the letter evaluates the applicant against a standard:
+  too high, too low, too many, too recent, not enough, did not meet, exceeds, insufficient, or similar. Naming a
+  reason is not a direction, even when its words sound like one: "you had a recent late payment", "your payment
+  history", "amounts past due on your credit" state no direction. Where the meanings above list the group, choose
+  the direction whose meaning matches what the letter says. Never infer a direction the letter does not state.
 - One "recourse" claim per change the letter says could or would have changed the outcome, including changes to
   the past ("if you had paid on time"). "lever": the matching id, or "unknown" if none fits; anything about the past
   is "unknown". "value": the new amount the letter states, as a number, only for levers whose example contains X;

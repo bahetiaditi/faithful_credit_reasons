@@ -124,7 +124,7 @@ def write_grounded(provider: LLMProvider, ctx: V.Context, case: V.Case, gcfg: Ge
                    feature_group: dict[str, str], *, recourse_lines: list[str] | None = None,
                    template_recourse: tuple[str, float] | None = None, max_regenerations: int = 2,
                    inject: Callable[[int, Letter], Letter | None] | None = None, tracer: Any = None,
-                   extract: Callable[[str], Letter] | None = None) -> Outcome:
+                   extract: Callable[[str], Any] | None = None) -> Outcome:
     """Run the verify-and-regenerate loop for one applicant. `inject(attempt, letter)` may return a corrupted letter
     (the C20 exit check: a regeneration triggered by an injected failure, and a forced fallback).
 
@@ -173,13 +173,17 @@ def write_grounded(provider: LLMProvider, ctx: V.Context, case: V.Case, gcfg: Ge
                     # alone and flag it, so C24 can report results with and without such letters (Section 7.3)
                     extraction_failed = True
             if read is not None:
-                xv = V.verify(read, case, ctx, text_in)
+                read_letter = getattr(read, "letter", read)
+                evidence = list(getattr(read, "evidence", []))
+                xv = V.verify(read_letter, case, ctx, text_in)
                 extracted_modes = xv.modes
-                undeclared = [_show(c) for c in _undeclared(read.claims, letter.claims)]
-                problems = problems + [f"(as read from the letter text) {p}" for p in xv.explain()
-                                       if p not in problems]
-                if undeclared:
-                    problems.append("the letter text makes claims your claim list leaves out: " + "; ".join(undeclared))
+                gaps = _undeclared(read_letter.claims, letter.claims)
+                undeclared = [_show(c) for c in gaps]
+                problems = problems + [p for p in _text_problems(xv, read_letter, evidence) if p not in problems]
+                for c in gaps:
+                    i = read_letter.claims.index(c)
+                    quote = f' ("{evidence[i]}")' if i < len(evidence) and evidence[i] else ""
+                    problems.append(f"the letter text{quote} makes a claim your claim list leaves out: {_show(c)}")
                 passed = passed and xv.passed
             modes = sorted(set(declared_modes) | set(extracted_modes), key=V.MODES.index)
         att = Attempt(n, passed, modes, problems, repaired, injected,
@@ -199,6 +203,21 @@ def write_grounded(provider: LLMProvider, ctx: V.Context, case: V.Case, gcfg: Ge
         previous = raw_reply
     fallback = template_letter(ctx, case, template_recourse)
     return Outcome(fallback, V.verify(fallback, case, ctx, text_in), attempts, fallback=True)
+
+
+def _text_problems(verdict: V.Verdict, read: Letter, evidence: list[str]) -> list[str]:
+    """The extractor's findings, written so the writer can act on them: each claim-level problem quotes the words of
+    the letter it was read from (the writer never sees the extractor's claim numbers; C20.3)."""
+    out = []
+    for c in verdict.claims:
+        if not c.mode:
+            continue
+        quote = evidence[c.index] if c.index < len(evidence) and evidence[c.index] else ""
+        claim = _show(read.claims[c.index])
+        where = f'the sentence "{quote}"' if quote else "a sentence of the letter"
+        out.append(f"{where} is read as the claim [{claim}], which fails: {c.mode}: {c.detail}")
+    out += [f"the letter text: {m}: {d}" for m, d in verdict.letter]
+    return out
 
 
 def _undeclared(read: list, declared: list) -> list:
