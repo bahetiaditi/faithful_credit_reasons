@@ -34,16 +34,22 @@ from fcr.verify.claims import Letter
 class ReasonLine:
     group: str
     label: str
-    direction: str | None          # the direction the verifier supports, or None
+    direction: str | None          # the direction the writer may state, or None
+    phrase: str | None = None      # the words it must use (configs/generation.yaml direction_phrases)
     settled_by_map: bool = False   # True when only the map's declared direction supports it (score did not move)
 
 
-def reason_lines(ctx: V.Context, case: V.Case) -> list[ReasonLine]:
+def reason_lines(ctx: V.Context, case: V.Case, phrases: dict[str, dict[str, str]] | None = None) -> list[ReasonLine]:
+    """A direction is offered only where the verifier supports it AND the group has applicant-readable words for
+    it (C20.1). Without `phrases` no direction is offered at all."""
     lines = []
     for g in case.named:
-        d = V.supported_direction(ctx, case, g)
+        words = (phrases or {}).get(g, {})
+        d = V.supported_direction(ctx, case, g) if words else None
+        if d is not None and d not in words:
+            d = None
         by_map = d is not None and V.direction_effect(ctx, case, g, d) == "flat"
-        lines.append(ReasonLine(g, ctx.gmap.group(g).customer_label, d, by_map))
+        lines.append(ReasonLine(g, ctx.gmap.group(g).customer_label, d, words.get(d) if d else None, by_map))
     return lines
 
 
@@ -53,7 +59,7 @@ def e2_input(lines: list[ReasonLine], other: bool, recourse_lines: list[str] | N
         if r.direction is None:
             allow = "state no direction for this reason"
         else:
-            allow = f"you may say the applicant's value was {r.direction.replace('_', ' ')}"
+            allow = f"you may say, in these words: \"{r.phrase}\"; direction {r.direction}"
         out.append(f"{i}. [{r.group}] {r.label} ({allow})")
     if other:
         out.append(P.E1_OTHER + " Say so in the letter, without describing it.")
@@ -82,6 +88,9 @@ class Attempt:
     injected: bool = False
     prompt_tokens: int = 0
     completion_tokens: int = 0
+    declared_modes: list[str] = field(default_factory=list)    # verifying the claims the writer declared
+    extracted_modes: list[str] = field(default_factory=list)   # verifying the claims the extractor reads in the text
+    undeclared: list[str] = field(default_factory=list)        # claims in the text that the writer did not declare
 
 
 @dataclass
@@ -113,11 +122,16 @@ def parse_reply(obj: Any, levers: list[rec.Lever], feature_group: dict[str, str]
 def write_grounded(provider: LLMProvider, ctx: V.Context, case: V.Case, gcfg: GenerationConfig,
                    feature_group: dict[str, str], *, recourse_lines: list[str] | None = None,
                    template_recourse: tuple[str, float] | None = None, max_regenerations: int = 2,
-                   inject: Callable[[int, Letter], Letter | None] | None = None, tracer: Any = None) -> Outcome:
+                   inject: Callable[[int, Letter], Letter | None] | None = None, tracer: Any = None,
+                   extract: Callable[[str], Letter] | None = None) -> Outcome:
     """Run the verify-and-regenerate loop for one applicant. `inject(attempt, letter)` may return a corrupted letter
-    (the C20 exit check: a regeneration triggered by an injected failure, and a forced fallback)."""
+    (the C20 exit check: a regeneration triggered by an injected failure, and a forced fallback).
+
+    `extract(text)` reads the claims in the letter text with the independent extractor (C20.1). An attempt then
+    passes only if both the declared claims and the extracted claims pass: a writer cannot hide advice or a reason
+    by leaving it out of its own claim list, and E2/E3 are judged by the same instrument as E0/E1."""
     other = any(not ctx.gmap.group(g).customer_nameable for g in case.top_all)
-    text_in = e2_input(reason_lines(ctx, case), other, recourse_lines)
+    text_in = e2_input(reason_lines(ctx, case, gcfg.direction_phrases), other, recourse_lines)
     system, base_user = e2_prompt(text_in, gcfg)
     attempts: list[Attempt] = []
     previous, problems = None, []
@@ -137,16 +151,31 @@ def write_grounded(provider: LLMProvider, ctx: V.Context, case: V.Case, gcfg: Ge
             if corrupted is not None:
                 letter, injected = corrupted, True
                 raw_reply = _reply_json(corrupted)
+        declared_modes, extracted_modes, undeclared = [], [], []
         if letter is None:
             verdict = None
             problems = [unusable]
             modes = ["unparseable"]
+            passed = False
         else:
             verdict = V.verify(letter, case, ctx, text_in)
             problems = verdict.explain()
-            modes = verdict.modes
-        att = Attempt(n, verdict is not None and verdict.passed, modes, problems, repaired, injected,
-                      resp.prompt_tokens if resp else 0, resp.completion_tokens if resp else 0)
+            declared_modes = verdict.modes
+            passed = verdict.passed
+            if extract is not None:
+                read = extract(letter.text)
+                xv = V.verify(read, case, ctx, text_in)
+                extracted_modes = xv.modes
+                undeclared = [_show(c) for c in _undeclared(read.claims, letter.claims)]
+                problems = problems + [f"(as read from the letter text) {p}" for p in xv.explain()
+                                       if p not in problems]
+                if undeclared:
+                    problems.append("the letter text makes claims your claim list leaves out: " + "; ".join(undeclared))
+                passed = passed and xv.passed
+            modes = sorted(set(declared_modes) | set(extracted_modes), key=V.MODES.index)
+        att = Attempt(n, passed, modes, problems, repaired, injected,
+                      resp.prompt_tokens if resp else 0, resp.completion_tokens if resp else 0,
+                      declared_modes, extracted_modes, undeclared)
         attempts.append(att)
         if tracer is not None:
             tracer.decision("verifier", chosen="pass" if att.passed else "fail", alternatives=["pass", "fail"],
@@ -161,6 +190,26 @@ def write_grounded(provider: LLMProvider, ctx: V.Context, case: V.Case, gcfg: Ge
         previous = raw_reply
     fallback = template_letter(ctx, case, template_recourse)
     return Outcome(fallback, V.verify(fallback, case, ctx, text_in), attempts, fallback=True)
+
+
+def _undeclared(read: list, declared: list) -> list:
+    """Claims the extractor reads in the text that the writer's own list does not cover. A reason counts as covered
+    whether declared as a factor or a rank (the two readers may differ on whether it was called the main one)."""
+    def covers(d, r) -> bool:
+        if r.type in ("factor", "rank"):
+            return d.type in ("factor", "rank") and d.group == r.group
+        if r.type == "direction":
+            return d.type == "direction" and d.group == r.group and d.direction == r.direction
+        if r.type == "recourse":
+            return d.type == "recourse" and d.lever == r.lever
+        if r.type == "quantity":
+            return d.type == "quantity" and d.feature == r.feature
+        return d.type == r.type
+    return [r for r in read if not any(covers(d, r) for d in declared)]
+
+
+def _show(c) -> str:
+    return ", ".join(f"{k}={v}" for k, v in c.model_dump(exclude_none=True).items() if k != "wording" or v != "point")
 
 
 def _reply_json(letter: Letter) -> str:

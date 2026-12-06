@@ -66,11 +66,19 @@ def provider_with(tmp_path, replies):
 
 def test_reasons_and_directions_offered_to_the_writer(world):
     ctx, case = world
-    lines = G.reason_lines(ctx, case)
+    phrases = GenerationConfig.load().direction_phrases
+    lines = G.reason_lines(ctx, case, phrases)
     assert [r.group for r in lines] == case.named
-    assert {r.group: r.direction for r in lines}["existing_debt"] == "too_high"
+    dirs = {r.group: r.direction for r in lines}
+    assert dirs["existing_debt"] == "too_high" and dirs["requested_credit"] == "too_high"
+    # no words configured for a group: no direction offered, even where the verifier would support one
+    assert all(r.direction is None for r in G.reason_lines(ctx, case, {}))
+    # words for the other direction only: not offered
+    assert {r.group: r.direction for r in G.reason_lines(ctx, case, {"existing_debt": {"too_low": "x"}})}[
+        "existing_debt"] is None
     text = G.e2_input(lines, True)
-    assert "1. [requested_credit]" in text and "you may say the applicant's value was too high" in text
+    assert "1. [requested_credit]" in text
+    assert 'you may say, in these words: "the amount of debt you currently owe is too high"' in text
     assert "cannot be described to the applicant" in text and "Offer no change" in text
 
 
@@ -117,3 +125,32 @@ def test_the_template_is_sent_when_every_attempt_fails(world, tmp_path):
     assert o.letter.text.startswith("Thank you for your application.")
     chosen = [e["payload"]["chosen"] for e in TraceReader.load(tracer.path).decisions("regenerate")]
     assert chosen == ["retry", "retry", "template_fallback"]
+
+
+def test_text_claims_the_writer_left_out_fail_the_attempt(world, tmp_path):
+    """C20.1: advice in the text but not in the declared claims is caught by the extractor and fed back."""
+    from fcr.verify.claims import Claim
+    ctx, case = world
+    provider, fake = provider_with(tmp_path, [GOOD, GOOD])
+    calls = []
+
+    def extract(text):
+        calls.append(text)
+        claims = [Claim(**c) for c in GOOD["claims"]]
+        if len(calls) == 1:   # first letter: the extractor also reads advice the writer did not declare
+            claims.append(Claim(type="recourse", lever="unknown"))
+        return Letter(text=text, claims=claims)
+
+    o = G.write_grounded(provider, ctx, case, GenerationConfig.load(), {}, extract=extract)
+    a0 = o.attempts[0]
+    assert not a0.passed and a0.declared_modes == [] and a0.extracted_modes == ["infeasible_recourse"]
+    assert a0.undeclared == ["type=recourse, lever=unknown"]
+    assert "claims your claim list leaves out" in fake.prompts[1] and "(as read from the letter text)" in fake.prompts[1]
+    assert o.attempts[1].passed and not o.fallback
+
+
+def test_factor_and_rank_on_the_same_group_cover_each_other():
+    from fcr.verify.claims import Claim
+    read = [Claim(type="factor", group="income"), Claim(type="rank", group="debt", rank=1)]
+    declared = [Claim(type="rank", group="income", rank=1), Claim(type="factor", group="debt")]
+    assert G._undeclared(read, declared) == []

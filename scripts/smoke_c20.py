@@ -3,6 +3,9 @@
     FCR_MODELS_DIR=... python scripts/smoke_c20.py --local
     python scripts/smoke_c20.py --synthetic --offline        # no API calls: a fake writer exercises the loop
 
+Every attempt is verified twice (C20.1): on the claims the writer declares, and on the claims the independent
+extractor reads in the letter text, the instrument E0 and E1 are judged by. An attempt passes only if both pass.
+
 Exit checks (REFERENCE.md, C20):
     regeneration   for one dev applicant, the first reply is corrupted after generation (a sentence on age is added);
                    the trace must show the verifier failing that attempt, a "retry" decision, and a later attempt
@@ -30,6 +33,7 @@ import numpy as np
 from fcr.config import load_config, repo_root
 from fcr.generate import devrun
 from fcr.generate import grounded as G
+from fcr.generate import letters as L
 from fcr.generate.letters import GenerationConfig
 from fcr.llm.cache import PromptCache
 from fcr.llm.provider import LLMProvider, Role
@@ -69,6 +73,11 @@ def main() -> int:
     if dev.fitted_here:
         print(f"  NOTE: {', '.join(dev.fitted_here)} fitted quickly here; verifier pass rates exercise the code only")
     pick = devrun.dev_pick(dev.es.rows.height, gcfg)
+    levers = list(dev.ctx.levers.values())
+
+    def extract(text: str) -> Letter:
+        # the independent reader (C20.1): E2 is judged on what its text says, as E0 and E1 are
+        return L.extract(provider, text, dev.ctx.gmap, levers, [], dev.feature_group).letter
     trace_dir = repo_root() / "data" / "traces"
     tracer = Tracer(trace_dir, metadata={"script": "smoke_c20", "commit": git_commit(), "offline": args.offline})
 
@@ -82,7 +91,7 @@ def main() -> int:
     print("\n== Exit checks")
     with tracer.node("injected_regeneration", applicant=1):
         o1 = G.write_grounded(provider, dev.ctx, dev.case(pick[0]), gcfg, dev.feature_group, inject=first_only,
-                              tracer=tracer)
+                              tracer=tracer, extract=extract)
     a0 = o1.attempts[0]
     ok1 = a0.injected and not a0.passed and "prohibited_attribute" in a0.modes and len(o1.attempts) >= 2
     print(f"  regeneration: attempt 0 injected, verifier {'fail' if not a0.passed else 'pass'} {a0.modes}; "
@@ -92,7 +101,7 @@ def main() -> int:
         failures.append("an injected failure did not trigger a regeneration")
     with tracer.node("forced_fallback", applicant=2):
         o2 = G.write_grounded(provider, dev.ctx, dev.case(pick[1]), gcfg, dev.feature_group, inject=every_time,
-                              tracer=tracer)
+                              tracer=tracer, extract=extract)
     ok2 = o2.fallback and o2.verdict.passed and len(o2.attempts) == 3
     print(f"  fallback: {len(o2.attempts)} attempts all injected and failed; template sent: {o2.fallback}; "
           f"template passes: {o2.verdict.passed}")
@@ -115,16 +124,18 @@ def main() -> int:
     offered = by_map = 0
     for k, i in enumerate(pick, 1):
         case = dev.case(i)
-        lines = G.reason_lines(dev.ctx, case)
+        lines = G.reason_lines(dev.ctx, case, gcfg.direction_phrases)
         offered += sum(r.direction is not None for r in lines)
         by_map += sum(r.settled_by_map for r in lines)
         try:
-            o = G.write_grounded(provider, dev.ctx, case, gcfg, dev.feature_group)
+            o = G.write_grounded(provider, dev.ctx, case, gcfg, dev.feature_group, extract=extract)
         except QuotaExhausted as exc:
             not_written.append(f"#{k}: {str(exc)[-100:]}")
             continue
         rows.append({"first_pass": o.first_pass, "final_pass": o.verdict.passed, "regenerations": o.regenerations,
                      "fallback": o.fallback, "first_modes": o.attempts[0].modes,
+                     "first_declared": o.attempts[0].declared_modes, "first_extracted": o.attempts[0].extracted_modes,
+                     "undeclared": sum(len(a.undeclared) for a in o.attempts),
                      "words": len(o.letter.text.split()), "claims": len(o.letter.claims)})
         out.append({"applicant": k, "letter": o.letter.text, "fallback": o.fallback,
                     "claims": [c.model_dump(exclude_none=True) for c in o.letter.claims],
@@ -138,22 +149,33 @@ def main() -> int:
     summary = {}
     if n:
         first_modes: dict[str, int] = {}
+        declared_only: dict[str, int] = {}
+        extracted_only: dict[str, int] = {}
         for r in rows:
             for m in r["first_modes"]:
                 first_modes[m] = first_modes.get(m, 0) + 1
+            for m in r["first_declared"]:
+                declared_only[m] = declared_only.get(m, 0) + 1
+            for m in r["first_extracted"]:
+                extracted_only[m] = extracted_only.get(m, 0) + 1
         summary = {"applicants": n, "first_pass": float(np.mean([r["first_pass"] for r in rows])),
                    "final_pass": float(np.mean([r["final_pass"] for r in rows])),
                    "regenerations": int(sum(r["regenerations"] for r in rows)),
                    "fallbacks": int(sum(r["fallback"] for r in rows)),
-                   "first_attempt_modes": first_modes,
+                   "first_attempt_modes": first_modes, "first_attempt_modes_declared": declared_only,
+                   "first_attempt_modes_extracted": extracted_only,
+                   "undeclared_claims": int(sum(r["undeclared"] for r in rows)),
                    "mean_words": float(np.mean([r["words"] for r in rows])),
                    "directions_offered": offered, "directions_offered_by_map_only": by_map}
         print(f"  first-attempt pass {summary['first_pass']:.0%}, final pass {summary['final_pass']:.0%}; "
               f"{summary['regenerations']} regenerations, {summary['fallbacks']} template fallbacks; "
               f"{summary['mean_words']:.0f} words on average")
         print(f"  failure modes of first attempts (letters): {first_modes or 'none'}")
-        print(f"  directions offered to the writer: {offered} of {4 * len(pick)} reasons; {by_map} of those only by "
-              "the map's declared direction (the score did not move)")
+        print(f"    judged on the declared claims: {declared_only or 'none'}; on the claims read from the text: "
+              f"{extracted_only or 'none'}; claims in the text but not declared, all attempts: "
+              f"{summary['undeclared_claims']}")
+        print(f"  directions offered to the writer: {offered} of {4 * len(pick)} reasons, each in fixed words "
+              f"(configs/generation.yaml); {by_map} of those only by the map's declared direction")
         if summary["final_pass"] < 1.0:
             failures.append("some final E2 letters fail the verifier (the template fallback should prevent this)")
         print("\n  E2 letters in full (E2 is shown no applicant values)")
@@ -202,6 +224,16 @@ class OfflineWriter:
     name = "fake"
 
     def complete(self, spec, system, user, temperature, max_output_tokens, json_mode):
+        if "extract" in system:
+            letter = user.split("<<<", 1)[1].rsplit(">>>", 1)[0]
+            groups = re.findall(r"^- (\w+): (.+?) \(", user, flags=re.M)
+            found = sorted(((letter.find(lab), g) for g, lab in groups if lab in letter))
+            claims = [{"type": "rank", "group": g, "rank": 1} if i == 0 else {"type": "factor", "group": g}
+                      for i, (_, g) in enumerate(found)]
+            if "Other information" in letter:
+                claims.append({"type": "other_factors"})
+            reply = json.dumps({"claims": claims})
+            return reply, len(user) // 4, len(reply) // 4
         reasons = re.findall(r"^\d+\. \[(\w+)\] (.+?) \(", user, flags=re.M)
         claims = [{"type": "rank", "group": g, "rank": 1} if i == 0 else {"type": "factor", "group": g}
                   for i, (g, _) in enumerate(reasons)]

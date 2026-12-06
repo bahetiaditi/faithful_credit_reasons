@@ -46,6 +46,7 @@ class GenerationConfig(BaseModel):
     dev_seed: int
     gold_path: str
     holdout_path: str
+    direction_phrases: dict[str, dict[str, str]] = {}
     gold_min_recall: float
     gold_min_precision: float
 

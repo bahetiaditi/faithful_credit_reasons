@@ -22,3 +22,22 @@ gold_path: tests/fixtures/extractor_gold.yaml
 holdout_path: tests/fixtures/extractor_holdout.yaml
 gold_min_recall: 0.90
 gold_min_precision: 0.90
+
+# C20.1: directions a grounded letter (E2, E3) may state, and the words it must use. A direction is offered only
+# for these groups, only when the verifier supports it for the applicant, and only in these words. Other groups
+# mix features whose "higher" means different things (counts, dates, past outcomes), so "too high" would be true for
+# the model and meaningless to the applicant ("your previous rejections were too high"; "a recent delinquency was
+# too low", meaning too few days since it). The C20 live letters showed both.
+direction_phrases:
+  existing_debt: {too_high: "the amount of debt you currently owe is too high"}
+  current_instalments: {too_high: "the instalments you currently pay are too high"}
+  current_arrears: {too_high: "the amount you currently have past due is too high"}
+  affordability: {too_high: "your repayments are too high relative to your income"}
+  requested_credit: {too_high: "the amount you applied for is too high"}
+  income: {too_low: "your income is too low"}
+  recent_enquiries: {too_high: "you have made too many recent credit applications"}
+  active_credit_count: {too_high: "you have too many active credit accounts"}
+  payment_delays: {too_high: "your payments have been too late"}
+  overdue_amounts: {too_high: "the amounts past due on your credit have been too high"}
+  overdue_instalments: {too_high: "too many of your instalments were paid late or left overdue"}
+  recent_delinquency: {too_low: "your most recent late or missed payment was too recent"}
