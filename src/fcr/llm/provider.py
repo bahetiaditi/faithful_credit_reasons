@@ -477,6 +477,17 @@ class LLMProvider:
         # also confines the chain-wide cache lookup (C3) to the pinned model,
         # so a response cached from a fallback during development cannot be
         # reused as the eval's. The judge role is a single model already.
+        # C21.3: the fallback pin is resolved before pinning trims the chains, and is reached only through
+        # complete(..., fallback=True).
+        self.fallbacks: dict[Role, ModelSpec] = {}
+        for role in Role:
+            name = getattr(self.cfg, "pin_fallback", {}).get(role.value)
+            if name:
+                found = [spec for spec in self.chains.get(role, []) if spec.model == name]
+                if not found:
+                    raise ProviderError(f"llm.pin_fallback.{role.value}={name!r} is not in the {role.value} chain")
+                self.fallbacks[role] = found[0]
+
         for role in Role:
             pin = self.cfg.pin.get(role.value)
             if not pin:
@@ -508,6 +519,11 @@ class LLMProvider:
         self.max_pinned_wait_s = retry.max_pinned_wait_s
         self.max_quota_wait_s = retry.max_quota_wait_s
 
+    def fallback_model(self, role: Role) -> str | None:
+        """The model pinned as this role's explicit fallback (C21.3), if any."""
+        spec = self.fallbacks.get(role)
+        return spec.model if spec else None
+
     # -- backends -----------------------------------------------------------
 
     def _backend(self, name: str) -> Backend:
@@ -536,8 +552,14 @@ class LLMProvider:
         max_output_tokens: int | None = None,
         json_mode: bool = False,
         use_cache: bool = True,
+        fallback: bool = False,
     ) -> LLMResponse:
-        chain = self.chains.get(role) or []
+        if fallback:
+            if role not in self.fallbacks:
+                raise ProviderError(f"no fallback model pinned for role {role.value!r}")
+            chain = [self.fallbacks[role]]
+        else:
+            chain = self.chains.get(role) or []
         if not chain:
             raise ProviderError(f"no models configured for role {role.value!r}")
 

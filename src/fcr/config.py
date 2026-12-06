@@ -272,16 +272,25 @@ class LLMConfig(_Strict):
     cache: LLMCacheConfig
     roles: dict[str, tuple[LLMModelConfig, ...]]
     pin: dict[str, str | None] = Field(default_factory=dict)
+    # C21.3: a second pinned model per role, used only when a caller asks for it explicitly (the extractor, for a
+    # letter the pinned model cannot read in three tries). Never used silently: every such call is counted.
+    pin_fallback: dict[str, str | None] = Field(default_factory=dict)
 
     @model_validator(mode="after")
     def _roles_pins_and_independence(self) -> LLMConfig:
-        unknown = (set(self.roles) | set(self.pin)) - set(ROLE_NAMES)
+        unknown = (set(self.roles) | set(self.pin) | set(self.pin_fallback)) - set(ROLE_NAMES)
         if unknown:
             raise ValueError(f"unknown LLM roles {sorted(unknown)}; allowed: {list(ROLE_NAMES)}")
         for role, model in self.pin.items():
             chain = [m.model for m in self.roles.get(role, ())]
             if model is not None and model not in chain:
                 raise ValueError(f"pin.{role}={model!r} is not in the {role} chain {chain}")
+        for role, model in self.pin_fallback.items():
+            chain = [m.model for m in self.roles.get(role, ())]
+            if model is not None and model not in chain:
+                raise ValueError(f"pin_fallback.{role}={model!r} is not in the {role} chain {chain}")
+            if model is not None and model == self.pin.get(role):
+                raise ValueError(f"pin_fallback.{role} is the pinned model itself")
         # The grader must never share a model with the generator: a model
         # grading its own letters invites self-preference bias, which would
         # contaminate claim 1b (grader vs verifier).

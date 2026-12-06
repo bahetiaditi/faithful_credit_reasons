@@ -10,7 +10,7 @@ from fcr.explain import recourse as rec
 from fcr.generate import letters as L
 from fcr.generate import prompts as P
 from fcr.llm.cache import PromptCache
-from fcr.llm.provider import LLMProvider
+from fcr.llm.provider import LLMProvider, Role
 from fcr.llm.rate_limit import ModelLimits, QuotaLedger
 from fcr.verify import verifier as V
 from fcr.verify.claims import Claim
@@ -242,15 +242,18 @@ class _Seq:
     name = "fake"
 
     def __init__(self, replies):
-        self.replies, self.prompts = list(replies), []
+        self.replies, self.prompts, self.models = list(replies), [], []
 
     def complete(self, spec, system, user, temperature, max_output_tokens, json_mode):
         self.prompts.append(user)
+        self.models.append(spec.model)
         return self.replies.pop(0), 100, 20
 
 
-def _provider(tmp_path, replies):
+def _provider(tmp_path, replies, fallback=True):
     cfg = load_config()
+    if not fallback:
+        cfg = cfg.model_copy(update={"llm": cfg.llm.model_copy(update={"pin_fallback": {}})})
     fake = _Seq(replies)
     limits = {m.model: ModelLimits() for chain in cfg.llm.roles.values() for m in chain}
     p = LLMProvider(cfg.llm, backends={"groq": fake, "gemini": fake, "deepinfra": fake},
@@ -273,9 +276,34 @@ def test_an_unusable_extraction_is_re_asked_once(tmp_path, gmap):
 
 def test_an_extraction_unusable_twice_is_not_extracted(tmp_path, gmap):
     from fcr.llm.structured import StructuredOutputError
-    provider, _ = _provider(tmp_path, ["-1", "-1", "-1"])
+    provider, _ = _provider(tmp_path, ["-1", "-1", "-1"], fallback=False)
     with pytest.raises(StructuredOutputError):
         L.extract(provider, LONG, gmap, rec.RecourseConfig.load().levers, [])
+
+
+def test_a_letter_the_pinned_extractor_cannot_read_goes_to_the_fallback_and_is_marked(tmp_path, gmap):
+    good = json.dumps({"claims": [{"type": "rank", "group": "payment_delays", "rank": 1}]})
+    provider, fake = _provider(tmp_path, ["-1", "-1", "-1", good])
+    pinned, backup = provider.chains[Role.EXTRACTION][0].model, provider.fallback_model(Role.EXTRACTION)
+    ex = L.extract(provider, LONG, gmap, rec.RecourseConfig.load().levers, [])
+    assert fake.models == [pinned] * 3 + [backup] and backup != pinned
+    assert ex.fallback and ex.retried and [c.group for c in ex.letter.claims] == ["payment_delays"]
+    assert any(n.startswith("re-asked: read by the fallback extractor") for n in ex.normalised)
+
+
+def test_a_letter_neither_extractor_can_read_is_not_extracted(tmp_path, gmap):
+    from fcr.llm.structured import StructuredOutputError
+    provider, fake = _provider(tmp_path, ["-1"] * 6)
+    with pytest.raises(StructuredOutputError):
+        L.extract(provider, LONG, gmap, rec.RecourseConfig.load().levers, [])
+    assert len(fake.models) == 6
+
+
+def test_a_readable_letter_never_reaches_the_fallback(tmp_path, gmap):
+    good = json.dumps({"claims": [{"type": "rank", "group": "payment_delays", "rank": 1}]})
+    provider, fake = _provider(tmp_path, [good])
+    ex = L.extract(provider, LONG, gmap, rec.RecourseConfig.load().levers, [])
+    assert not ex.fallback and fake.models == [provider.chains[Role.EXTRACTION][0].model]
 
 
 def test_a_short_letter_may_make_no_claims(tmp_path, gmap):

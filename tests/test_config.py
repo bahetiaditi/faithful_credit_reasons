@@ -94,6 +94,8 @@ def _model(name, provider="groq"):
     [
         ("llm.roles", {"planner": [_model("m")]}, "unknown LLM roles"),
         ("llm.pin", {"generation": "not-in-chain"}, "not in the generation chain"),
+        ("llm.pin_fallback", {"extraction": "not-in-chain"}, "not in the extraction chain"),
+        ("llm.pin_fallback", {"extraction": "google/gemma-4-31B-it"}, "is the pinned model itself"),
         # The grader must never grade letters written by its own model.
         ("llm.roles", {"generation": [_model("same")], "grader": [_model("same", "gemini")]}, "shares models"),
         (
@@ -106,6 +108,7 @@ def _model(name, provider="groq"):
 def test_invalid_llm_setups_are_rejected(raw, dotted, value, message):
     if dotted == "llm.roles":
         raw = _with(raw, "llm.pin", {})      # the repo's C19 pins name models these replacement chains lack
+        raw = _with(raw, "llm.pin_fallback", {})
     with pytest.raises(ValidationError, match=message):
         Config.model_validate(_with(raw, dotted, value))
 

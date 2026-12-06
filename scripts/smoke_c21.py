@@ -85,6 +85,7 @@ def main() -> int:
 
     t0 = time.perf_counter()
     rows, out, not_written, unread = [], [], [], []
+    final_by_fallback = 0
     checked = valid = 0
     for k, i in enumerate(pick, 1):
         case = dev.case(i)
@@ -101,7 +102,9 @@ def main() -> int:
         read = []
         if not o.fallback:
             try:
-                read = [c for c in extract(o.letter.text).letter.claims if c.type == "recourse"]
+                final = extract(o.letter.text)
+                final_by_fallback += final.fallback
+                read = [c for c in final.letter.claims if c.type == "recourse"]
             except StructuredOutputError as exc:
                 unread.append(f"#{k}: {exc}")
         for c in offered + read:
@@ -113,6 +116,8 @@ def main() -> int:
                      "offers": len(offered), "untied_offers": sum(c.lever not in tied_ids for c in offered),
                      "first_pass": o.first_pass, "final_pass": o.verdict.passed, "regenerations": o.regenerations,
                      "fallback": o.fallback, "first_modes": o.attempts[0].modes,
+                     "unextracted": sum(a.extraction_failed for a in o.attempts),
+                     "by_fallback": sum(a.extraction_fallback for a in o.attempts),
                      "words": len(o.letter.text.split())})
         out.append({"applicant": k, "letter": o.letter.text, "fallback": o.fallback,
                     "candidates": [c.sentence for c in cands],
@@ -142,6 +147,9 @@ def main() -> int:
                    "untied_offers": int(sum(r["untied_offers"] for r in rows)),
                    "recourse_claims_checked": checked, "recourse_claims_valid": valid,
                    "final_letters_not_extracted": len(unread),
+                   "final_letters_read_by_fallback_extractor": final_by_fallback,
+                   "attempts_not_extracted": int(sum(r["unextracted"] for r in rows)),
+                   "attempts_read_by_fallback_extractor": int(sum(r["by_fallback"] for r in rows)),
                    "first_pass": float(np.mean([r["first_pass"] for r in rows])),
                    "final_pass": float(np.mean([r["final_pass"] for r in rows])),
                    "regenerations": int(sum(r["regenerations"] for r in rows)),
@@ -154,6 +162,9 @@ def main() -> int:
               f"{summary['regenerations']} regenerations, {summary['fallbacks']} template fallbacks; "
               f"{summary['mean_words']:.0f} words on average")
         print(f"  failure modes of first attempts (letters): {first_modes or 'none'}")
+        print(f"  extraction: attempts not read {summary['attempts_not_extracted']}, read by the fallback extractor "
+              f"{summary['attempts_read_by_fallback_extractor']}; final letters not read {len(unread)}, read by the "
+              f"fallback extractor {final_by_fallback}")
         print(f"  exit check: {valid} of {checked} recourse claims in the final letters (declared and read from the "
               "text) re-score valid")
         if valid < checked:

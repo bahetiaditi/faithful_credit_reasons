@@ -78,7 +78,9 @@ def main() -> int:
     provider = offline_provider(cfg, gold + L.load_gold(gcfg.holdout_path)) if args.offline else LLMProvider(cfg.llm)
     print(f"mode: {'OFFLINE (fake LLM)' if args.offline else 'LIVE'}   commit {git_commit()}")
     for role in Role:
-        print(f"  {role.value:<11} {[s.model for s in provider.chains[role]]}")
+        backup = getattr(provider, "fallback_model", lambda r: None)(role)
+        print(f"  {role.value:<11} {[s.model for s in provider.chains[role]]}"
+              + (f"   fallback after three unusable replies: {backup}" if backup else ""))
 
     # --- extractor accuracy on the hand-labelled letters ------------------------------------------------------------
     registry = load_registry_groups(gmap)
@@ -161,6 +163,7 @@ def main() -> int:
             tokens["extraction"].append(usage(ex.response))
             v = V.verify(ex.letter, case, ctx, text_in)
             dev.append({"condition": cond, "words": len(letter.split()), "claims": len(ex.letter.claims),
+                        "fallback": ex.fallback,
                         "rejected": len(ex.rejected), "normalised": len(ex.normalised), "passed": v.passed,
                         "modes": v.modes, "details": v.explain()})
             out_letters.append({"condition": cond, "applicant": len(out_letters) // 2, "letter": letter,
@@ -193,6 +196,9 @@ def main() -> int:
         print(f"  {cond:<10}{b['letters']:>8}{b['mean_words']:>7.0f}{b['mean_claims']:>8.1f}{b['invalid_items']:>9}"
               f"{b['pass_share']:>7.0%}   {dict(sorted(modes.items(), key=lambda kv: -kv[1]))}")
         b["normalised_items"] = int(sum(r["normalised"] for r in d))
+        b["read_by_fallback"] = int(sum(r["fallback"] for r in d))
+        if b["read_by_fallback"]:
+            print(f"    {b['read_by_fallback']} letter(s) read by the fallback extractor after three unusable replies")
         if b["invalid_items"] or b["normalised_items"]:
             print(f"    {b['invalid_items']} extracted item(s) were not valid claims and {b['normalised_items']} were "
                   "repaired by the fixed rules; both are listed in the local file")
@@ -282,7 +288,7 @@ def load_registry_groups(gmap: grp.GroupMap) -> dict[str, str]:
 def score_extractor(provider, letters, gmap, levers, feature_group, name, tokens, failures) -> dict:
     t0 = time.perf_counter()
     per_type = {t: {"gold": 0, "pred": 0, "matched": 0} for t in TYPES}
-    tot_g = tot_p = tot_m = repaired = retried = 0
+    tot_g = tot_p = tot_m = repaired = retried = backed = 0
     rows, failed = [], []
     print(f"\n== Extractor on the {name} letters ({len(letters)} letters, "
           f"{sum(len(g['claims']) for g in letters)} claims)")
@@ -301,6 +307,7 @@ def score_extractor(provider, letters, gmap, levers, feature_group, name, tokens
         tokens["extraction"].append(usage(ex.response))
         repaired += sum(not n.startswith("re-asked") for n in ex.normalised)
         retried += ex.retried
+        backed += ex.fallback
         m, missed, spurious = L.match_claims(ex.letter.claims, item["claims"])
         tot_g, tot_p, tot_m = tot_g + len(item["claims"]), tot_p + len(ex.letter.claims), tot_m + m
         for t in TYPES:
@@ -327,13 +334,14 @@ def score_extractor(provider, letters, gmap, levers, feature_group, name, tokens
                         "of quota); rerun to complete them")
     recall, precision = tot_m / max(tot_g, 1), tot_m / max(tot_p, 1)
     print(f"  claims: recall {recall:.1%}, precision {precision:.1%} ({tot_m} of {tot_g} gold, {tot_p} extracted; "
-          f"{repaired} items repaired by the fixed rules; {retried} letters re-asked after an unusable reply; "
+          f"{repaired} items repaired by the fixed rules; {retried} letters re-asked after an unusable reply, "
+          f"{backed} of them read by the fallback extractor; "
           f"{time.perf_counter() - t0:.0f}s)")
     for t, s in per_type.items():
         if s["gold"] or s["pred"]:
             print(f"    {t:<14} gold {s['gold']:>2}  extracted {s['pred']:>2}  matched {s['matched']:>2}")
     return {"letters": len(letters), "not_extracted": failed, "claims": tot_g, "extracted": tot_p, "matched": tot_m, "recall": recall,
-            "precision": precision, "repaired_items": repaired, "letters_re_asked": retried, "by_type": per_type, "by_letter": rows}
+            "precision": precision, "repaired_items": repaired, "letters_re_asked": retried, "letters_read_by_fallback": backed, "by_type": per_type, "by_letter": rows}
 
 
 def why(exc: Exception) -> str:

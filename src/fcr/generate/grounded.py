@@ -134,6 +134,7 @@ class Attempt:
     extracted_modes: list[str] = field(default_factory=list)   # verifying the claims the extractor reads in the text
     undeclared: list[str] = field(default_factory=list)        # claims in the text that the writer did not declare
     extraction_failed: bool = False                            # the extractor could not read the letter
+    extraction_fallback: bool = False                          # read by the fallback extractor (C21.3)
 
 
 @dataclass
@@ -195,7 +196,7 @@ def write_grounded(provider: LLMProvider, ctx: V.Context, case: V.Case, gcfg: Ge
                 letter, injected = corrupted, True
                 raw_reply = _reply_json(corrupted)
         declared_modes, extracted_modes, undeclared = [], [], []
-        extraction_failed = False
+        extraction_failed = extraction_fallback = False
         if letter is None:
             verdict = None
             problems = [unusable]
@@ -215,6 +216,7 @@ def write_grounded(provider: LLMProvider, ctx: V.Context, case: V.Case, gcfg: Ge
                     # alone and flag it, so C24 can report results with and without such letters (Section 7.3)
                     extraction_failed = True
             if read is not None:
+                extraction_fallback = bool(getattr(read, "fallback", False))
                 read_letter = getattr(read, "letter", read)
                 evidence = list(getattr(read, "evidence", []))
                 xv = V.verify(read_letter, case, ctx, text_in)
@@ -230,7 +232,7 @@ def write_grounded(provider: LLMProvider, ctx: V.Context, case: V.Case, gcfg: Ge
             modes = sorted(set(declared_modes) | set(extracted_modes), key=V.MODES.index)
         att = Attempt(n, passed, modes, problems, repaired, injected,
                       resp.prompt_tokens if resp else 0, resp.completion_tokens if resp else 0,
-                      declared_modes, extracted_modes, undeclared, extraction_failed)
+                      declared_modes, extracted_modes, undeclared, extraction_failed, extraction_fallback)
         attempts.append(att)
         if tracer is not None:
             tracer.decision("verifier", chosen="pass" if att.passed else "fail", alternatives=["pass", "fail"],

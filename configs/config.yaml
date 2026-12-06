@@ -211,19 +211,21 @@ llm:                            # Section 6.3; ported from Project 2 in C2
     # Turns free-text letters (E0, E1) into claim JSON for the verifier.
     # Mechanical, so a smaller model leads.
     extraction:
-      # C21.2: Qwen3-235B-A22B-Instruct-2507 on DeepInfra replaces Gemma 4 31B. Gemma met the C19 exit check, but at
-      # temperature 0 it fell into repetition loops on letters with numbers (a bare -1, an 8,187-digit number), and
-      # two of ten C21 E3 letters stayed unreadable after three tries. Failures that concentrate in the number-heavy
-      # conditions (E0, E3) would bias the comparison, which no retry can repair. Qwen3 Instruct-2507 does not think
-      # (no hidden reasoning to loop), is cheaper, and is a different family from the writer (OpenAI) and from the
-      # grader (Google; Gemma shared its maker with the grader).
-      - provider: deepinfra
-        model: Qwen/Qwen3-235B-A22B-Instruct-2507
-        max_output_tokens: 2048
-        supports_json_mode: true
+      # C21.3: Gemma 4 31B is the extractor again, with Qwen3-235B-A22B-Instruct-2507 as an explicit per-letter
+      # fallback (pin_fallback below). C21.2 had pinned Qwen alone, because Gemma at temperature 0 fell into repetition
+      # loops on number-heavy letters (two of ten C21 E3 letters unreadable after three tries). But Qwen failed the C19
+      # exit check on the held-out letters (recall and precision 79.4%, against Gemma's 97.1%): it reads the letters
+      # without loops and maps reasons to the wrong neighbouring group (income as affordability, a count as a group).
+      # A silent misreading is worse for a measuring instrument than a visible failure, so Gemma reads every letter
+      # it can, and only a letter it cannot read in three tries goes to Qwen. Every such letter is counted and
+      # reported by condition, so C24 can show results with and without them.
       - provider: deepinfra
         model: google/gemma-4-31B-it
         max_output_tokens: 8192
+        supports_json_mode: true
+      - provider: deepinfra
+        model: Qwen/Qwen3-235B-A22B-Instruct-2507
+        max_output_tokens: 2048
         supports_json_mode: true
       - provider: groq
         model: openai/gpt-oss-20b
@@ -265,5 +267,9 @@ llm:                            # Section 6.3; ported from Project 2 in C2
   # tier: 500 requests a day cover C24's grading in about 3 days, and it must stay a different family from the writer.
   pin:
     generation: openai/gpt-oss-120b
-    extraction: Qwen/Qwen3-235B-A22B-Instruct-2507
+    extraction: google/gemma-4-31B-it
     grader: gemini-3.1-flash-lite
+  # C21.3: used only when the caller asks for it (the extractor, for a letter the pinned model cannot read in three
+  # tries). Never a silent switch: each use is counted and reported.
+  pin_fallback:
+    extraction: Qwen/Qwen3-235B-A22B-Instruct-2507

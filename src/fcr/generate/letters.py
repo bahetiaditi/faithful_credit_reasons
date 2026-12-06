@@ -145,6 +145,7 @@ class Extraction:
     normalised: list[str] = field(default_factory=list)     # items repaired by the fixed rules in parse_claims
     response: LLMResponse | None = None
     retried: bool = False                                   # the first reply was unusable and was re-asked (C20.4)
+    fallback: bool = False                                  # read by the fallback extractor (C21.3)
 
 
 # The keys each claim type takes; anything else the extractor sends is dropped (it fills unused keys with "unknown").
@@ -262,36 +263,58 @@ def _unusable(obj: Any, letter: str) -> str:
     return ""
 
 
+def _read(provider: LLMProvider, system: str, user: str, letter: str, fallback: bool) -> tuple[Any, LLMResponse, bool, bool]:
+    """Up to three tries with one model: as asked, re-asked with a note, then re-asked at a low temperature.
+    Returns (reply, response, re-asked, re-asked warm); raises StructuredOutputError if all three are unusable."""
+    from fcr.llm.structured import StructuredOutputError
+
+    kw = {"fallback": True} if fallback else {}
+    obj, resp = provider.complete_json(system, user, role=Role.EXTRACTION, repair_truncation=False, **kw)
+    why = _unusable(obj, letter)
+    if not why:
+        return obj, resp, False, False
+    obj, resp = provider.complete_json(system, user + RETRY_NOTE.format(why=why), role=Role.EXTRACTION,
+                                       repair_truncation=False, **kw)
+    why = _unusable(obj, letter)
+    if not why or _claim_list(obj):
+        return obj, resp, True, False
+    # C21: a repetition loop at temperature 0 repeats on the same prompt; one last try at a low temperature
+    # breaks it. Recorded in the notes, so its rate is reported with the re-asks.
+    obj, resp = provider.complete_json(system, user + RETRY_NOTE.format(why=why), role=Role.EXTRACTION,
+                                       repair_truncation=False, temperature=TEMPERATURE_RETRY, **kw)
+    why = _unusable(obj, letter)
+    if why and not _claim_list(obj):
+        raise StructuredOutputError(f"extractor reply unusable three times: {why}", str(obj)[:200])
+    return obj, resp, True, True
+
+
 def extract(provider: LLMProvider, letter: str, gmap: grp.GroupMap, levers: list[rec.Lever],
             features: list[ShownFeature], feature_group: dict[str, str] | None = None) -> Extraction:
-    """One extraction, re-asked once with a note when the reply is unusable. A reply still unusable after that
-    raises StructuredOutputError: the letter counts as not extracted, never as a letter with no claims."""
+    """One extraction, re-asked when the reply is unusable (see _read). If the pinned extractor still cannot read
+    the letter and a fallback extractor is pinned (C21.3), the fallback reads it, with the same three tries, and the
+    extraction is marked; otherwise StructuredOutputError: the letter counts as not extracted, never as a letter
+    with no claims."""
     from fcr.llm.structured import StructuredOutputError
 
     system, user = extraction_prompt(letter, gmap, levers, features)
-    obj, resp = provider.complete_json(system, user, role=Role.EXTRACTION, repair_truncation=False)
-    why = _unusable(obj, letter)
-    retried = bool(why)
-    retried_warm = False
-    if why:
-        obj, resp = provider.complete_json(system, user + RETRY_NOTE.format(why=why), role=Role.EXTRACTION,
-                                           repair_truncation=False)
-        why = _unusable(obj, letter)
-        if why and not _claim_list(obj):
-            # C21: a repetition loop at temperature 0 repeats on the same prompt; one last try at a low temperature
-            # breaks it. Recorded in the notes, so its rate is reported with the re-asks.
-            obj, resp = provider.complete_json(system, user + RETRY_NOTE.format(why=why), role=Role.EXTRACTION,
-                                               repair_truncation=False, temperature=TEMPERATURE_RETRY)
-            why = _unusable(obj, letter)
-            if why and not _claim_list(obj):
-                raise StructuredOutputError(f"extractor reply unusable three times: {why}", str(obj)[:200])
-            retried_warm = True
+    used_fallback = False
+    try:
+        obj, resp, retried, warm = _read(provider, system, user, letter, fallback=False)
+    except StructuredOutputError:
+        backup = getattr(provider, "fallback_model", lambda role: None)(Role.EXTRACTION)
+        if not backup:
+            raise
+        obj, resp, retried, warm = _read(provider, system, user, letter, fallback=True)
+        used_fallback = True
     claims, ev, rejected, notes = parse_claims(obj, levers, feature_group)
     if retried:
         notes = ["re-asked once: the first reply was unusable"] + notes
-    if retried_warm:
+    if warm:
         notes = [f"re-asked again at temperature {TEMPERATURE_RETRY}: the second reply was unusable too"] + notes
-    return Extraction(Letter(text=letter, claims=claims), ev, rejected, notes, resp, retried)
+    if used_fallback:
+        notes = [f"re-asked: read by the fallback extractor {resp.model} after three unusable replies"] + notes
+    return Extraction(Letter(text=letter, claims=claims), ev, rejected, notes, resp, retried or used_fallback,
+                      used_fallback)
 
 
 # --- extractor accuracy ---------------------------------------------------------------------------------------------

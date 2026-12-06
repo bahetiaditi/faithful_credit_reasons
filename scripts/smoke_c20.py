@@ -138,6 +138,7 @@ def main() -> int:
                      "first_declared": o.attempts[0].declared_modes, "first_extracted": o.attempts[0].extracted_modes,
                      "undeclared": sum(len(a.undeclared) for a in o.attempts),
                      "unextracted": sum(a.extraction_failed for a in o.attempts),
+                     "by_fallback": sum(a.extraction_fallback for a in o.attempts),
                      "words": len(o.letter.text.split()), "claims": len(o.letter.claims)})
         out.append({"applicant": k, "letter": o.letter.text, "fallback": o.fallback,
                     "claims": [c.model_dump(exclude_none=True) for c in o.letter.claims],
@@ -168,6 +169,7 @@ def main() -> int:
                    "first_attempt_modes_extracted": extracted_only,
                    "undeclared_claims": int(sum(r["undeclared"] for r in rows)),
                    "attempts_not_extracted": int(sum(r["unextracted"] for r in rows)),
+                   "attempts_read_by_fallback_extractor": int(sum(r["by_fallback"] for r in rows)),
                    "mean_words": float(np.mean([r["words"] for r in rows])),
                    "directions_offered": offered, "directions_offered_by_map_only": by_map}
         print(f"  first-attempt pass {summary['first_pass']:.0%}, final pass {summary['final_pass']:.0%}; "
@@ -177,7 +179,8 @@ def main() -> int:
         print(f"    judged on the declared claims: {declared_only or 'none'}; on the claims read from the text: "
               f"{extracted_only or 'none'}; claims in the text but not declared, all attempts: "
               f"{summary['undeclared_claims']}; attempts the extractor could not read (judged on declared claims "
-              f"only): {summary['attempts_not_extracted']}")
+              f"only): {summary['attempts_not_extracted']}; attempts read by the fallback extractor: "
+              f"{summary['attempts_read_by_fallback_extractor']}")
         print(f"  directions offered to the writer: {offered} of {4 * len(pick)} reasons, each in fixed words "
               f"(configs/generation.yaml); {by_map} of those only by the map's declared direction")
         if summary["final_pass"] < 1.0:
