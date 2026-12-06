@@ -1,5 +1,5 @@
 {
- "commit": "ab25b73",
+ "commit": "2a5b484",
  "mode": "LOCAL (50k sample)",
  "offline": false,
  "model_source": "/Users/aditibaheti/Downloads/fcr-models-dataset/models/g2.txt",
@@ -9,26 +9,38 @@
  "exit_checks": {
   "regeneration_triggered": true,
   "fallback_fired_and_passed": true,
-  "trace_retries": 3,
-  "trace_fallbacks": 1
+  "trace_retries": 4,
+  "trace_fallbacks": 2
  },
  "e2_dev": {
   "applicants": 10,
-  "first_pass": 1.0,
+  "first_pass": 0.5,
   "final_pass": 1.0,
-  "regenerations": 0,
-  "fallbacks": 0,
-  "first_attempt_modes": {},
-  "mean_words": 78.4,
-  "directions_offered": 37,
+  "regenerations": 8,
+  "fallbacks": 3,
+  "first_attempt_modes": {
+   "sign_error": 4,
+   "omission": 1,
+   "fabrication": 1
+  },
+  "first_attempt_modes_declared": {},
+  "first_attempt_modes_extracted": {
+   "sign_error": 4,
+   "omission": 1,
+   "fabrication": 1
+  },
+  "undeclared_claims": 11,
+  "attempts_not_extracted": 0,
+  "mean_words": 73.7,
+  "directions_offered": 23,
   "directions_offered_by_map_only": 3
  },
  "tokens": {
-  "prompt": 578.9,
-  "completion": 1393.1,
-  "calls": 10
+  "prompt": 759.7222222222222,
+  "completion": 1258.4444444444443,
+  "calls": 18
  },
- "deepinfra_usd": 0.003075731,
- "elapsed_s": 334.5,
+ "deepinfra_usd": 0.015669824,
+ "elapsed_s": 653.2,
  "failures": []
 }
