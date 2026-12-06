@@ -83,3 +83,32 @@ The letter:
 <<<
 {letter}
 >>>"""
+
+
+# --- E2 and E3 (C20, C21): grounded letters that return their own claims ------------------------------------------
+
+E2_HEADER = (
+    "An application for credit was declined by our credit model.\n\n"
+    "The model's reasons for this decision, most important first. They come from an attribution of the model's "
+    "score and are the only reasons you may give. The id in brackets is for your claims, not for the letter:"
+)
+
+E2_OUTPUT = """Reply with JSON only, in this form:
+{{"letter": "<the letter text>", "claims": [<one object per claim the letter makes>]}}
+
+Each claim's "type" is one of "factor", "rank", "direction", "recourse", "other_factors", with only these keys:
+  {{"type": "rank", "group": "<id>", "rank": 1}}             the reason the letter calls the main one
+  {{"type": "factor", "group": "<id>"}}                        every other reason the letter gives
+  {{"type": "direction", "group": "<id>", "direction": "too_high" or "too_low"}}   only where allowed above
+  {{"type": "recourse", "lever": "<id>", "value": <number>}}  only for a change offered below, with its amount
+  {{"type": "other_factors"}}                                  if the letter says other information contributed
+The letter must make exactly the claims listed: nothing in the letter that is not a claim, no claim that is not in
+the letter. Do not write the ids, or any number that is not given above, in the letter."""
+
+REGENERATE = """Your previous reply was:
+<<<
+{previous}
+>>>
+A verifier checked it against the model and found these problems:
+{problems}
+Write a corrected reply that fixes every problem, in the same JSON form."""

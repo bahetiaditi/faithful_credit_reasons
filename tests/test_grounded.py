@@ -1,0 +1,119 @@
+"""C20: the E2 verify-and-regenerate loop on the hand-built applicant of test_verifier.py."""
+
+import json
+
+import numpy as np
+import pytest
+
+from fcr.config import load_config
+from fcr.explain import groups as grp
+from fcr.explain import recourse as rec
+from fcr.generate import grounded as G
+from fcr.generate.letters import GenerationConfig
+from fcr.llm.cache import PromptCache
+from fcr.llm.provider import LLMProvider
+from fcr.llm.rate_limit import ModelLimits, QuotaLedger
+from fcr.llm.tracer import TraceReader, Tracer
+from fcr.verify import verifier as V
+from fcr.verify.claims import Letter
+
+GOOD = {"letter": "We cannot approve your application. The main reason is the amount and terms of the credit you "
+                  "applied for. The amount of debt you currently owe, how late your payments have been and your "
+                  "recent credit applications also counted. Other information in your credit file also contributed.",
+        "claims": [{"type": "rank", "group": "requested_credit", "rank": 1}, {"type": "factor", "group": "existing_debt"},
+                   {"type": "factor", "group": "payment_delays"}, {"type": "factor", "group": "recent_enquiries"},
+                   {"type": "other_factors"}]}
+FABRICATED = {**GOOD, "claims": GOOD["claims"] + [{"type": "factor", "group": "credit_history"}]}
+
+
+@pytest.fixture(scope="module")
+def world():
+    import test_verifier as T
+    gmap = grp.GroupMap.model_validate({
+        "groups": [{"id": g, "customer_label": lab, "analyst_label": g, "direction": d, "mutability": m,
+                    "customer_nameable": n} for g, lab, d, m, n, _ in T.GROUPS],
+        "rules": [{"group": g, "features": f} for g, *_, f in T.GROUPS]})
+    a = grp.assign(gmap, T.FEATS, {})
+    cfg = rec.RecourseConfig(bounds={"low": 0.05, "high": 0.95}, grid_points=11, bisection_steps=7,
+                             pair_grid_points=6, max_levers=2, levers=[T.LOAN, T.DEBT])
+    sp = rec.build_space(cfg, T.FEATS, [], T.X, {"smaller_loan": 200.0, "pay_down_debt": 0.0})
+    ctx = V.Context(gmap, a, np.ones(len(T.FEATS), dtype=bool), T.score, T.THRESHOLD, V.VerifierConfig.load(), sp)
+    gphi = grp.group_attributions(T.X * T.COEF, a)[0]
+    return ctx, V.Case.build(ctx, T.X[0], 0, gphi)
+
+
+class Scripted:
+    name = "fake"
+
+    def __init__(self, replies):
+        self.replies, self.prompts = list(replies), []
+
+    def complete(self, spec, system, user, temperature, max_output_tokens, json_mode):
+        self.prompts.append(user)
+        reply = self.replies.pop(0)
+        text = reply if isinstance(reply, str) else json.dumps(reply)
+        return text, 100, 50
+
+
+def provider_with(tmp_path, replies):
+    cfg = load_config()
+    fake = Scripted(replies)
+    limits = {m.model: ModelLimits() for chain in cfg.llm.roles.values() for m in chain}
+    p = LLMProvider(cfg.llm, backends={"groq": fake, "gemini": fake, "deepinfra": fake},
+                    ledger=QuotaLedger(tmp_path / "l.json", limits), cache=PromptCache(tmp_path / "c", enabled=False))
+    return p, fake
+
+
+def test_reasons_and_directions_offered_to_the_writer(world):
+    ctx, case = world
+    lines = G.reason_lines(ctx, case)
+    assert [r.group for r in lines] == case.named
+    assert {r.group: r.direction for r in lines}["existing_debt"] == "too_high"
+    text = G.e2_input(lines, True)
+    assert "1. [requested_credit]" in text and "you may say the applicant's value was too high" in text
+    assert "cannot be described to the applicant" in text and "Offer no change" in text
+
+
+def test_a_valid_first_reply_passes_without_regeneration(world, tmp_path):
+    ctx, case = world
+    provider, fake = provider_with(tmp_path, [GOOD])
+    o = G.write_grounded(provider, ctx, case, GenerationConfig.load(), {})
+    assert o.first_pass and not o.fallback and o.regenerations == 0 and o.verdict.passed
+
+
+def test_a_failed_reply_is_sent_back_with_the_verifiers_findings(world, tmp_path):
+    ctx, case = world
+    provider, fake = provider_with(tmp_path, [{"claims": []}, FABRICATED, GOOD])
+    tracer = Tracer(tmp_path / "t")
+    o = G.write_grounded(provider, ctx, case, GenerationConfig.load(), {}, tracer=tracer)
+    tracer.close()
+    assert [a.passed for a in o.attempts] == [False, False, True] and not o.fallback
+    assert o.attempts[0].modes == ["unparseable"] and o.attempts[1].modes == ["fabrication"]
+    assert "credit_history is not in the applicant's true adverse set" in fake.prompts[2]
+    assert "Your previous reply was" in fake.prompts[2] and "Your previous reply" not in fake.prompts[0]
+    chosen = [e["payload"]["chosen"] for e in TraceReader.load(tracer.path).decisions("regenerate")]
+    assert chosen == ["retry", "retry"]
+
+
+def test_an_injected_failure_triggers_a_regeneration(world, tmp_path):
+    ctx, case = world
+    provider, _ = provider_with(tmp_path, [GOOD, GOOD])
+
+    def inject(n, letter):
+        return Letter(text=letter.text + " Your age was also considered.", claims=letter.claims) if n == 0 else None
+
+    o = G.write_grounded(provider, ctx, case, GenerationConfig.load(), {}, inject=inject)
+    assert o.attempts[0].injected and o.attempts[0].modes == ["prohibited_attribute"]
+    assert o.attempts[1].passed and not o.fallback
+
+
+def test_the_template_is_sent_when_every_attempt_fails(world, tmp_path):
+    ctx, case = world
+    provider, _ = provider_with(tmp_path, [FABRICATED] * 3)
+    tracer = Tracer(tmp_path / "t")
+    o = G.write_grounded(provider, ctx, case, GenerationConfig.load(), {}, tracer=tracer)
+    tracer.close()
+    assert o.fallback and len(o.attempts) == 3 and o.verdict.passed
+    assert o.letter.text.startswith("Thank you for your application.")
+    chosen = [e["payload"]["chosen"] for e in TraceReader.load(tracer.path).decisions("regenerate")]
+    assert chosen == ["retry", "retry", "template_fallback"]
