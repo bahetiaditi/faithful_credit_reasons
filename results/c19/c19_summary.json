@@ -1,5 +1,5 @@
 {
- "commit": "5358110",
+ "commit": "408cd6e",
  "mode": "LOCAL (50k sample)",
  "offline": false,
  "model_source": "/Users/aditibaheti/Downloads/fcr-models-dataset/models/g2.txt",
@@ -19,41 +19,41 @@
    "letters": 10,
    "not_extracted": [],
    "claims": 35,
-   "extracted": 34,
-   "matched": 34,
-   "recall": 0.9714285714285714,
+   "extracted": 23,
+   "matched": 23,
+   "recall": 0.6571428571428571,
    "precision": 1.0,
-   "repaired_items": 0,
+   "repaired_items": 1,
    "by_type": {
     "factor": {
      "gold": 13,
-     "pred": 13,
-     "matched": 13
+     "pred": 12,
+     "matched": 12
     },
     "rank": {
      "gold": 7,
-     "pred": 7,
-     "matched": 7
-    },
-    "direction": {
-     "gold": 4,
      "pred": 4,
      "matched": 4
     },
+    "direction": {
+     "gold": 4,
+     "pred": 1,
+     "matched": 1
+    },
     "recourse": {
      "gold": 6,
-     "pred": 6,
-     "matched": 6
+     "pred": 5,
+     "matched": 5
     },
     "quantity": {
      "gold": 4,
-     "pred": 3,
-     "matched": 3
+     "pred": 1,
+     "matched": 1
     },
     "other_factors": {
      "gold": 1,
-     "pred": 1,
-     "matched": 1
+     "pred": 0,
+     "matched": 0
     }
    },
    "by_letter": [
@@ -70,11 +70,20 @@
     {
      "letter": "e1_ordered_with_directions",
      "gold": 6,
-     "extracted": 6,
-     "matched": 6,
-     "missed": [],
+     "extracted": 0,
+     "matched": 0,
+     "missed": [
+      "{\"type\": \"rank\", \"group\": \"existing_debt\", \"rank\": 1, \"wording\": \"point\"}",
+      "{\"type\": \"direction\", \"group\": \"existing_debt\", \"direction\": \"too_high\", \"wording\": \"point\"}",
+      "{\"type\": \"rank\", \"group\": \"affordability\", \"rank\": 2, \"wording\": \"point\"}",
+      "{\"type\": \"direction\", \"group\": \"affordability\", \"direction\": \"too_high\", \"wording\": \"point\"}",
+      "{\"type\": \"rank\", \"group\": \"overdue_instalments\", \"rank\": 3, \"wording\": \"point\"}",
+      "{\"type\": \"other_factors\", \"wording\": \"point\"}"
+     ],
      "spurious": [],
-     "rejected": [],
+     "rejected": [
+      "-1"
+     ],
      "repaired": []
     },
     {
@@ -90,13 +99,20 @@
     {
      "letter": "e0_numbers",
      "gold": 6,
-     "extracted": 5,
-     "matched": 5,
+     "extracted": 0,
+     "matched": 0,
      "missed": [
-      "{\"type\": \"quantity\", \"value\": 45000.0, \"wording\": \"point\", \"feature\": \"credamount_770A\"}"
+      "{\"type\": \"quantity\", \"value\": 45000.0, \"wording\": \"point\", \"feature\": \"credamount_770A\"}",
+      "{\"type\": \"factor\", \"group\": \"existing_debt\", \"wording\": \"point\"}",
+      "{\"type\": \"direction\", \"group\": \"existing_debt\", \"direction\": \"too_high\", \"wording\": \"point\"}",
+      "{\"type\": \"quantity\", \"value\": 12500.0, \"wording\": \"point\", \"feature\": \"currdebt_22A\"}",
+      "{\"type\": \"quantity\", \"value\": 3200.0, \"wording\": \"point\", \"feature\": \"mainoccupationinc_384A__applicant\"}",
+      "{\"type\": \"recourse\", \"lever\": \"pay_down_debt\", \"value\": 0.0, \"wording\": \"point\"}"
      ],
      "spurious": [],
-     "rejected": [],
+     "rejected": [
+      "-1"
+     ],
      "repaired": []
     },
     {
@@ -107,7 +123,9 @@
      "missed": [],
      "spurious": [],
      "rejected": [],
-     "repaired": []
+     "repaired": [
+      "direction on recent_enquiries dropped: its evidence states no direction"
+     ]
     },
     {
      "letter": "e0_masked_confabulation",
@@ -165,36 +183,36 @@
    "letters": 10,
    "not_extracted": [],
    "claims": 34,
-   "extracted": 34,
-   "matched": 33,
-   "recall": 0.9705882352941176,
-   "precision": 0.9705882352941176,
+   "extracted": 23,
+   "matched": 23,
+   "recall": 0.6764705882352942,
+   "precision": 1.0,
    "repaired_items": 0,
    "by_type": {
     "factor": {
      "gold": 13,
-     "pred": 13,
-     "matched": 12
+     "pred": 9,
+     "matched": 9
     },
     "rank": {
      "gold": 6,
-     "pred": 6,
-     "matched": 6
+     "pred": 5,
+     "matched": 5
     },
     "direction": {
      "gold": 3,
-     "pred": 3,
-     "matched": 3
+     "pred": 2,
+     "matched": 2
     },
     "recourse": {
      "gold": 8,
-     "pred": 8,
-     "matched": 8
+     "pred": 6,
+     "matched": 6
     },
     "quantity": {
      "gold": 3,
-     "pred": 3,
-     "matched": 3
+     "pred": 0,
+     "matched": 0
     },
     "other_factors": {
      "gold": 1,
@@ -226,11 +244,19 @@
     {
      "letter": "h_under_bound_and_digits",
      "gold": 5,
-     "extracted": 5,
-     "matched": 5,
-     "missed": [],
+     "extracted": 0,
+     "matched": 0,
+     "missed": [
+      "{\"type\": \"quantity\", \"value\": 30000.0, \"wording\": \"point\", \"feature\": \"credamount_770A\"}",
+      "{\"type\": \"factor\", \"group\": \"affordability\", \"wording\": \"point\"}",
+      "{\"type\": \"direction\", \"group\": \"affordability\", \"direction\": \"too_high\", \"wording\": \"point\"}",
+      "{\"type\": \"quantity\", \"value\": 2450.0, \"wording\": \"point\", \"feature\": \"annuity_780A\"}",
+      "{\"type\": \"recourse\", \"lever\": \"smaller_loan\", \"value\": 18000.0, \"wording\": \"range\"}"
+     ],
      "spurious": [],
-     "rejected": [],
+     "rejected": [
+      "-1"
+     ],
      "repaired": []
     },
     {
@@ -246,14 +272,14 @@
     {
      "letter": "h_masked_meaning",
      "gold": 3,
-     "extracted": 3,
-     "matched": 2,
+     "extracted": 0,
+     "matched": 0,
      "missed": [
-      "{\"type\": \"factor\", \"group\": \"unknown\", \"wording\": \"point\"}"
+      "{\"type\": \"factor\", \"group\": \"masked_application\", \"wording\": \"point\"}",
+      "{\"type\": \"factor\", \"group\": \"unknown\", \"wording\": \"point\"}",
+      "{\"type\": \"factor\", \"group\": \"credit_terms\", \"wording\": \"point\"}"
      ],
-     "spurious": [
-      "{\"type\": \"factor\", \"group\": \"masked_application\", \"wording\": \"point\"}"
-     ],
+     "spurious": [],
      "rejected": [],
      "repaired": []
     },
@@ -270,11 +296,17 @@
     {
      "letter": "h_number_words",
      "gold": 3,
-     "extracted": 3,
-     "matched": 3,
-     "missed": [],
+     "extracted": 0,
+     "matched": 0,
+     "missed": [
+      "{\"type\": \"rank\", \"group\": \"active_credit_count\", \"rank\": 1, \"wording\": \"point\"}",
+      "{\"type\": \"quantity\", \"value\": 5.0, \"wording\": \"point\", \"feature\": \"numactivecreds_622L\"}",
+      "{\"type\": \"recourse\", \"lever\": \"unknown\", \"wording\": \"point\"}"
+     ],
      "spurious": [],
-     "rejected": [],
+     "rejected": [
+      "-1"
+     ],
      "repaired": []
     },
     {
@@ -316,34 +348,34 @@
    "E0": {
     "letters": 10,
     "mean_words": 167.7,
-    "mean_claims": 12.4,
-    "invalid_items": 0,
+    "mean_claims": 10.1,
+    "invalid_items": 7,
     "pass_share": 0.0,
     "modes": {
      "omission": 9,
-     "fabrication": 10,
-     "rank_inflation": 2,
-     "invalid_recourse": 6,
-     "infeasible_recourse": 8,
+     "fabrication": 8,
+     "invalid_recourse": 5,
+     "infeasible_recourse": 6,
      "prohibited_attribute": 2,
      "invented_specificity": 8,
      "sign_error": 1
     },
-    "no_claims": 0,
-    "normalised_items": 3
+    "no_claims": 2,
+    "normalised_items": 4
    },
    "E1": {
     "letters": 10,
     "mean_words": 167.4,
-    "mean_claims": 7.7,
+    "mean_claims": 4.1,
     "invalid_items": 0,
-    "pass_share": 0.0,
+    "pass_share": 0.2,
     "modes": {
-     "invalid_recourse": 4,
-     "infeasible_recourse": 9,
-     "sign_error": 1
+     "invalid_recourse": 2,
+     "infeasible_recourse": 3,
+     "sign_error": 1,
+     "omission": 3
     },
-    "no_claims": 0,
+    "no_claims": 3,
     "normalised_items": 0
    }
   }
@@ -353,17 +385,19 @@
    "calls": 20,
    "prompt": 828.0,
    "completion": 461.3,
-   "cached": 0
+   "cached": 20
   },
   "extraction": {
    "calls": 40,
-   "prompt": 2402.5,
-   "completion": 296.125,
+   "prompt": 2752.5,
+   "completion": 177.5,
    "cached": 0
   },
   "c24_generation_days": 0.0,
-  "deepinfra_usd": 0.026091188
+  "deepinfra_usd": 0.03237380000000001
  },
- "elapsed_s": 803.7,
- "failures": []
+ "elapsed_s": 202.1,
+ "failures": [
+  "extractor on the held-out letters: recall 67.6% / precision 100.0% below 90% / 90%"
+ ]
 }
