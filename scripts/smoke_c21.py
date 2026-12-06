@@ -37,6 +37,7 @@ from fcr.generate import letters as L
 from fcr.generate.letters import GenerationConfig
 from fcr.llm.provider import LLMProvider, Role
 from fcr.llm.rate_limit import QuotaExhausted
+from fcr.llm.structured import StructuredOutputError
 from fcr.models.runs import mode_from_args, open_run
 from fcr.models.suite import PRODUCTION
 from fcr.runinfo import git_commit, peak_rss_gb
@@ -83,7 +84,7 @@ def main() -> int:
     print(f"  recourse search (C16) on {dev.es.rows.height:,} rejected applicants in {time.perf_counter() - t0:.0f}s")
 
     t0 = time.perf_counter()
-    rows, out, not_written = [], [], []
+    rows, out, not_written, unread = [], [], [], []
     checked = valid = 0
     for k, i in enumerate(pick, 1):
         case = dev.case(i)
@@ -97,7 +98,12 @@ def main() -> int:
             not_written.append(f"#{k}: {str(exc)[-100:]}")
             continue
         offered = [c for c in o.letter.claims if c.type == "recourse"]
-        read = [] if o.fallback else [c for c in extract(o.letter.text).letter.claims if c.type == "recourse"]
+        read = []
+        if not o.fallback:
+            try:
+                read = [c for c in extract(o.letter.text).letter.claims if c.type == "recourse"]
+            except StructuredOutputError as exc:
+                unread.append(f"#{k}: {exc}")
         for c in offered + read:
             checked += 1
             mode_, _, _ = V.check_recourse(dev.ctx, case, c)
@@ -118,6 +124,8 @@ def main() -> int:
         print(f"  NOT WRITTEN {f}")
     if not_written:
         failures.append(f"{len(not_written)} E3 letters could not be written (provider unavailable or out of quota)")
+    for f in unread:
+        print(f"  FINAL LETTER NOT EXTRACTED {f} (its recourse checked on the declared claims only)")
     summary = {}
     if n:
         first_modes: dict[str, int] = {}
@@ -133,6 +141,7 @@ def main() -> int:
                    "letters_offering_recourse": offering, "recourse_offers": offers,
                    "untied_offers": int(sum(r["untied_offers"] for r in rows)),
                    "recourse_claims_checked": checked, "recourse_claims_valid": valid,
+                   "final_letters_not_extracted": len(unread),
                    "first_pass": float(np.mean([r["first_pass"] for r in rows])),
                    "final_pass": float(np.mean([r["final_pass"] for r in rows])),
                    "regenerations": int(sum(r["regenerations"] for r in rows)),

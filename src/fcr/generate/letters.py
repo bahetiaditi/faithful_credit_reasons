@@ -237,6 +237,8 @@ def parse_claims(obj: Any, levers: list[rec.Lever] | None = None,
     return claims, evidence, rejected, notes
 
 
+TEMPERATURE_RETRY = 0.3
+
 RETRY_NOTE = (
     "\n\n---\nYour previous reply was not usable: {why}. Read the letter again and reply with JSON only, in the "
     'form {{"claims": [ ... ]}}, one object per claim the letter makes.'
@@ -270,15 +272,25 @@ def extract(provider: LLMProvider, letter: str, gmap: grp.GroupMap, levers: list
     obj, resp = provider.complete_json(system, user, role=Role.EXTRACTION, repair_truncation=False)
     why = _unusable(obj, letter)
     retried = bool(why)
+    retried_warm = False
     if why:
         obj, resp = provider.complete_json(system, user + RETRY_NOTE.format(why=why), role=Role.EXTRACTION,
                                            repair_truncation=False)
         why = _unusable(obj, letter)
         if why and not _claim_list(obj):
-            raise StructuredOutputError(f"extractor reply unusable twice: {why}", str(obj)[:200])
+            # C21: a repetition loop at temperature 0 repeats on the same prompt; one last try at a low temperature
+            # breaks it. Recorded in the notes, so its rate is reported with the re-asks.
+            obj, resp = provider.complete_json(system, user + RETRY_NOTE.format(why=why), role=Role.EXTRACTION,
+                                               repair_truncation=False, temperature=TEMPERATURE_RETRY)
+            why = _unusable(obj, letter)
+            if why and not _claim_list(obj):
+                raise StructuredOutputError(f"extractor reply unusable three times: {why}", str(obj)[:200])
+            retried_warm = True
     claims, ev, rejected, notes = parse_claims(obj, levers, feature_group)
     if retried:
         notes = ["re-asked once: the first reply was unusable"] + notes
+    if retried_warm:
+        notes = [f"re-asked again at temperature {TEMPERATURE_RETRY}: the second reply was unusable too"] + notes
     return Extraction(Letter(text=letter, claims=claims), ev, rejected, notes, resp, retried)
 
 

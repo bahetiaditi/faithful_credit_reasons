@@ -299,7 +299,7 @@ def score_extractor(provider, letters, gmap, levers, feature_group, name, tokens
             print(f"  {item['id']:<36} NOT EXTRACTED: {why(exc)}")
             continue
         tokens["extraction"].append(usage(ex.response))
-        repaired += len(ex.normalised) - ex.retried
+        repaired += sum(not n.startswith("re-asked") for n in ex.normalised)
         retried += ex.retried
         m, missed, spurious = L.match_claims(ex.letter.claims, item["claims"])
         tot_g, tot_p, tot_m = tot_g + len(item["claims"]), tot_p + len(ex.letter.claims), tot_m + m

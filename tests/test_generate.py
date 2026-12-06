@@ -273,7 +273,7 @@ def test_an_unusable_extraction_is_re_asked_once(tmp_path, gmap):
 
 def test_an_extraction_unusable_twice_is_not_extracted(tmp_path, gmap):
     from fcr.llm.structured import StructuredOutputError
-    provider, _ = _provider(tmp_path, ["-1", "-1"])
+    provider, _ = _provider(tmp_path, ["-1", "-1", "-1"])
     with pytest.raises(StructuredOutputError):
         L.extract(provider, LONG, gmap, rec.RecourseConfig.load().levers, [])
 
@@ -282,3 +282,11 @@ def test_a_short_letter_may_make_no_claims(tmp_path, gmap):
     provider, _ = _provider(tmp_path, ['{"claims": []}'])
     ex = L.extract(provider, "We cannot approve your application.", gmap, rec.RecourseConfig.load().levers, [])
     assert not ex.retried and ex.letter.claims == []
+
+
+def test_a_third_try_runs_warm_when_two_replies_are_unusable(tmp_path, gmap):
+    good = json.dumps({"claims": [{"type": "rank", "group": "payment_delays", "rank": 1}]})
+    provider, fake = _provider(tmp_path, ["-1", "-1", good])
+    ex = L.extract(provider, LONG, gmap, rec.RecourseConfig.load().levers, [])
+    assert [c.group for c in ex.letter.claims] == ["payment_delays"]
+    assert any("temperature" in n for n in ex.normalised)
