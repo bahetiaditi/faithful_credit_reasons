@@ -84,6 +84,8 @@ EXPLAIN_INPUTS = {
     "c17": _EXPLAIN + ["configs/recourse.yaml"],
     "c17_1": _EXPLAIN,
     "c18": _EXPLAIN + ["configs/recourse.yaml", "configs/verifier.yaml", "src/fcr/verify", "src/fcr/generate"],
+    "c23": _EXPLAIN + ["src/fcr/eval/llm_set.py"],
+    "c23_1": _EXPLAIN + ["configs/recourse.yaml"],
 }
 
 

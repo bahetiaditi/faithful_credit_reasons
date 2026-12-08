@@ -3,6 +3,12 @@
     python scripts/smoke_c17.py                 # on Kaggle: fcr-build output + the models Dataset (about 3-4 hours)
     python scripts/smoke_c17.py --local [--seeds 2 --draws 2]
     python scripts/smoke_c17.py --synthetic
+    python scripts/smoke_c17.py --test-weeks    # C23.1, on Kaggle: claim 3 on the test weeks (the final run)
+
+With --test-weeks (C23.1) the applicants are up to 5,000 rejected TEST-week applicants (same seeded draw), read through
+fcr.models.runs.open_final; everything else, the models, seeds, draws, references and the rule, is unchanged. It is
+part of the one-time final evaluation: on Kaggle it refuses if results/c23_1 is already committed, unless
+FCR_C23_RERUN=1 (an interrupted or failed run). Writes c23_1_results.zip with c23_1_summary.json in place of c17's.
 
 The applicants are C14-C16's 5,000 rejected validation applicants (fingerprint checked against results/c16).
 Test weeks are never read. The reference rows are production G2's R-all and R-approved (C14 fingerprints), held
@@ -39,6 +45,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import os
 import shutil
 import sys
 import time
@@ -59,7 +66,7 @@ from fcr.explain.reference import LABELS, NAMES
 from fcr.explain.treeshap import Ensemble, interventional_shap
 from fcr.models import gbm, monotone
 from fcr.models.guard import assert_no_test
-from fcr.models.runs import mode_from_args, open_run
+from fcr.models.runs import mode_from_args, open_final, open_run
 from fcr.models.suite import QUICK, load_suite
 from fcr.runinfo import git_commit, peak_rss_gb
 
@@ -79,12 +86,27 @@ def main() -> int:
     mode.add_argument("--local", action="store_true")
     parser.add_argument("--seeds", type=int, help="refits per model (default evaluation.stability_seeds)")
     parser.add_argument("--draws", type=int, help="perturbation draws (default evaluation.stability_seeds)")
+    parser.add_argument("--test-weeks", action="store_true", help="C23.1: explain rejected test-week applicants")
     args = parser.parse_args()
     started = time.perf_counter()
-    run = open_run(load_config(), mode_from_args(args))
+    on_test = args.test_weeks
+    tag = "c23_1" if on_test else "c17"
+    rerun = os.environ.get("FCR_C23_RERUN", "").strip() == "1"
+    if on_test and mode_from_args(args) == "real" and (repo_root() / "results/c23_1/c23_1_summary.json").is_file() \
+            and not rerun:
+        print("results/c23_1 is committed: claim 3 has been run on the test weeks once already (Section 7.5). "
+              "Set FCR_C23_RERUN=1 only to repeat an interrupted or failed run.")
+        return 1
+    if on_test:
+        fr = open_final(load_config(), mode_from_args(args))
+        run = fr.run if fr is not None else None
+    else:
+        run = open_run(load_config(), mode_from_args(args))
     if run is None:
         return 1
     cfg, table, train, validation = run.cfg, run.table, run.train, run.validation
+    explained_split = fr.test if on_test else validation
+    weeks = "test" if on_test else "validation"
     for frame in (train, validation):
         assert_no_test(frame, cfg)
     real = run.label.startswith("REAL")
@@ -109,10 +131,10 @@ def main() -> int:
         print(f"  NOTE: {', '.join(suite.fitted_here)} fitted quickly here (no saved model); numbers exercise the code only")
 
     # --- the applicants and the fixed references (production G2's, as in C14-C16) ---------------------------------
-    es = prepare(g2, train, validation, cfg)
-    print(f"  {es.rows.height:,} of {es.rejected:,} rejected validation applicants; explained set {es.fingerprint}")
+    es = prepare(g2, train, explained_split, cfg)
+    print(f"  {es.rows.height:,} of {es.rejected:,} rejected {weeks}-week applicants; explained set {es.fingerprint}")
     c16 = repo_root() / "results/c16/c16_summary.json"
-    if real and c16.is_file():
+    if real and c16.is_file() and not on_test:
         was = json.loads(c16.read_text())["explained"]["fingerprint"]
         if was != es.fingerprint:
             failures.append(f"explained applicants differ from C16 ({es.fingerprint} vs {was})")
@@ -286,7 +308,8 @@ def main() -> int:
           "M3 perturbation stability (groups - features)": get("G2", appr, "groups", "perturbation") - get("G2", appr, "features", "perturbation")}
     verdict = stab.verdict(effects)
     c10 = json.loads((repo_root() / "results/c10/c10_summary.json").read_text()) if real else {}
-    print(f"\n== Claim 3 (provisional, validation weeks; C23 repeats on test weeks): {verdict.upper()}")
+    print(f"\n== Claim 3 ({'test weeks, the final verdict' if on_test else 'provisional, validation weeks; C23.1 repeats on test weeks'}): "
+          f"{verdict.upper()}")
     for name, v in {**effects, **m3}.items():
         print(f"  {name:<50}{'-' if v is None else format(v * 100, '+.1f') + ' points'}")
     if c10:
@@ -294,7 +317,7 @@ def main() -> int:
               f"declared direction: G2 {c10['g2_violating_curves']:,} of {c10['ice_curves']:,}, G1 {c10['g1_violating_curves']:,}")
 
     # --- write ----------------------------------------------------------------------------------------------------------
-    results = run.work / "c17_results"
+    results = run.work / f"{tag}_results"
     shutil.rmtree(results, ignore_errors=True)
     results.mkdir(parents=True)
     st.write_csv(results / "stability.csv")
@@ -305,14 +328,15 @@ def main() -> int:
     figures.plot_paired(fig, results / "stability.png",
                         "Reason stability under retraining seeds and +/-1% perturbations (R-approved)",
                         "Mean Jaccard of each applicant's top 4 reasons against the production model")
-    summ = {"commit": git_commit(), "dataset_commit": table.manifest["commit"], "mode": run.label,
+    summ = {"commit": git_commit(), "dataset_commit": table.manifest["commit"], "mode": run.label, "weeks": weeks,
+            "rerun": rerun if on_test else None,
             "explained": {"explained": es.rows.height, "rejected": es.rejected, "fingerprint": es.fingerprint},
             "seeds": seeds, "draws": n_draws, "perturbation_share": share, "monotone_directions": len(directions),
             "range_validity_pooled": pooled, "effects": effects, "m3": m3, "claim3_verdict": verdict,
             "claim3_rule": "supported if any effect >= 10 points; falsified if all < 5; else inconclusive (Section 7.3)",
             "elapsed_s": round(time.perf_counter() - started, 1), "peak_memory_gb": round(peak_rss_gb(), 2),
             "failures": failures}
-    (results / "c17_summary.json").write_text(json.dumps(summ, indent=1, default=float))
+    (results / f"{tag}_summary.json").write_text(json.dumps(summ, indent=1, default=float))
     bundle = shutil.make_archive(str(results), "zip", root_dir=results)
     shutil.rmtree(results)
     return finish(failures, bundle, started)
