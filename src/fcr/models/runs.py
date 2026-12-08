@@ -16,7 +16,7 @@ import polars as pl
 
 from fcr.config import Config, resolve_path
 from fcr.data.dataset import (
-    REGISTRY, FeatureTable, feature_dataset_candidates, load_feature_table, locate_feature_dataset,
+    REGISTRY, SAMPLE, FeatureTable, feature_dataset_candidates, load_feature_table, locate_feature_dataset,
 )
 from fcr.models.guard import development_table, train_validation
 from fcr.runinfo import expected_commit_problem, git_commit
@@ -66,8 +66,8 @@ def build_synthetic_dataset(cfg: Config) -> Path:
     return out
 
 
-def open_run(cfg: Config, mode: str) -> Run | None:
-    """Load and verify the dataset for `mode`; None (with a message printed) if it cannot be found."""
+def _load(cfg: Config, mode: str) -> tuple[Config, FeatureTable, Path, Path] | None:
+    """The verified feature table for `mode` with every split still in it; None (message printed) if not found."""
     problem = expected_commit_problem()
     if problem:
         print(problem)
@@ -94,11 +94,51 @@ def open_run(cfg: Config, mode: str) -> Run | None:
         work = Path("/kaggle/working") if Path("/kaggle/working").is_dir() else Path(tempfile.mkdtemp())
     else:
         raise ValueError(f"unknown mode {mode!r}")
-    table = development_table(table, cfg)
+    return cfg, table, directory, work
+
+
+def _run(mode: str, cfg: Config, full: FeatureTable, directory: Path, work: Path) -> Run:
+    table = development_table(full, cfg)
     train, validation = train_validation(table, cfg)
     registry = pl.read_csv(directory / REGISTRY, infer_schema_length=10000).filter(pl.col("status") == "kept")
     return Run(mode, cfg, table, train, validation, directory, work,
                {r["feature"]: r for r in registry.iter_rows(named=True)})
+
+
+def open_run(cfg: Config, mode: str) -> Run | None:
+    """Load and verify the dataset for `mode`; None (with a message printed) if it cannot be found."""
+    loaded = _load(cfg, mode)
+    return None if loaded is None else _run(mode, *loaded)
+
+
+@dataclass
+class FinalRun:
+    """The development run plus the test weeks, for the final evaluation only (C23 onwards, Section 7.5).
+
+    `run` is exactly what open_run returns (test rows removed). `test` and `test_slices` are the test-week rows;
+    `sample_ids` are the case ids of the 50k local sample (the LLM evaluation set is drawn from these, so that C24
+    can run on the Mac). Locally the table is the sample, so every row is in it."""
+    run: Run
+    test: pl.DataFrame
+    test_slices: pl.DataFrame
+    sample_ids: pl.Series
+
+
+def open_final(cfg: Config, mode: str) -> FinalRun | None:
+    loaded = _load(cfg, mode)
+    if loaded is None:
+        return None
+    cfg, full, directory, work = loaded
+    run = _run(mode, cfg, full, directory, work)
+    test = full.split("test")
+    if test.height and test["WEEK_NUM"].min() < cfg.split.test_weeks[0]:
+        raise AssertionError("rows labelled test fall before the first test week")
+    test_slices = full.slices.join(test.select("case_id"), on="case_id", how="semi")
+    if mode == "real":
+        sample_ids = pl.read_parquet(directory / SAMPLE, columns=["case_id"])["case_id"]
+    else:
+        sample_ids = full.matrix["case_id"]
+    return FinalRun(run, test, test_slices, sample_ids)
 
 
 def mode_from_args(args) -> str:
