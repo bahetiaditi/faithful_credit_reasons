@@ -1,0 +1,251 @@
+{
+ "commit": "91f3ad4",
+ "dataset_commit": "a04a6f3",
+ "mode": "REAL",
+ "rerun": false,
+ "test_weeks": [
+  78,
+  91
+ ],
+ "test_cases": 151707,
+ "models": {
+  "S0": {
+   "source": "/kaggle/input/datasets/aditibaheti/fcr-models-dataset/models/s0.pkl",
+   "raw_threshold": -2.858212692027438
+  },
+  "G1": {
+   "source": "/kaggle/input/datasets/aditibaheti/fcr-models-dataset/models/g1.txt",
+   "raw_threshold": -2.9374874986186734
+  },
+  "G2": {
+   "source": "/kaggle/input/datasets/aditibaheti/fcr-models-dataset/models/g2.txt",
+   "raw_threshold": -2.9466469391631627
+  }
+ },
+ "metrics": {
+  "S0_validation": {
+   "model": "S0",
+   "split": "validation",
+   "cases": 92870,
+   "defaults": 2255,
+   "default_rate": 0.024281253364918702,
+   "roc_auc": 0.7885288224479362,
+   "gini": 0.5770576448958724,
+   "pr_auc": 0.09714098544628678,
+   "ks": 0.4277951612490798,
+   "cal_observed_rate": 0.024281253364918702,
+   "cal_mean_pd": 0.024273011516410523,
+   "cal_brier": 0.022798767012443814,
+   "cal_log_loss": 0.10052725362072906,
+   "cal_ece": 0.0030512564054013466,
+   "cal_slope": 1.0014055534387163,
+   "cal_intercept": 0.0042167108919013725,
+   "approval_rate": 0.8500053838699257,
+   "approved_default_rate": 0.013947301748163162,
+   "defaults_caught": 0.5117516629711751
+  },
+  "S0_test": {
+   "model": "S0",
+   "split": "test",
+   "cases": 151707,
+   "defaults": 3215,
+   "default_rate": 0.021192166478804536,
+   "roc_auc": 0.8067713163951755,
+   "gini": 0.613542632790351,
+   "pr_auc": 0.08871937157152461,
+   "ks": 0.4694373573554753,
+   "cal_observed_rate": 0.021192166478804536,
+   "cal_mean_pd": 0.025098419916203027,
+   "cal_brier": 0.020055556621140412,
+   "cal_log_loss": 0.08961201957187627,
+   "cal_ece": 0.0040321414165310964,
+   "cal_slope": 1.0409050809580163,
+   "cal_intercept": -0.055843893881912514,
+   "approval_rate": 0.8403303736808453,
+   "approved_default_rate": 0.011130808572056101,
+   "defaults_caught": 0.5586314152410575
+  },
+  "G1_validation": {
+   "model": "G1",
+   "split": "validation",
+   "cases": 92870,
+   "defaults": 2255,
+   "default_rate": 0.024281253364918702,
+   "roc_auc": 0.8526831127967267,
+   "gini": 0.7053662255934534,
+   "pr_auc": 0.16905236492463085,
+   "ks": 0.5578314383616365,
+   "cal_observed_rate": 0.024281253364918702,
+   "cal_mean_pd": 0.0242670836869689,
+   "cal_brier": 0.02175890451950165,
+   "cal_log_loss": 0.09112432631757143,
+   "cal_ece": 0.0013475558889627735,
+   "cal_slope": 0.999932234155021,
+   "cal_intercept": 0.00030778293218938334,
+   "approval_rate": 0.8500053838699257,
+   "approved_default_rate": 0.010273625538383582,
+   "defaults_caught": 0.6403547671840355
+  },
+  "G1_test": {
+   "model": "G1",
+   "split": "test",
+   "cases": 151707,
+   "defaults": 3215,
+   "default_rate": 0.021192166478804536,
+   "roc_auc": 0.8677233000681313,
+   "gini": 0.7354466001362625,
+   "pr_auc": 0.17311783100481412,
+   "ks": 0.5777203281479176,
+   "cal_observed_rate": 0.021192166478804536,
+   "cal_mean_pd": 0.02477639368155817,
+   "cal_brier": 0.01896646273210695,
+   "cal_log_loss": 0.08035266020672675,
+   "cal_ece": 0.0035842272027536344,
+   "cal_slope": 1.0926315461470997,
+   "cal_intercept": 0.08034271589489085,
+   "approval_rate": 0.8437909918461244,
+   "approved_default_rate": 0.007882258278714778,
+   "defaults_caught": 0.686158631415241
+  },
+  "G2_validation": {
+   "model": "G2",
+   "split": "validation",
+   "cases": 92870,
+   "defaults": 2255,
+   "default_rate": 0.024281253364918702,
+   "roc_auc": 0.8506918221911296,
+   "gini": 0.7013836443822592,
+   "pr_auc": 0.16621730298753373,
+   "ks": 0.5511383227178949,
+   "cal_observed_rate": 0.024281253364918702,
+   "cal_mean_pd": 0.024290958313999713,
+   "cal_brier": 0.021802742151326153,
+   "cal_log_loss": 0.09148785394352828,
+   "cal_ece": 0.0016162210704205831,
+   "cal_slope": 1.0006951282535457,
+   "cal_intercept": 0.001393878199503331,
+   "approval_rate": 0.8500053838699257,
+   "approved_default_rate": 0.01070433240435774,
+   "defaults_caught": 0.6252771618625277
+  },
+  "G2_test": {
+   "model": "G2",
+   "split": "test",
+   "cases": 151707,
+   "defaults": 3215,
+   "default_rate": 0.021192166478804536,
+   "roc_auc": 0.8669669643879416,
+   "gini": 0.7339339287758833,
+   "pr_auc": 0.1723984300756459,
+   "ks": 0.5765914488211586,
+   "cal_observed_rate": 0.021192166478804536,
+   "cal_mean_pd": 0.02464902315576699,
+   "cal_brier": 0.01897968666959895,
+   "cal_log_loss": 0.08049181562999526,
+   "cal_ece": 0.0034568566769624504,
+   "cal_slope": 1.0980086323469318,
+   "cal_intercept": 0.10285772895382927,
+   "approval_rate": 0.8450895476148101,
+   "approved_default_rate": 0.007909146217805718,
+   "defaults_caught": 0.6846034214618973
+  }
+ },
+ "weekly_gini_test": {
+  "S0": {
+   "weeks": 14,
+   "mean_gini": 0.6012349097597083,
+   "min_gini": 0.5102733477444714,
+   "max_gini": 0.6949770044589647,
+   "slope_per_week": 0.004773709944261274,
+   "residual_sd": 0.05206931298085665
+  },
+  "G1": {
+   "weeks": 14,
+   "mean_gini": 0.7276462316312305,
+   "min_gini": 0.6791908656315435,
+   "max_gini": 0.7900583171341293,
+   "slope_per_week": 0.0015554753880148483,
+   "residual_sd": 0.03679823159205544
+  },
+  "G2": {
+   "weeks": 14,
+   "mean_gini": 0.7261857615120301,
+   "min_gini": 0.6775193165741649,
+   "max_gini": 0.7868796911950087,
+   "slope_per_week": 0.001443465032302646,
+   "residual_sd": 0.03831990700457523
+  }
+ },
+ "psi_score_validation_test": 0.0012257947931569688,
+ "psi_features_validation_test_bands": {
+  "stable": 30
+ },
+ "fairness_flags": 0,
+ "llm_set": {
+  "size": 300,
+  "fingerprint": "321901faa92a4de6",
+  "annotate_size": 15,
+  "annotate_fingerprint": "35d6e72c9c6f06a1",
+  "seed": 42,
+  "population": {
+   "credit_history": 35,
+   "credit_terms": 1,
+   "current_instalments": 8,
+   "employment": 2,
+   "existing_debt": 60,
+   "household_and_related_persons": 9,
+   "offer_terms": 46,
+   "overdue_amounts": 11,
+   "overdue_instalments": 10,
+   "payment_delays": 347,
+   "previous_credit_with_lender": 1,
+   "previous_rejections": 40,
+   "recent_delinquency": 30,
+   "recent_enquiries": 25,
+   "repayment_track_record": 43,
+   "requested_credit": 83,
+   "shared_contact_details": 33
+  },
+  "drawn": {
+   "credit_history": 13,
+   "current_instalments": 3,
+   "employment": 1,
+   "existing_debt": 23,
+   "household_and_related_persons": 3,
+   "offer_terms": 18,
+   "overdue_amounts": 4,
+   "overdue_instalments": 4,
+   "payment_delays": 133,
+   "previous_rejections": 15,
+   "recent_delinquency": 12,
+   "recent_enquiries": 10,
+   "repayment_track_record": 16,
+   "requested_credit": 32,
+   "shared_contact_details": 13
+  },
+  "rejected_sample_test_applicants": 784,
+  "sample_test_rows": 4968,
+  "sample_training_rows": 41990,
+  "references_sample": "460ba96363dc36b1",
+  "other_information_share": 0.14333333333333334
+ },
+ "reference_agreement": {
+  "references_full": "b0f812536b6227b0",
+  "references_sample": "460ba96363dc36b1",
+  "nameable": {
+   "rows": 300,
+   "first_reason_agreement": 0.9833333333333333,
+   "mean_top4_jaccard": 0.9720000000000001,
+   "top4_identical_share": 0.93
+  },
+  "all_groups": {
+   "rows": 300,
+   "first_reason_agreement": 0.9833333333333333,
+   "mean_top4_jaccard": 0.9746666666666666,
+   "top4_identical_share": 0.9366666666666666
+  }
+ },
+ "elapsed_s": 363.1,
+ "peak_memory_gb": 13.59,
+ "failures": []
+}
