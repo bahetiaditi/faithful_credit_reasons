@@ -246,7 +246,17 @@ llm:                            # Section 6.3; ported from Project 2 in C2
     # A different provider and family from generation, enforced on load, so
     # no model grades its own letters. Single model: a grader that changes
     # model mid-run makes its scores incomparable.
+    # C22 (settled with Aditi, 2026-12-08): the grader is DeepSeek-V3.2 on DeepInfra, the paid account the writer and
+    # extractor already use ($0.26 in, $0.38 out per million tokens). Gemini's free tier was the plan, but it lets
+    # Google use prompts to improve its products and the grader's prompts hold applicant values; Gemini's paid tier
+    # would mean a second billed account. DeepSeek is a family apart from the writer (OpenAI), the extractor (Google)
+    # and the extractor's fallback (Alibaba), so the grader shares no family with what it judges or with the
+    # instrument it is compared with. Called without reasoning (non-thinking mode).
     grader:
+      - provider: deepinfra
+        model: deepseek-ai/DeepSeek-V3.2
+        max_output_tokens: 1024
+        supports_json_mode: true
       - provider: gemini
         model: gemini-3.1-flash-lite
         max_output_tokens: 1024
@@ -265,10 +275,14 @@ llm:                            # Section 6.3; ported from Project 2 in C2
   # model with the grader would correlate the verifier's inputs with the grader's judgments (claim 1b).
   # C19.5: both moved to DeepInfra (paid; about $3 for C24, approved 2026-12-04). The grader stays on Gemini's free
   # tier: 500 requests a day cover C24's grading in about 3 days, and it must stay a different family from the writer.
+  # C22: no Gemini call without GEMINI_PAID_TIER=1 in .env (billing on for the key's project). Nothing pinned uses
+  # Gemini now; this keeps applicant values off the free tier, which lets Google use prompts, if a pin ever changes.
+  gemini_paid_tier_required: true
+
   pin:
     generation: openai/gpt-oss-120b
     extraction: google/gemma-4-31B-it
-    grader: gemini-3.1-flash-lite
+    grader: deepseek-ai/DeepSeek-V3.2
   # C21.3: used only when the caller asks for it (the extractor, for a letter the pinned model cannot read in three
   # tries). Never a silent switch: each use is counted and reported.
   pin_fallback:

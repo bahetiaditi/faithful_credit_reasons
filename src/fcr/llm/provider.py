@@ -44,6 +44,7 @@ at provider defaults.
 """
 from __future__ import annotations
 
+import os
 import re
 
 import logging
@@ -238,7 +239,12 @@ class DeepInfraBackend:
 class GeminiBackend:
     name = "gemini"
 
-    def __init__(self, api_key: str | None = None) -> None:
+    def __init__(self, api_key: str | None = None, require_paid: bool = False) -> None:
+        if require_paid and os.environ.get("GEMINI_PAID_TIER", "").strip() != "1":
+            raise ProviderError(
+                "llm.gemini_paid_tier_required is on: Gemini's free tier lets Google use prompts to improve its "
+                "products. Turn on billing for the Google Cloud project of GOOGLE_API_KEY, then set GEMINI_PAID_TIER=1 "
+                "in .env")
         from google import genai
 
         self._genai = genai
@@ -533,7 +539,8 @@ class LLMProvider:
             if name == "groq":
                 self._backends[name] = GroqBackend()
             elif name == "gemini":
-                self._backends[name] = GeminiBackend()
+                has_env("GEMINI_PAID_TIER")         # loads .env before the backend reads the flag
+                self._backends[name] = GeminiBackend(require_paid=self.cfg.gemini_paid_tier_required)
             elif name == "deepinfra":
                 self._backends[name] = DeepInfraBackend()
             else:
@@ -615,6 +622,7 @@ class LLMProvider:
             if not self._await_quota(spec, est, errors):
                 continue
 
+            backend = self._backend(spec.provider)   # C22: a setup refusal (Gemini without billing) is not retried
             backoff = self.initial_backoff
             enforce_json = json_mode
             # A while loop so a pinned model's minute-window waits need not
@@ -624,7 +632,7 @@ class LLMProvider:
             while attempt < self.max_attempts:
                 attempt += 1
                 try:
-                    text, prompt_tok, completion_tok = self._backend(spec.provider).complete(
+                    text, prompt_tok, completion_tok = backend.complete(
                         spec, system, user, temperature, budget, enforce_json
                     )
                 except Exception as exc:  # noqa: BLE001 - classified below

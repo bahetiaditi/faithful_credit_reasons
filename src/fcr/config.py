@@ -275,6 +275,9 @@ class LLMConfig(_Strict):
     # C21.3: a second pinned model per role, used only when a caller asks for it explicitly (the extractor, for a
     # letter the pinned model cannot read in three tries). Never used silently: every such call is counted.
     pin_fallback: dict[str, str | None] = Field(default_factory=dict)
+    # C22: Gemini's free tier lets Google use prompts to improve its products, and the grader's prompts hold applicant
+    # values. When true, no Gemini call is made unless GEMINI_PAID_TIER=1 says billing is on for the key's project.
+    gemini_paid_tier_required: bool = False
 
     @model_validator(mode="after")
     def _roles_pins_and_independence(self) -> LLMConfig:

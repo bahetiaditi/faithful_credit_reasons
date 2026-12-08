@@ -728,7 +728,7 @@ def test_real_config_builds_a_provider_without_network(tmp_path):
     """Backends are created lazily, so constructing the provider from the
     repo config needs no keys; paths land under the given root."""
     provider = LLMProvider(load_config().llm, root=tmp_path)
-    assert [s.model for s in provider.chains[Role.GRADER]] == ["gemini-3.1-flash-lite"]
+    assert [s.model for s in provider.chains[Role.GRADER]] == ["deepseek-ai/DeepSeek-V3.2"]   # C22 pin
     assert provider.cache.dir == tmp_path / ".cache" / "llm"
     assert provider.ledger.path == tmp_path / ".cache" / "quota_ledger.json"
 

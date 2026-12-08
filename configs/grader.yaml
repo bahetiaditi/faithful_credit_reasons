@@ -1,0 +1,31 @@
+# The LLM-grader baseline (C22, Section 6.6): what claim 1b compares with the verifier.
+#
+# Fixed at C22, before any grader verdict was seen. The C22 dev run checks only that the grader runs and returns
+# valid structured output; its agreement with the verifier on the 40 dev letters is reported but is NOT used to
+# change the prompt, the table or the rules below. Only a format fix (a reply that does not parse) may change them
+# before C24, and the build log records any such fix.
+#
+# The grader is built to be strong, not a straw man: it sees everything an Explingo-style grader sees (the
+# applicant's SHAP table: features, values, contributions) plus the reason-group summary, the directions the
+# verifier supports, the non-nameable groups and the list of failure modes, each defined in plain words. What it
+# cannot do is what only the model can: re-score a recourse change. If a grader this well equipped still misses
+# verifier-confirmed failures, that is the finding.
+
+groups_shown: 8            # reason groups listed, by positive push; the first k (generation.yaml) are the true reasons
+features_shown: 40         # the same features E0 shows (generation.yaml e0_features), with values and contributions
+
+# Letter-level verdict compared with the verifier's pass/fail.
+# primary: the grader's own pass/fail answer.
+# secondary (Explingo-style scores): pass when accuracy and completeness both reach these minimums (1-5 scales).
+secondary_min_accuracy: 4
+secondary_min_completeness: 4
+
+# Pre-registered decision rule (Section 7.3): claim 1b is supported if the grader passes >= 25% of the letters the
+# verifier fails (judged on the primary verdict); falsified if Cohen's kappa >= 0.8. Measured in C24 on the 300
+# test-week applicants with every disagreement adjudicated by hand; the C22 dev numbers are indicative only.
+min_graded_letters: 10     # C22 exit check: structured verdicts on at least this many dev letters
+
+# Prices of the pinned grader (DeepSeek-V3.2 on DeepInfra, deepinfra.com/pricing on 2026-12-08, per million tokens),
+# for the C24 estimate each run prints. A live run also prints DeepInfra's own cost estimate.
+price_input_per_m: 0.26
+price_output_per_m: 0.38
