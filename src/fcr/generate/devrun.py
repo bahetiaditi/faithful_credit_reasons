@@ -67,9 +67,14 @@ def registry_groups(gmap: grp.GroupMap) -> dict[str, str]:
     return dict(zip(a.features, a.feature_group))
 
 
-def build(run: Run, cfg: Any) -> DevSetup:
+def build(run: Run, cfg: Any, train: pl.DataFrame | None = None, explained: pl.DataFrame | None = None) -> DevSetup:
+    """By default the rejected validation applicants explained against R-approved from run.train (C19-C22). C24 passes
+    the sample's training rows and test-week rows, ordered by case id, exactly as fcr.eval.llm_set.explain_sample
+    explains them when it draws the frozen set."""
     for frame in (run.train, run.validation):
         assert_no_test(frame, cfg)
+    train = run.train if train is None else train
+    explained = run.validation if explained is None else explained
     features = run.table.features
     synthetic = run.label.startswith("SYNTHETIC")
     gmap = grp.GroupMap.load()
@@ -82,12 +87,12 @@ def build(run: Run, cfg: Any) -> DevSetup:
     assignment = grp.assign(gmap, features, run.registry, fallback="application_details" if synthetic else None)
     if synthetic:
         rcfg = rcfg.model_copy(update={"levers": trim_levers(rcfg, set(features))})
-    es = attribute(prepare(model, run.train, run.validation, cfg), model, names=("approved_near_threshold",))
+    es = attribute(prepare(model, train, explained, cfg), model, names=("approved_near_threshold",))
 
     def score(M: np.ndarray) -> np.ndarray:
         return np.asarray(model.booster.predict(M, raw_score=True), dtype=float)
 
-    approved = run.train.filter(pl.Series(es.raw_train < thr))
+    approved = train.filter(pl.Series(es.raw_train < thr))
     sp = rec.build_space(rcfg, features, [r.model_dump() for r in cfg.features.ratios], es.X,
                          rec.lever_targets(rcfg, approved))
     numeric = np.array([f not in categorical for f in features])
