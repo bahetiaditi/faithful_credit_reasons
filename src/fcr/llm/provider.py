@@ -517,6 +517,7 @@ class LLMProvider:
 
         self._backends: dict[str, Backend] = backends if backends is not None else {}
         self._lazy_backends = backends is None
+        self._backend_lock = threading.Lock()
 
         retry = self.cfg.retry
         self.max_attempts = retry.max_attempts
@@ -536,6 +537,12 @@ class LLMProvider:
     # -- backends -----------------------------------------------------------
 
     def _backend(self, name: str) -> Backend:
+        if name in self._backends:
+            return self._backends[name]
+        with self._backend_lock:              # C24.4: built once, even when several threads ask at the same moment
+            return self._make_backend(name)
+
+    def _make_backend(self, name: str) -> Backend:
         if name not in self._backends:
             if not self._lazy_backends:
                 raise ProviderError(f"backend {name!r} not injected")

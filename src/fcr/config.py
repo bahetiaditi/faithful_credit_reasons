@@ -9,6 +9,7 @@ they are checked every time anything loads the config.
 from __future__ import annotations
 
 import os
+import threading
 from pathlib import Path
 from typing import Literal
 
@@ -390,21 +391,28 @@ def resolve_path(value: str | os.PathLike[str], root: Path | None = None) -> Pat
 # ---------------------------------------------------------------------------
 
 _dotenv_loaded = False
+_dotenv_lock = threading.Lock()
 
 
 def _load_dotenv_once() -> None:
+    """C24.4: under a lock, and marked done only after loading. Marking first let a second thread (C24 writes
+    several applicants at once) see 'loaded' while the first was still reading .env, and miss the API key."""
     global _dotenv_loaded
     if _dotenv_loaded:
         return
-    _dotenv_loaded = True
-    try:
-        from dotenv import load_dotenv
-    except ImportError:  # pragma: no cover - python-dotenv is a dependency
-        return
-    try:
-        load_dotenv(repo_root() / ".env")
-    except FileNotFoundError:
-        pass
+    with _dotenv_lock:
+        if _dotenv_loaded:
+            return
+        try:
+            from dotenv import load_dotenv
+        except ImportError:  # pragma: no cover - python-dotenv is a dependency
+            _dotenv_loaded = True
+            return
+        try:
+            load_dotenv(repo_root() / ".env")
+        except FileNotFoundError:
+            pass
+        _dotenv_loaded = True
 
 
 def has_env(name: str) -> bool:

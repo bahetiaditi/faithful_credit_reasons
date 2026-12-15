@@ -192,3 +192,25 @@ def test_both_sex_columns_are_excluded(repo_root, c04):
 def test_inconsistent_protected_lists_are_rejected(raw, dotted, value):
     with pytest.raises(ValidationError):
         Config.model_validate(_with(raw, dotted, value))
+
+
+def test_dotenv_loads_once_and_completely_under_threads(tmp_path, monkeypatch):
+    """C24.4: no thread may see .env as loaded before its values are in the environment."""
+    import threading
+
+    import fcr.config as C
+    (tmp_path / ".env").write_text("FCR_TEST_RACE_KEY=present\n")
+    monkeypatch.setattr(C, "repo_root", lambda: tmp_path)
+    monkeypatch.setattr(C, "_dotenv_loaded", False)
+    monkeypatch.delenv("FCR_TEST_RACE_KEY", raising=False)
+    seen, start = [], threading.Barrier(8)
+
+    def worker():
+        start.wait()
+        seen.append(C.has_env("FCR_TEST_RACE_KEY"))
+    threads = [threading.Thread(target=worker) for _ in range(8)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert seen == [True] * 8

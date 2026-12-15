@@ -268,6 +268,10 @@ def main() -> int:
                     print(f"  {state['applicants_done']} applicants handled, {state['written']} letters this session, "
                           f"{(time.perf_counter() - t0) / 60:.0f} min")
 
+    if not args.offline:                       # C24.4: build every backend once, before the workers start
+        for r in Role:
+            for sp in provider.chains[r][:1]:
+                provider._backend(sp.provider)
     with ThreadPoolExecutor(max_workers=max(1, args.workers)) as pool:
         for f in [pool.submit(do_applicant, k, cid, i) for k, cid, i in applicants]:
             f.result()

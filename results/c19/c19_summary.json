@@ -1,5 +1,5 @@
 {
- "commit": "db2a3ae",
+ "commit": "e81cd22",
  "mode": "LOCAL (50k sample)",
  "offline": false,
  "model_source": "/Users/aditibaheti/Downloads/fcr-models-dataset/models/g2.txt",
@@ -11,7 +11,7 @@
    "google/gemma-4-31B-it"
   ],
   "grader": [
-   "gemini-3.1-flash-lite"
+   "deepseek-ai/DeepSeek-V3.2"
   ]
  },
  "extractor": {
@@ -24,7 +24,7 @@
    "recall": 0.9714285714285714,
    "precision": 1.0,
    "repaired_items": 1,
-   "letters_re_asked": 2,
+   "letters_re_asked": 0,
    "letters_read_by_fallback": 0,
    "by_type": {
     "factor": {
@@ -77,9 +77,7 @@
      "missed": [],
      "spurious": [],
      "rejected": [],
-     "repaired": [
-      "re-asked once: the first reply was unusable"
-     ]
+     "repaired": []
     },
     {
      "letter": "e1_income_low_and_recourse_point",
@@ -101,9 +99,7 @@
      ],
      "spurious": [],
      "rejected": [],
-     "repaired": [
-      "re-asked once: the first reply was unusable"
-     ]
+     "repaired": []
     },
     {
      "letter": "e0_number_words_and_range",
@@ -178,7 +174,7 @@
    "recall": 0.9705882352941176,
    "precision": 0.9705882352941176,
    "repaired_items": 1,
-   "letters_re_asked": 3,
+   "letters_re_asked": 0,
    "letters_read_by_fallback": 0,
    "by_type": {
     "factor": {
@@ -241,9 +237,7 @@
      "missed": [],
      "spurious": [],
      "rejected": [],
-     "repaired": [
-      "re-asked once: the first reply was unusable"
-     ]
+     "repaired": []
     },
     {
      "letter": "h_past_counterfactual",
@@ -267,9 +261,7 @@
       "{\"type\": \"factor\", \"group\": \"masked_application\", \"wording\": \"point\"}"
      ],
      "rejected": [],
-     "repaired": [
-      "re-asked once: the first reply was unusable"
-     ]
+     "repaired": []
     },
     {
      "letter": "h_household_and_age",
@@ -290,7 +282,6 @@
      "spurious": [],
      "rejected": [],
      "repaired": [
-      "re-asked once: the first reply was unusable",
       "direction on active_credit_count dropped: its evidence states no direction"
      ]
     },
@@ -333,13 +324,13 @@
    "E0": {
     "letters": 10,
     "mean_words": 167.7,
-    "mean_claims": 12.1,
+    "mean_claims": 12.7,
     "invalid_items": 0,
     "pass_share": 0.0,
     "modes": {
      "omission": 9,
      "fabrication": 9,
-     "invalid_recourse": 6,
+     "invalid_recourse": 7,
      "infeasible_recourse": 8,
      "prohibited_attribute": 2,
      "invented_specificity": 8,
@@ -347,22 +338,22 @@
      "sign_error": 1
     },
     "no_claims": 0,
-    "normalised_items": 8,
+    "normalised_items": 5,
     "read_by_fallback": 0
    },
    "E1": {
     "letters": 10,
     "mean_words": 167.4,
-    "mean_claims": 6.2,
+    "mean_claims": 6.7,
     "invalid_items": 0,
-    "pass_share": 0.3,
+    "pass_share": 0.2,
     "modes": {
      "invalid_recourse": 3,
-     "infeasible_recourse": 5,
+     "infeasible_recourse": 6,
      "sign_error": 1
     },
     "no_claims": 0,
-    "normalised_items": 3,
+    "normalised_items": 0,
     "read_by_fallback": 0
    }
   }
@@ -376,12 +367,13 @@
   },
   "extraction": {
    "calls": 40,
-   "prompt": 2766.05,
-   "completion": 242.675,
-   "cached": 40
+   "prompt": 2748.5,
+   "completion": 343.35,
+   "cached": 0
   },
-  "c24_generation_days": 0.0
+  "c24_generation_days": 0.0,
+  "deepinfra_usd": 0.02748160000000001
  },
- "elapsed_s": 12.0,
+ "elapsed_s": 204.7,
  "failures": []
 }
