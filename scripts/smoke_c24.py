@@ -116,6 +116,12 @@ def main() -> int:
           f"reject if raw >= {dev.threshold:.4f}")
     if dev.fitted_here:
         print(f"  NOTE: {', '.join(dev.fitted_here)} fitted quickly here; the numbers exercise the code only")
+        if args.local:
+            import os
+            print(f"The saved models were not found (FCR_MODELS_DIR={os.environ.get('FCR_MODELS_DIR', '<not set>')}). "
+                  "C24 needs the saved G2: set FCR_MODELS_DIR to the folder holding g2.txt, in the same command. "
+                  "Stopping before any call.")
+            return 1
 
     # --- the frozen set, re-derived and checked ----------------------------------------------------------------------
     strata = LS.strata_of(dev.gphi, dev.ctx.assignment.group_ids)
