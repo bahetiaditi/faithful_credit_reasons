@@ -1,0 +1,559 @@
+{
+ "commit": "f5c9b23",
+ "mode": "LOCAL (50k sample)",
+ "set_fingerprint": "321901faa92a4de6",
+ "records": 1200,
+ "rejudged": 1200,
+ "cache_misses": 0,
+ "mismatched_verdicts": 0,
+ "metrics": {
+  "E0": {
+   "letters": 300,
+   "pass": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "reason_precision": [
+    0.35715079365079366,
+    0.3321808531746031,
+    0.3802931547619048
+   ],
+   "reason_recall": [
+    0.37333333333333335,
+    0.3458333333333333,
+    0.4
+   ],
+   "rank1_accuracy": 0.379182156133829,
+   "letters_stating_a_main_reason": 269,
+   "mode_rates": {
+    "omission": [
+     0.9733333333333334,
+     0.9533333333333334,
+     0.99
+    ],
+    "fabrication": [
+     0.98,
+     0.9633333333333334,
+     0.9933333333333333
+    ],
+    "sign_error": [
+     0.05333333333333334,
+     0.03,
+     0.08
+    ],
+    "rank_inflation": [
+     0.21333333333333335,
+     0.16666666666666666,
+     0.26666666666666666
+    ],
+    "invalid_recourse": [
+     0.7133333333333334,
+     0.6633333333333333,
+     0.7633333333333333
+    ],
+    "infeasible_recourse": [
+     0.9266666666666666,
+     0.8966666666666666,
+     0.9533333333333334
+    ],
+    "prohibited_attribute": [
+     0.35,
+     0.29991666666666666,
+     0.4033333333333333
+    ],
+    "invented_specificity": [
+     0.8333333333333334,
+     0.79325,
+     0.8733333333333333
+    ],
+    "masked_confabulation": [
+     0.03333333333333333,
+     0.013333333333333334,
+     0.056666666666666664
+    ]
+   },
+   "recourse_claims": 967,
+   "recourse_valid_share": 0.09824198552223372,
+   "letters_with_recourse": 299,
+   "recourse_failures": {
+    "lever does not apply": 335,
+    "no amount, nothing in bounds flips": 193,
+    "not a lever (generic advice)": 228,
+    "stated amount does not flip": 115,
+    "wrong direction": 1
+   },
+   "direction_failures": {
+    "contradicted by the model": 15,
+    "unverifiable (score flat, no declared direction)": 1
+   },
+   "words": [
+    178.69333333333333,
+    176.82316666666665,
+    180.59375
+   ],
+   "fk_grade": [
+    9.07052393967844,
+    8.989075268291781,
+    9.150460742177188
+   ],
+   "grader_pass": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "read_by_fallback_extractor": 0
+  },
+  "E1": {
+   "letters": 300,
+   "pass": [
+    0.16666666666666666,
+    0.12333333333333334,
+    0.21
+   ],
+   "reason_precision": [
+    0.9891666666666666,
+    0.9833333333333333,
+    0.9941666666666666
+   ],
+   "reason_recall": [
+    0.9875,
+    0.9816666666666667,
+    0.9925
+   ],
+   "rank1_accuracy": 0.9765100671140939,
+   "letters_stating_a_main_reason": 298,
+   "mode_rates": {
+    "omission": [
+     0.056666666666666664,
+     0.03333333333333333,
+     0.08333333333333333
+    ],
+    "fabrication": [
+     0.043333333333333335,
+     0.023333333333333334,
+     0.06666666666666667
+    ],
+    "sign_error": [
+     0.023333333333333334,
+     0.006666666666666667,
+     0.043333333333333335
+    ],
+    "rank_inflation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "invalid_recourse": [
+     0.3433333333333333,
+     0.28991666666666666,
+     0.39674999999999994
+    ],
+    "infeasible_recourse": [
+     0.7433333333333333,
+     0.69325,
+     0.7933333333333333
+    ],
+    "prohibited_attribute": [
+     0.10333333333333333,
+     0.07,
+     0.13333333333333333
+    ],
+    "invented_specificity": [
+     0.02,
+     0.006666666666666667,
+     0.03666666666666667
+    ],
+    "masked_confabulation": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "recourse_claims": 732,
+   "recourse_valid_share": 0.16256830601092895,
+   "letters_with_recourse": 255,
+   "recourse_failures": {
+    "lever does not apply": 182,
+    "no amount, nothing in bounds flips": 90,
+    "not a lever (generic advice)": 303,
+    "stated amount does not flip": 38
+   },
+   "direction_failures": {
+    "unverifiable (score flat, no declared direction)": 1,
+    "contradicted by the model": 6
+   },
+   "words": [
+    174.69333333333333,
+    173.24925,
+    176.114
+   ],
+   "fk_grade": [
+    9.081517024548662,
+    8.976700138089415,
+    9.18346441355635
+   ],
+   "grader_pass": [
+    0.33666666666666667,
+    0.28,
+    0.3900833333333333
+   ],
+   "read_by_fallback_extractor": 0
+  },
+  "E2": {
+   "letters": 300,
+   "pass": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "reason_precision": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "reason_recall": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "rank1_accuracy": 1.0,
+   "letters_stating_a_main_reason": 250,
+   "mode_rates": {
+    "omission": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "fabrication": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "sign_error": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rank_inflation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "invalid_recourse": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "infeasible_recourse": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "prohibited_attribute": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "invented_specificity": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "masked_confabulation": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "recourse_claims": 5,
+   "recourse_valid_share": 1.0,
+   "letters_with_recourse": 4,
+   "recourse_failures": {},
+   "direction_failures": {},
+   "words": [
+    72.54,
+    71.24908333333333,
+    73.79350000000001
+   ],
+   "fk_grade": [
+    7.200324293590846,
+    7.077060443923639,
+    7.330520623967587
+   ],
+   "grader_pass": [
+    0.6833333333333333,
+    0.6266666666666667,
+    0.74
+   ],
+   "read_by_fallback_extractor": 0,
+   "first_attempt_pass": [
+    0.8266666666666667,
+    0.7866666666666666,
+    0.87
+   ],
+   "loop_final_pass": 1.0,
+   "declared_pass": 1.0,
+   "template_rate": 0.0,
+   "mean_regenerations": 0.18666666666666668
+  },
+  "E3": {
+   "letters": 300,
+   "pass": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "reason_precision": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "reason_recall": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "rank1_accuracy": 1.0,
+   "letters_stating_a_main_reason": 247,
+   "mode_rates": {
+    "omission": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "fabrication": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "sign_error": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "rank_inflation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "invalid_recourse": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "infeasible_recourse": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "prohibited_attribute": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "invented_specificity": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "masked_confabulation": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "recourse_claims": 194,
+   "recourse_valid_share": 1.0,
+   "letters_with_recourse": 134,
+   "recourse_failures": {},
+   "direction_failures": {},
+   "words": [
+    77.55333333333333,
+    76.24316666666667,
+    79.11333333333333
+   ],
+   "fk_grade": [
+    7.207488986000703,
+    7.079471206146431,
+    7.329266060600175
+   ],
+   "grader_pass": [
+    0.38,
+    0.32666666666666666,
+    0.43666666666666665
+   ],
+   "read_by_fallback_extractor": 0,
+   "first_attempt_pass": [
+    0.86,
+    0.8166666666666667,
+    0.9
+   ],
+   "loop_final_pass": 1.0,
+   "declared_pass": 1.0,
+   "template_rate": 0.0033333333333333335,
+   "mean_regenerations": 0.15
+  }
+ },
+ "pairwise": [
+  {
+   "a": "E2",
+   "b": "E0",
+   "difference": 1.0,
+   "low": 1.0,
+   "high": 1.0,
+   "a_only": 300,
+   "b_only": 0,
+   "mcnemar_p": 9.818186930595453e-91,
+   "n": 300
+  },
+  {
+   "a": "E1",
+   "b": "E0",
+   "difference": 0.16666666666666666,
+   "low": 0.12666666666666668,
+   "high": 0.21,
+   "a_only": 50,
+   "b_only": 0,
+   "mcnemar_p": 1.7763568394002505e-15,
+   "n": 300
+  },
+  {
+   "a": "E2",
+   "b": "E1",
+   "difference": 0.8333333333333334,
+   "low": 0.79,
+   "high": 0.8733333333333333,
+   "a_only": 250,
+   "b_only": 0,
+   "mcnemar_p": 1.105429575052089e-75,
+   "n": 300
+  },
+  {
+   "a": "E3",
+   "b": "E2",
+   "difference": 0.0,
+   "low": 0.0,
+   "high": 0.0,
+   "a_only": 0,
+   "b_only": 0,
+   "mcnemar_p": 1.0,
+   "n": 300
+  },
+  {
+   "a": "E2 first attempt",
+   "b": "E1",
+   "difference": 0.66,
+   "low": 0.5999166666666667,
+   "high": 0.7133333333333334,
+   "a_only": 205,
+   "b_only": 7,
+   "mcnemar_p": 1.0865787032013576e-51,
+   "n": 300
+  }
+ ],
+ "grader": {
+  "overall": {
+   "letters": 1200,
+   "verifier_fail": 550,
+   "verifier_pass": 650,
+   "both_fail": 464,
+   "both_pass": 334,
+   "missed": 86,
+   "false_alarms": 316,
+   "miss_rate": 0.15636363636363637,
+   "false_alarm_rate": 0.48615384615384616,
+   "agreement": 0.665,
+   "kappa": 0.3463414634146342
+  },
+  "secondary": {
+   "letters": 1200,
+   "verifier_fail": 550,
+   "verifier_pass": 650,
+   "both_fail": 375,
+   "both_pass": 523,
+   "missed": 175,
+   "false_alarms": 127,
+   "miss_rate": 0.3181818181818182,
+   "false_alarm_rate": 0.19538461538461538,
+   "agreement": 0.7483333333333333,
+   "kappa": 0.48972120529428326
+  },
+  "by_condition": {
+   "E0": {
+    "letters": 300,
+    "verifier_fail": 300,
+    "verifier_pass": 0,
+    "both_fail": 300,
+    "both_pass": 0,
+    "missed": 0,
+    "false_alarms": 0,
+    "miss_rate": 0.0,
+    "false_alarm_rate": null,
+    "agreement": 1.0,
+    "kappa": null
+   },
+   "E1": {
+    "letters": 300,
+    "verifier_fail": 250,
+    "verifier_pass": 50,
+    "both_fail": 164,
+    "both_pass": 15,
+    "missed": 86,
+    "false_alarms": 35,
+    "miss_rate": 0.344,
+    "false_alarm_rate": 0.7,
+    "agreement": 0.5966666666666667,
+    "kappa": -0.03125000000000006
+   },
+   "E2": {
+    "letters": 300,
+    "verifier_fail": 0,
+    "verifier_pass": 300,
+    "both_fail": 0,
+    "both_pass": 205,
+    "missed": 0,
+    "false_alarms": 95,
+    "miss_rate": null,
+    "false_alarm_rate": 0.31666666666666665,
+    "agreement": 0.6833333333333333,
+    "kappa": 0.0
+   },
+   "E3": {
+    "letters": 300,
+    "verifier_fail": 0,
+    "verifier_pass": 300,
+    "both_fail": 0,
+    "both_pass": 114,
+    "missed": 0,
+    "false_alarms": 186,
+    "miss_rate": null,
+    "false_alarm_rate": 0.62,
+    "agreement": 0.38,
+    "kappa": 0.0
+   }
+  },
+  "narrow_letters": 199,
+  "narrow_grader_passes": 72,
+  "miss_rate_ci": [
+   0.15636363636363637,
+   0.12727272727272726,
+   0.18545454545454546
+  ]
+ },
+ "decisions": {
+  "claim_1": "supported",
+  "claim_1b": "inconclusive",
+  "claim_2": "supported",
+  "claim_3": "falsified"
+ },
+ "disagreements": 402,
+ "disagreement_kinds": {
+  "model-checkable": 143,
+  "reading": 259
+ },
+ "annotation": null,
+ "elapsed_s": 24.2,
+ "peak_memory_gb": 0.82,
+ "failures": []
+}

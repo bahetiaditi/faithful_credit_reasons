@@ -1,0 +1,10 @@
+mode,verifier,grader_named
+omission,309,300
+fabrication,307,275
+sign_error,23,13
+rank_inflation,64,21
+invalid_recourse,317,96
+infeasible_recourse,501,15
+prohibited_attribute,136,56
+invented_specificity,256,5
+masked_confabulation,10,7

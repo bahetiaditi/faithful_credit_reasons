@@ -1,0 +1,10 @@
+condition,reason,claims
+E0,lever does not apply,335
+E0,"no amount, nothing in bounds flips",193
+E0,not a lever (generic advice),228
+E0,stated amount does not flip,115
+E0,wrong direction,1
+E1,lever does not apply,182
+E1,"no amount, nothing in bounds flips",90
+E1,not a lever (generic advice),303
+E1,stated amount does not flip,38
