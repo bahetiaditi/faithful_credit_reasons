@@ -103,6 +103,12 @@ def main() -> int:
     provider = offline_provider(cfg) if args.offline else LLMProvider(cfg.llm)
     pins = {r.value: [s.model for s in provider.chains[r]] for r in Role}
     pins["extraction_fallback"] = provider.fallback_model(Role.EXTRACTION)
+    # C24.3: the meta check compares the full model settings (JSON mode, output caps, reasoning), not just names
+    def spec_dict(sp) -> dict:
+        return {k: v for k, v in vars(sp).items() if k != "limits"}
+    specs = {r.value: [spec_dict(s) for s in provider.chains[r]] for r in Role}
+    if provider.fallbacks.get(Role.EXTRACTION):
+        specs["extraction_fallback"] = [spec_dict(provider.fallbacks[Role.EXTRACTION])]
     print(f"mode: {'OFFLINE (fake LLMs)' if args.offline else 'LIVE'}   commit {git_commit()}")
     for k, v in pins.items():
         print(f"  {k:<20} {v}")
@@ -157,11 +163,11 @@ def main() -> int:
     store = (args.store or (Path(tempfile.mkdtemp(prefix="fcr_c24_")) if args.offline else repo_root() / "data")) / "c24"
     store.mkdir(parents=True, exist_ok=True)
     records_path, meta_path = store / "records.jsonl", store / "meta.json"
-    meta = {"fingerprint": S.fingerprint, "pins": pins, "gen_config": gcfg.model_dump(mode="json"),
+    meta = {"fingerprint": S.fingerprint, "pins": pins, "specs": specs, "gen_config": gcfg.model_dump(mode="json"),
             "grader_config": grcfg.model_dump()}
     if meta_path.is_file():
         was = json.loads(meta_path.read_text())
-        changed = [k for k in ("fingerprint", "pins", "gen_config", "grader_config") if was.get(k) != meta[k]]
+        changed = [k for k in ("fingerprint", "pins", "specs", "gen_config", "grader_config") if was.get(k) != meta[k]]
         if changed:
             print(f"data/c24 was started with a different {', '.join(changed)}: the run would mix setups. Move "
                   "data/c24 aside to start over. Stopping.")

@@ -219,10 +219,16 @@ llm:                            # Section 6.3; ported from Project 2 in C2
       # A silent misreading is worse for a measuring instrument than a visible failure, so Gemma reads every letter
       # it can, and only a letter it cannot read in three tries goes to Qwen. Every such letter is counted and
       # reported by condition, so C24 can show results with and without them.
+      # C24.3: Gemma is called WITHOUT DeepInfra's JSON mode. The C24 trial showed what its failures were: in JSON
+      # mode the very first tokens are forced into JSON, and Gemma, which always reasons first, degenerates inside
+      # the claim list ({"claims": [-7777...] to the 8,192-token cap, {"claims": [-1]}, {"claims": []}, or keys
+      # without values). 7 of 20 trial letters went to the fallback that way, against 2 of 40 dev letters. Free
+      # text is parsed by fcr.llm.structured.extract_json (fences, slicing to the balanced JSON), and every reply
+      # is still checked by parse_claims. The C19 extractor check is re-run on this setting before C24 resumes.
       - provider: deepinfra
         model: google/gemma-4-31B-it
         max_output_tokens: 8192
-        supports_json_mode: true
+        supports_json_mode: false
       - provider: deepinfra
         model: Qwen/Qwen3-235B-A22B-Instruct-2507
         max_output_tokens: 2048
