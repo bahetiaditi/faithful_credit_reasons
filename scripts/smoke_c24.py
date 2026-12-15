@@ -201,8 +201,9 @@ def main() -> int:
         except StructuredOutputError as exc:
             return {"extracted": False, "error": str(exc)[:300]}
         v = V.verify(ex.letter, case, dev.ctx, text_in)
+        # C25: the extracted claims under their own key; "claims" below is the verdict's list of failing claims
         return {"extracted": True, "fallback_extractor": ex.fallback, "re_asked": ex.retried,
-                "claims": [c.model_dump(exclude_none=True) for c in ex.letter.claims], "evidence": ex.evidence,
+                "extracted_claims": [c.model_dump(exclude_none=True) for c in ex.letter.claims], "evidence": ex.evidence,
                 "rejected": ex.rejected, "repairs": ex.normalised, **verdict_dict(v)}
 
     def grade(text: str, table: str) -> dict:
@@ -341,7 +342,8 @@ def one_letter(cond, provider, dev, case, gcfg, shown, other, lines, cands, extr
     text_in = G.e2_input(lines, other, recourse_lines)
     declared = V.verify(o.letter, case, dev.ctx, text_in)
     r = {"letter": o.letter.text, "final": judge(o.letter.text, text_in),
-         "declared": {"claims": [c.model_dump(exclude_none=True) for c in o.letter.claims], **verdict_dict(declared)},
+         "declared": {"declared_claims": [c.model_dump(exclude_none=True) for c in o.letter.claims],
+                      **verdict_dict(declared)},
          "loop": {"first_pass": o.first_pass, "final_pass": o.verdict.passed, "regenerations": o.regenerations,
                   "template": o.fallback, "attempts": [a.__dict__ for a in o.attempts]}}
     if cond == "E3":
