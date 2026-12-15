@@ -1,5 +1,5 @@
 {
- "commit": "43b474f",
+ "commit": "d15eb05",
  "dataset_commit": "a04a6f3",
  "mode": "REAL",
  "model": "G2",
@@ -94,7 +94,7 @@
   ],
   "sign_error_model_disagrees": 185
  },
- "elapsed_s": 286.0,
+ "elapsed_s": 251.1,
  "peak_memory_gb": 12.88,
  "failures": []
 }
