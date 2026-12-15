@@ -7,7 +7,8 @@ Who: the 300 applicants C23 froze. They are re-derived from the 50k sample exact
 the sample's training rows, rows ordered by case id), and the run refuses unless the fingerprints match results/c23
 and the ids in data/c23_llm_set.json.
 
-What, per applicant and condition, in the order applicant by applicant so a partial run stays balanced:
+What, per applicant and condition (--workers applicants at once, default 4; each applicant's four letters in order,
+so a partial run stays balanced across conditions):
     E0   G2's 40 highest-gain features with definitions and values       one letter
     E1   the top-4 nameable reason groups with shares                    one letter
     E2   the true adverse set, directions in fixed words; verify, at most two regenerations, template fallback
@@ -36,7 +37,9 @@ import json
 import re
 import sys
 import tempfile
+import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -85,6 +88,7 @@ def main() -> int:
     mode.add_argument("--local", action="store_true")
     parser.add_argument("--offline", action="store_true", help="fake LLMs; no API calls")
     parser.add_argument("--limit", type=int, help="only the first N applicants of the 300 (a trial session)")
+    parser.add_argument("--workers", type=int, default=4, help="applicants written at once (default 4)")
     parser.add_argument("--store", type=Path, help="where records go (default data/, or a temporary folder offline)")
     parser.add_argument("--definitions", type=Path, default=repo_root() / "data" / "feature_definitions.csv")
     args = parser.parse_args()
@@ -168,7 +172,6 @@ def main() -> int:
     done = {(r["case_id"], r["condition"]) for r in records}
     todo = sum((cid, c) not in done for _, cid, _ in applicants for c in CONDITIONS)
     print(f"  records so far: {len(records)}; this session: {todo} letters to write ({len(applicants)} applicants)")
-    tracer = Tracer(store / "traces", metadata={"script": "smoke_c24", "commit": git_commit()})
 
     # --- shared inputs -----------------------------------------------------------------------------------------------
     features = run.table.features
@@ -185,7 +188,7 @@ def main() -> int:
     def extract(text: str, feats=()) -> L.Extraction:
         return L.extract(provider, text, dev.ctx.gmap, levers, list(feats), dev.feature_group)
 
-    def judge(text: str, text_in: str, feats=()) -> dict:
+    def judge(case, text: str, text_in: str, feats=()) -> dict:
         """The primary verdict: the claims the extractor reads, checked against G2 with the condition's input."""
         try:
             ex = extract(text, feats)
@@ -205,50 +208,65 @@ def main() -> int:
                 "secondary_passed": g.secondary_passed, "modes": g.modes, "problems": g.problems,
                 "unknown_modes": g.unknown_modes, "re_asked": g.retried}
 
-    # --- the run -----------------------------------------------------------------------------------------------------
+    # --- the run: applicants in parallel, each applicant's four letters in order ---------------------------------
     t0 = time.perf_counter()
-    written, stop_reason = 0, None
-    with records_path.open("a") as out:
-        for k, cid, i in applicants:
-            if all((cid, c) in done for c in CONDITIONS):
-                continue
-            case = dev.case(i)
-            row = dev.es.rows.row(i, named=True)
-            shown = [L.ShownFeature(features[j], L.describe_feature(features[j], run.registry[features[j]], definitions),
-                                    row.get(features[j])) for j in top_idx]
-            other = any(not dev.ctx.gmap.group(g).customer_nameable for g in case.top_all)
-            lines = G.reason_lines(dev.ctx, case, gcfg.direction_phrases)
-            table = GR.grader_table(dev.ctx, case, [
-                GR.TableFeature(s.feature, s.description, s.value, float(phi[i, j]), dev.feature_group.get(s.feature, "?"))
-                for s, j in zip(shown, top_idx)], grcfg, dev.ctx.vcfg.top_k,
-                {ln.group: ln.phrase for ln in lines if ln.phrase})
-            cands = G.recourse_candidates(dev.ctx, case, {lv: res.single_t[lv][i] for lv in res.single_t})
+    lock, stop = threading.Lock(), threading.Event()
+    state = {"written": 0, "stop_reason": None, "applicants_done": 0}
+    out = records_path.open("a")
+
+    def do_applicant(k: int, cid: int, i: int) -> None:
+        if stop.is_set() or all((cid, c) in done for c in CONDITIONS):
+            return
+        tracer = Tracer(store / "traces", trace_id=f"a{k:03d}_{cid}",
+                        metadata={"script": "smoke_c24", "commit": git_commit(), "case_id": cid})
+        case = dev.case(i)
+        row = dev.es.rows.row(i, named=True)
+        shown = [L.ShownFeature(features[j], L.describe_feature(features[j], run.registry[features[j]], definitions),
+                                row.get(features[j])) for j in top_idx]
+        other = any(not dev.ctx.gmap.group(g).customer_nameable for g in case.top_all)
+        lines = G.reason_lines(dev.ctx, case, gcfg.direction_phrases)
+        table = GR.grader_table(dev.ctx, case, [
+            GR.TableFeature(s.feature, s.description, s.value, float(phi[i, j]), dev.feature_group.get(s.feature, "?"))
+            for s, j in zip(shown, top_idx)], grcfg, dev.ctx.vcfg.top_k,
+            {ln.group: ln.phrase for ln in lines if ln.phrase})
+        cands = G.recourse_candidates(dev.ctx, case, {lv: res.single_t[lv][i] for lv in res.single_t})
+        try:
             for cond in CONDITIONS:
-                if (cid, cond) in done:
+                if (cid, cond) in done or stop.is_set():
                     continue
                 try:
                     with tracer.node("letter", case_id=cid, condition=cond):
                         rec_ = one_letter(cond, provider, dev, case, gcfg, shown, other, lines, cands, extract,
-                                          judge, tracer)
+                                          lambda t, ti, f=(): judge(case, t, ti, f), tracer)
                         rec_["grade"] = grade(rec_["letter"], table)
                 except (QuotaExhausted, ProviderError) as exc:
-                    stop_reason = f"{cond} for applicant {k}: {str(exc)[:200]}"
-                    break
+                    with lock:
+                        state["stop_reason"] = state["stop_reason"] or f"{cond} for applicant {k}: {str(exc)[:200]}"
+                    stop.set()
+                    return
                 rec_.update({"case_id": cid, "applicant": k, "condition": cond, "annotate": cid in annotate,
                              "stratum": strata[i], "words": len(rec_["letter"].split()),
                              "fk_grade": fk_grade(rec_["letter"]), "commit": git_commit(),
                              "trace_id": tracer.trace_id})
-                out.write(json.dumps(rec_, default=str) + "\n")
-                out.flush()
-                records.append(rec_)
-                done.add((cid, cond))
-                written += 1
-            if stop_reason:
-                break
-            if k % 10 == 0:
-                el = time.perf_counter() - t0
-                print(f"  applicant {k}/{len(S.case_ids)}: {written} letters this session in {el / 60:.0f} min")
-    tracer.close()
+                with lock:
+                    out.write(json.dumps(rec_, default=str) + "\n")
+                    out.flush()
+                    records.append(rec_)
+                    done.add((cid, cond))
+                    state["written"] += 1
+        finally:
+            tracer.close()
+            with lock:
+                state["applicants_done"] += 1
+                if state["applicants_done"] % 10 == 0:
+                    print(f"  {state['applicants_done']} applicants handled, {state['written']} letters this session, "
+                          f"{(time.perf_counter() - t0) / 60:.0f} min")
+
+    with ThreadPoolExecutor(max_workers=max(1, args.workers)) as pool:
+        for f in [pool.submit(do_applicant, k, cid, i) for k, cid, i in applicants]:
+            f.result()
+    out.close()
+    written, stop_reason = state["written"], state["stop_reason"]
     session_s = time.perf_counter() - t0
     if stop_reason:
         print(f"\n  SESSION STOPPED: {stop_reason}\n  everything written so far is kept; rerun the same command to resume")

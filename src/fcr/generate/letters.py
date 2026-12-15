@@ -300,10 +300,11 @@ def extract(provider: LLMProvider, letter: str, gmap: grp.GroupMap, levers: list
     used_fallback = False
     try:
         obj, resp, retried, warm = _read(provider, system, user, letter, fallback=False)
-    except StructuredOutputError:
+    except StructuredOutputError as exc:
         backup = getattr(provider, "fallback_model", lambda role: None)(Role.EXTRACTION)
         if not backup:
             raise
+        why_pinned = str(exc)[:200]
         obj, resp, retried, warm = _read(provider, system, user, letter, fallback=True)
         used_fallback = True
     claims, ev, rejected, notes = parse_claims(obj, levers, feature_group)
@@ -312,7 +313,8 @@ def extract(provider: LLMProvider, letter: str, gmap: grp.GroupMap, levers: list
     if warm:
         notes = [f"re-asked again at temperature {TEMPERATURE_RETRY}: the second reply was unusable too"] + notes
     if used_fallback:
-        notes = [f"re-asked: read by the fallback extractor {resp.model} after three unusable replies"] + notes
+        notes = [f"re-asked: read by the fallback extractor {resp.model} after three unusable replies "
+                 f"({why_pinned})"] + notes
     return Extraction(Letter(text=letter, claims=claims), ev, rejected, notes, resp, retried or used_fallback,
                       used_fallback)
 

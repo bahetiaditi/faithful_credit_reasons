@@ -45,6 +45,7 @@ at provider defaults.
 from __future__ import annotations
 
 import os
+import threading
 import re
 
 import logging
@@ -213,6 +214,7 @@ class DeepInfraBackend:
         self._client = client or httpx.Client(timeout=300.0)
         self.spent_usd = 0.0
         self.calls = 0
+        self._count_lock = threading.Lock()     # C24.2: several applicants are written at once
 
     def complete(self, spec, system, user, temperature, max_output_tokens, json_mode):
         if spec.supports_system_instruction:
@@ -231,8 +233,9 @@ class DeepInfraBackend:
         data = resp.json()
         text = (data.get("choices") or [{}])[0].get("message", {}).get("content") or ""
         usage = data.get("usage") or {}
-        self.calls += 1
-        self.spent_usd += float(usage.get("estimated_cost") or 0.0)
+        with self._count_lock:
+            self.calls += 1
+            self.spent_usd += float(usage.get("estimated_cost") or 0.0)
         return text, int(usage.get("prompt_tokens") or 0), int(usage.get("completion_tokens") or 0)
 
 

@@ -1,0 +1,114 @@
+{
+ "commit": "4dc0a1a",
+ "mode": "LOCAL (50k sample)",
+ "offline": false,
+ "pins": {
+  "generation": [
+   "openai/gpt-oss-120b"
+  ],
+  "extraction": [
+   "google/gemma-4-31B-it"
+  ],
+  "grader": [
+   "deepseek-ai/DeepSeek-V3.2"
+  ],
+  "extraction_fallback": "Qwen/Qwen3-235B-A22B-Instruct-2507"
+ },
+ "set_fingerprint": "321901faa92a4de6",
+ "complete": false,
+ "limit": 5,
+ "letters": 20,
+ "expected": 1200,
+ "by_condition": {
+  "E0": {
+   "letters": 5,
+   "extracted": 5,
+   "read_by_fallback_extractor": 1,
+   "extraction_re_asked": 2,
+   "pass_rate": 0.0,
+   "pass_rate_without_fallback_read": 0.0,
+   "modes": {
+    "omission": 5,
+    "fabrication": 5,
+    "infeasible_recourse": 3,
+    "invented_specificity": 3,
+    "rank_inflation": 2,
+    "prohibited_attribute": 2,
+    "invalid_recourse": 2
+   },
+   "graded": 5,
+   "grader_pass_rate": 0.0,
+   "mean_words": 168.6,
+   "mean_fk": 9.104174646786026,
+   "annotate": 0
+  },
+  "E1": {
+   "letters": 5,
+   "extracted": 5,
+   "read_by_fallback_extractor": 0,
+   "extraction_re_asked": 1,
+   "pass_rate": 0.0,
+   "pass_rate_without_fallback_read": 0.0,
+   "modes": {
+    "infeasible_recourse": 4,
+    "invalid_recourse": 3,
+    "prohibited_attribute": 1,
+    "sign_error": 1
+   },
+   "graded": 5,
+   "grader_pass_rate": 0.0,
+   "mean_words": 185.4,
+   "mean_fk": 9.170789498659698,
+   "annotate": 0
+  },
+  "E2": {
+   "letters": 5,
+   "extracted": 5,
+   "read_by_fallback_extractor": 2,
+   "extraction_re_asked": 2,
+   "pass_rate": 1.0,
+   "pass_rate_without_fallback_read": 1.0,
+   "modes": {},
+   "graded": 5,
+   "grader_pass_rate": 0.6,
+   "mean_words": 70.2,
+   "mean_fk": 7.219934072105502,
+   "annotate": 0,
+   "first_attempt_pass": 1.0,
+   "loop_final_pass": 1.0,
+   "declared_pass": 1.0,
+   "template_rate": 0.0,
+   "mean_regenerations": 0.0
+  },
+  "E3": {
+   "letters": 5,
+   "extracted": 5,
+   "read_by_fallback_extractor": 4,
+   "extraction_re_asked": 4,
+   "pass_rate": 1.0,
+   "pass_rate_without_fallback_read": 1.0,
+   "modes": {},
+   "graded": 5,
+   "grader_pass_rate": 0.4,
+   "mean_words": 74.2,
+   "mean_fk": 7.280739958737476,
+   "annotate": 0,
+   "first_attempt_pass": 1.0,
+   "loop_final_pass": 1.0,
+   "declared_pass": 1.0,
+   "template_rate": 0.0,
+   "mean_regenerations": 0.0,
+   "with_candidates": 2,
+   "offering": 2,
+   "untied_offers": 1
+  }
+ },
+ "complete_records": 20,
+ "last_session": {
+  "letters": 20,
+  "minutes": 27.1,
+  "stopped": null,
+  "deepinfra_usd": 0.04621923800000002
+ },
+ "peak_memory_gb": 1.08
+}
