@@ -11,7 +11,8 @@ def test_card_from_the_committed_results_fills_every_heading(repo_root):
     assert missing_sections(card) == []
     for h in HEADINGS:
         assert f"## {h}\n" in card
-    assert "## 10. Test-week performance\n\nPending (C23)" in card
+    assert "## 10. Test-week performance\n\nRead once, at commit" in card       # C23.2: results/c23 is committed
+    assert "Claim 3, final (C23.1, test weeks)" in card
 
 
 def test_card_numbers_come_from_the_results_files(repo_root):
@@ -105,3 +106,17 @@ def test_explanations_section_adds_stability_from_c17(repo_root, tmp_path):
     body = card.split("## 9. Explanations\n", 1)[1].split("\n## ", 1)[0]
     assert "**Stability and claim 3 (C17" in body and "+19.0 points" in body and "**supported**" in body
     assert "stability (C17)," not in body
+
+
+def test_test_week_numbers_come_from_the_c23_results(repo_root):
+    import csv
+    card = render(Evidence.load(repo_root), "abc1234")
+    with (repo_root / "results/c23/test_metrics.csv").open() as fh:
+        g2 = next(r for r in csv.DictReader(fh) if r["model"] == "G2" and r["split"] == "test")
+    assert f"| G2 | test | {int(g2['cases']):,} | {float(g2['roc_auc']):.3f} |" in card
+    c23_1 = json.loads((repo_root / "results/c23_1/c23_1_summary.json").read_text())
+    assert f"Claim 3 is **{c23_1['claim3_verdict']}**" in card
+    s10 = card.split("## 10. Test-week performance\n", 1)[1].split("\n## ", 1)[0]
+    s5 = card.split("## 5. Performance on validation weeks\n", 1)[1].split("\n## ", 1)[0]
+    assert "test" not in s5.lower().replace("test-week", "")       # validation sections stay validation-only
+    assert "G2" in s10
