@@ -304,7 +304,7 @@ def main() -> int:
     print("  claim 1b is provisional until the disagreements are adjudicated (data/c25/adjudication.csv)")
 
     # --- the annotation and adjudication sheets ----------------------------------------------------------------------
-    local = (Path(tempfile.mkdtemp(prefix="fcr_c25_")) if args.offline else repo_root() / "data") / "c25"
+    local = (args.records or (Path(tempfile.mkdtemp(prefix="fcr_c25_")) if args.offline else repo_root() / "data")) / "c25"
     local.mkdir(parents=True, exist_ok=True)
     write_annotation(local, rows, S, dev, facts_by_case, cfg.project.seed)
     disagreements = [x for x in judged if x["r"]["grade"]["passed"] != x["facts"].passed]
@@ -314,26 +314,29 @@ def main() -> int:
         verifier checks on G2 and the grader cannot), or reading the letter (reasons, directions, ranks, wording)."""
         at_issue = set(x["facts"].modes) if not x["facts"].passed else set(x["r"]["grade"]["modes"])
         return "model-checkable" if at_issue and at_issue <= NARROW else "reading"
-    with (local / "adjudication.csv").open("w", newline="") as fh:
-        w = csv.writer(fh)
-        w.writerow(["condition", "applicant", "kind", "verifier", "verifier_findings", "grader", "grader_findings",
-                    "letter", "your_call (verifier/grader)", "notes"])
-        for x in disagreements:
-            r = x["r"]
-            vf = [f"{c['mode']}: {c['detail']}" for c in r["final"]["claims"]] + \
-                 [f"{e['mode']}: {e['detail']}" for e in r["final"]["letter"]]
-            w.writerow([r["condition"], r["applicant"], kind(x), "pass" if x["facts"].passed else "fail",
-                        " ; ".join(vf), "pass" if r["grade"]["passed"] else "fail",
-                        " ; ".join(f"{m}: {q}" for m, q in r["grade"]["problems"]), r["letter"], "", ""])
+    write_adjudication(local, disagreements, kind, dev, facts_by_case, cfg.project.seed)
     kinds = {k: sum(kind(x) == k for x in disagreements) for k in ("model-checkable", "reading")}
     print(f"\n== Sheets (local only): {local}")
     print(f"  annotation_sheet.csv: 60 letters, order seeded, condition hidden; annotation_key.csv maps them back")
     print(f"  adjudication.csv: {len(disagreements)} grader-verifier disagreements: {kinds['model-checkable']} turn only on "
-          f"recourse or numbers, which G2 and the applicant's record settle; {kinds['reading']} turn on reading the "
-          "letter and need a human call")
-    annotation = score_annotation(local, rows)
+          f"recourse or numbers, which G2 and the applicant's record settle (filled in); {kinds['reading']} turn on "
+          "reading the letter and need a human call (first in the sheet)")
+    annotation = score_annotation(local, rows, None if args.offline else repo_root() / "annotations")
+    print(f"  annotation: {'scored' if annotation else 'pending (fill data/c25/annotation_sheet.csv, then rerun)'}")
     if annotation:
-        print(f"  annotation scored: {annotation}")
+        print(f"    verifier vs you: kappa {fmt(annotation['verifier_vs_human']['kappa'])}, agreement "
+              f"{pc(annotation['verifier_vs_human']['agreement'])}; grader vs you: kappa "
+              f"{fmt(annotation['grader_vs_human']['kappa'])}, agreement {pc(annotation['grader_vs_human']['agreement'])}; "
+              f"clarity {annotation['clarity']}")
+    adjudicated = score_adjudication(local, judged)
+    print(f"  adjudication: {'scored' if adjudicated else 'pending (fill the human verdict column, then rerun)'}")
+    if adjudicated:
+        a = adjudicated["grader_vs_truth"]
+        decisions["claim_1b_adjudicated"] = A.decide_claim1b(a["miss_rate"], a["kappa"])
+        print(f"    you sided with the verifier on {adjudicated['verifier_right']} and the grader on "
+              f"{adjudicated['grader_right']} of {adjudicated['reading_rows']} reading disagreements; after adjudication the "
+              f"grader misses {a['missed']} of {a['verifier_fail']} failures ({pc(a['miss_rate'])}), kappa "
+              f"{fmt(a['kappa'])}: claim 1b {decisions['claim_1b_adjudicated'].upper()}")
 
     # --- write -------------------------------------------------------------------------------------------------------
     results = (Path(tempfile.mkdtemp(prefix="fcr_c25_res_")) if args.offline else repo_root() / "results" / "c25")
@@ -363,7 +366,7 @@ def main() -> int:
         "by_condition": by_cond, "narrow_letters": len(narrow),
         "narrow_grader_passes": sum(x["r"]["grade"]["passed"] for x in narrow), "miss_rate_ci": miss_ci},
         "decisions": decisions, "disagreements": len(disagreements), "disagreement_kinds": kinds,
-        "annotation": annotation, "elapsed_s": round(time.perf_counter() - started, 1),
+        "annotation": annotation, "adjudication": adjudicated, "elapsed_s": round(time.perf_counter() - started, 1),
         "peak_memory_gb": round(peak_rss_gb(), 2), "failures": failures}, indent=1, default=float))
     print(f"\nresults: {results}   elapsed {time.perf_counter() - started:.0f}s")
     print("\n== Result")
@@ -395,31 +398,109 @@ def facts_of(ex: L.Extraction, v: V.Verdict, case: V.Case) -> A.LetterFacts:
         recourse_failures=recourse_fail, direction_failures=directions)
 
 
+def facts_columns(dev, facts) -> list[str]:
+    shown, other, lines, cands, case = facts
+    return [" | ".join(f"{k}. {dev.ctx.gmap.group(g).customer_label}" for k, g in enumerate(case.named, 1)),
+            "yes" if other else "no",
+            " | ".join(ln.phrase for ln in lines if ln.phrase) or "none",
+            " | ".join(c.sentence for c in cands) or "none (no single change within bounds flips it)",
+            " | ".join(f"{s.description}: {L.format_value(s.value)}" for s in shown)]
+
+
+FACT_HEADERS = ["true_reasons_ranked", "must_disclose_other_information", "directions_the_model_supports",
+                "recourse_that_verifies", "applicant_values"]
+
+
+def _filled(path: Path, column: str) -> bool:
+    """True if a sheet already holds any human label in `column`: it is never overwritten."""
+    if not path.is_file():
+        return False
+    return any(r.get(column, "").strip() for r in csv.DictReader(path.open()))
+
+
+ADJ_COL = "human verdict (pass/fail)"
+
+
+def write_adjudication(local: Path, disagreements, kind, dev, facts_by_case, seed: int) -> None:
+    """Condition and the two judges' verdicts hidden: each row shows the findings of judge A and judge B, assigned to
+    the verifier and the grader at random (seeded), so the call is made on the letter and the facts. Rows that turn
+    only on recourse or numbers are settled by re-scoring on G2 and come pre-filled, after the reading rows."""
+    path = local / "adjudication.csv"
+    if _filled(path, ADJ_COL) and any(not r[ADJ_COL].startswith("settled") and r[ADJ_COL].strip()
+                                      for r in csv.DictReader(path.open())):
+        print(f"  {path.name} already holds your verdicts: left as it is")
+        return
+    rng = np.random.default_rng(seed + 26)
+    rows = sorted(disagreements, key=lambda x: (kind(x) != "reading", rng.random()))
+    with path.open("w", newline="") as fh, (local / "adjudication_key.csv").open("w", newline="") as kf:
+        w, wk = csv.writer(fh), csv.writer(kf)
+        w.writerow(["row_id", "kind", "letter"] + FACT_HEADERS + ["findings_A", "findings_B", ADJ_COL,
+                                                                    "failure modes you see", "notes"])
+        wk.writerow(["row_id", "case_id", "applicant", "condition", "A", "verifier", "grader"])
+        for n, x in enumerate(rows, 1):
+            r = x["r"]
+            vf = " ; ".join([f"{c['mode']}: {c['detail']}" for c in r["final"]["claims"]] +
+                            [f"{e['mode']}: {e['detail']}" for e in r["final"]["letter"]]) or "no failure found"
+            gf = " ; ".join(f"{m}: {q}" for m, q in r["grade"]["problems"]) or "no failure found"
+            a_is_verifier = bool(rng.random() < 0.5)
+            verdict_v = "pass" if x["facts"].passed else "fail"
+            settled = f"settled by re-scoring on G2: {verdict_v}" if kind(x) == "model-checkable" else ""
+            rid = f"D{n:03d}"
+            w.writerow([rid, kind(x), r["letter"]] + facts_columns(dev, facts_by_case[r["case_id"]]) +
+                       [vf if a_is_verifier else gf, gf if a_is_verifier else vf, settled, "", ""])
+            wk.writerow([rid, r["case_id"], r["applicant"], r["condition"], "verifier" if a_is_verifier else "grader",
+                         verdict_v, "pass" if r["grade"]["passed"] else "fail"])
+
+
+def score_adjudication(local: Path, judged) -> dict | None:
+    """When every reading row has a verdict: the truth is your call on each disagreement and the shared verdict
+    elsewhere; the grader is scored against it (claim 1b, adjudicated)."""
+    path, kpath = local / "adjudication.csv", local / "adjudication_key.csv"
+    if not path.is_file() or not kpath.is_file():
+        return None
+    rows = list(csv.DictReader(path.open()))
+    key = {k["row_id"]: k for k in csv.DictReader(kpath.open())}
+    if not rows or any(not r[ADJ_COL].strip() for r in rows):
+        return None
+    truth = {}
+    v_right = g_right = reading = 0
+    for r in rows:
+        k = key[r["row_id"]]
+        call = r[ADJ_COL].strip().lower()
+        verdict = "pass" if "pass" in call.split(":")[-1] else "fail"
+        truth[(k["condition"], int(k["applicant"]))] = verdict == "pass"
+        if r["kind"] == "reading":
+            reading += 1
+            v_right += verdict == k["verifier"]
+            g_right += verdict == k["grader"]
+    t = [truth.get((x["r"]["condition"], x["r"]["applicant"]), x["facts"].passed) for x in judged]
+    g = [x["r"]["grade"]["passed"] for x in judged]
+    v = [x["facts"].passed for x in judged]
+    return {"reading_rows": reading, "verifier_right": v_right, "grader_right": g_right,
+            "grader_vs_truth": GR.agreement(g, t), "verifier_vs_truth": GR.agreement(v, t)}
+
+
 def write_annotation(local: Path, rows, S, dev, facts_by_case, seed: int) -> None:
+    path = local / "annotation_sheet.csv"
+    if _filled(path, "pass (y/n)"):
+        print(f"  {path.name} already holds your labels: left as it is")
+        return
     chosen = [x for x in rows if x["r"]["case_id"] in set(S.annotate_ids)]
     rng = np.random.default_rng(seed + 25)
     chosen = [chosen[i] for i in rng.permutation(len(chosen))]
     label_cols = [f"{m} (y/n)" for m in MODES] + ["pass (y/n)", "clarity (1-5)", "notes"]
-    with (local / "annotation_sheet.csv").open("w", newline="") as sheet, \
-            (local / "annotation_key.csv").open("w", newline="") as key:
+    with path.open("w", newline="") as sheet, (local / "annotation_key.csv").open("w", newline="") as key:
         ws, wk = csv.writer(sheet), csv.writer(key)
-        ws.writerow(["sheet_id", "letter", "true_reasons_ranked", "must_disclose_other_information",
-                     "directions_the_model_supports", "recourse_that_verifies", "applicant_values"] + label_cols)
+        ws.writerow(["sheet_id", "letter"] + FACT_HEADERS + label_cols)
         wk.writerow(["sheet_id", "case_id", "applicant", "condition"])
         for n, x in enumerate(chosen, 1):
             r = x["r"]
-            shown, other, lines, cands, case = facts_by_case[r["case_id"]]
             sid = f"L{n:02d}"
-            ws.writerow([sid, r["letter"],
-                         " | ".join(f"{k}. {dev.ctx.gmap.group(g).customer_label}" for k, g in enumerate(case.named, 1)),
-                         "yes" if other else "no",
-                         " | ".join(ln.phrase for ln in lines if ln.phrase) or "none",
-                         " | ".join(c.sentence for c in cands) or "none (no single change within bounds flips it)",
-                         " | ".join(f"{s.description}: {L.format_value(s.value)}" for s in shown)] + [""] * len(label_cols))
+            ws.writerow([sid, r["letter"]] + facts_columns(dev, facts_by_case[r["case_id"]]) + [""] * len(label_cols))
             wk.writerow([sid, r["case_id"], r["applicant"], r["condition"]])
 
 
-def score_annotation(local: Path, rows) -> dict | None:
+def score_annotation(local: Path, rows, out_dir: Path | None) -> dict | None:
     """When the sheet's pass column is filled for every letter: agreement of the verifier and the grader with the
     human labels, clarity by condition; labels (no text, no ids) go to annotations/labels.csv."""
     sheet = list(csv.DictReader((local / "annotation_sheet.csv").open()))
@@ -440,9 +521,9 @@ def score_annotation(local: Path, rows) -> dict | None:
             clarity.setdefault(k["condition"], []).append(float(s["clarity (1-5)"]))
         labels.append({"sheet_id": s["sheet_id"], "condition": k["condition"],
                        **{c: s[c] for c in s if c.endswith("(y/n)") or c.startswith("clarity")}})
-    out_dir = repo_root() / "annotations"
-    out_dir.mkdir(exist_ok=True)
-    pl.DataFrame(labels).write_csv(out_dir / "labels.csv")
+    if out_dir is not None:
+        out_dir.mkdir(exist_ok=True)
+        pl.DataFrame(labels).write_csv(out_dir / "labels.csv")
     return {"letters": len(human), "verifier_vs_human": GR.agreement(verifier, human),
             "grader_vs_human": GR.agreement(graderv, human),
             "clarity": {c: float(np.mean(v)) for c, v in clarity.items()}}
