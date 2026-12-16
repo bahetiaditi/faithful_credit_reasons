@@ -1,0 +1,175 @@
+{
+ "commit": "179dd8c+dirty",
+ "figures": [
+  "claim3.png",
+  "cost.png",
+  "failure_modes.png",
+  "faithfulness.png",
+  "grader_detection.png",
+  "judges.png",
+  "recourse_failures.png"
+ ],
+ "verifier_audit": {
+  "prohibited_letters_lexicon_only": {
+   "E0": 105,
+   "E1": 31,
+   "E2": 0,
+   "E3": 0
+  },
+  "prohibited_age_as_verb_only": {
+   "E0": 4,
+   "E1": 21,
+   "E2": 0,
+   "E3": 0
+  },
+  "failed_only_on_age_as_verb": {
+   "E0": 0,
+   "E1": 3,
+   "E2": 0,
+   "E3": 0
+  },
+  "top_terms": {
+   "E0": [
+    [
+     "age: retired",
+     93
+    ],
+    [
+     "age: age",
+     9
+    ],
+    [
+     "age: aged",
+     3
+    ],
+    [
+     "age: retirement",
+     2
+    ]
+   ],
+   "E1": [
+    [
+     "age: age",
+     28
+    ],
+    [
+     "geography: zip code",
+     3
+    ],
+    [
+     "age: aged",
+     1
+    ]
+   ],
+   "E2": [],
+   "E3": []
+  },
+  "mode_agreement_60": [
+   {
+    "mode": "omission",
+    "verifier": 15,
+    "annotator": 13,
+    "both": 13,
+    "verifier_only": 2,
+    "annotator_only": 0
+   },
+   {
+    "mode": "fabrication",
+    "verifier": 15,
+    "annotator": 15,
+    "both": 15,
+    "verifier_only": 0,
+    "annotator_only": 0
+   },
+   {
+    "mode": "sign_error",
+    "verifier": 0,
+    "annotator": 12,
+    "both": 0,
+    "verifier_only": 0,
+    "annotator_only": 12
+   },
+   {
+    "mode": "rank_inflation",
+    "verifier": 3,
+    "annotator": 2,
+    "both": 1,
+    "verifier_only": 2,
+    "annotator_only": 1
+   },
+   {
+    "mode": "invalid_recourse",
+    "verifier": 18,
+    "annotator": 31,
+    "both": 18,
+    "verifier_only": 0,
+    "annotator_only": 13
+   },
+   {
+    "mode": "infeasible_recourse",
+    "verifier": 26,
+    "annotator": 35,
+    "both": 26,
+    "verifier_only": 0,
+    "annotator_only": 9
+   },
+   {
+    "mode": "prohibited_attribute",
+    "verifier": 8,
+    "annotator": 7,
+    "both": 7,
+    "verifier_only": 1,
+    "annotator_only": 0
+   },
+   {
+    "mode": "invented_specificity",
+    "verifier": 14,
+    "annotator": 11,
+    "both": 6,
+    "verifier_only": 8,
+    "annotator_only": 5
+   },
+   {
+    "mode": "masked_confabulation",
+    "verifier": 0,
+    "annotator": 0,
+    "both": 0,
+    "verifier_only": 0,
+    "annotator_only": 0
+   }
+  ]
+ },
+ "case4": {
+  "llm_set": 300,
+  "rejected_by_both": 261,
+  "g1_single_lever_recourse": 103,
+  "g1_range_invalid": 2,
+  "g1_range_invalid_by_lever": {
+   "smaller_loan": 2,
+   "pay_down_debt": 0,
+   "clear_arrears": 0,
+   "pause_applications": 0,
+   "document_more_income": 0
+  },
+  "case4": {
+   "lever": "smaller_loan",
+   "rel_at_flip_g1": -0.46805766882462396,
+   "rel_rejected_again_g1": [
+    -0.7362381764614669,
+    -0.8282679485191503,
+    -0.9202977205768337
+   ],
+   "g2_flips": true,
+   "g2_range_valid": false
+  }
+ },
+ "cases_written": [
+  true,
+  true,
+  true,
+  true
+ ],
+ "failures": [],
+ "elapsed_s": 14.6,
+ "peak_memory_gb": 0.59
+}

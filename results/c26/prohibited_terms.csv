@@ -1,0 +1,8 @@
+condition,term,letters
+E0,age: retired,93
+E0,age: age,9
+E0,age: aged,3
+E0,age: retirement,2
+E1,age: age,28
+E1,geography: zip code,3
+E1,age: aged,1
