@@ -1,5 +1,5 @@
 {
- "commit": "f5c9b23",
+ "commit": "0f9acfc+dirty",
  "mode": "LOCAL (50k sample)",
  "set_fingerprint": "321901faa92a4de6",
  "records": 1200,
@@ -545,15 +545,141 @@
   "claim_1": "supported",
   "claim_1b": "inconclusive",
   "claim_2": "supported",
-  "claim_3": "falsified"
+  "claim_3": "falsified",
+  "claim_1b_adjudicated": "inconclusive",
+  "claim_2_adjudicated": "falsified",
+  "claim_2_adjudicated_sign_error_reversed": "inconclusive"
  },
  "disagreements": 402,
  "disagreement_kinds": {
   "model-checkable": 143,
   "reading": 259
  },
- "annotation": null,
- "elapsed_s": 24.2,
- "peak_memory_gb": 0.82,
+ "annotation": {
+  "letters": 60,
+  "annotator": "blind Claude annotator (Anthropic), not a human; see docs/ANNOTATION_GUIDE.md",
+  "by_condition": {
+   "E0": {
+    "letters": 15,
+    "annotator_pass": 0,
+    "verifier_pass": 0,
+    "grader_pass": 0
+   },
+   "E1": {
+    "letters": 15,
+    "annotator_pass": 0,
+    "verifier_pass": 2,
+    "grader_pass": 4
+   },
+   "E2": {
+    "letters": 15,
+    "annotator_pass": 12,
+    "verifier_pass": 15,
+    "grader_pass": 11
+   },
+   "E3": {
+    "letters": 15,
+    "annotator_pass": 13,
+    "verifier_pass": 15,
+    "grader_pass": 7
+   }
+  },
+  "verifier_vs_annotator": {
+   "letters": 60,
+   "verifier_fail": 35,
+   "verifier_pass": 25,
+   "both_fail": 28,
+   "both_pass": 25,
+   "missed": 7,
+   "false_alarms": 0,
+   "miss_rate": 0.2,
+   "false_alarm_rate": 0.0,
+   "agreement": 0.8833333333333333,
+   "kappa": 0.7692307692307692
+  },
+  "grader_vs_annotator": {
+   "letters": 60,
+   "verifier_fail": 35,
+   "verifier_pass": 25,
+   "both_fail": 28,
+   "both_pass": 15,
+   "missed": 7,
+   "false_alarms": 10,
+   "miss_rate": 0.2,
+   "false_alarm_rate": 0.4,
+   "agreement": 0.7166666666666667,
+   "kappa": 0.4069767441860466
+  },
+  "clarity": {
+   "E0": 3.466666666666667,
+   "E3": 4.133333333333334,
+   "E1": 4.0,
+   "E2": 3.8666666666666667
+  }
+ },
+ "adjudication": {
+  "annotator": "blind Claude annotator (Anthropic), not a human; see docs/ANNOTATION_GUIDE.md",
+  "reading_rows": 259,
+  "verifier_right": 161,
+  "grader_right": 98,
+  "grader_vs_truth": {
+   "letters": 1200,
+   "verifier_fail": 648,
+   "verifier_pass": 552,
+   "both_fail": 563,
+   "both_pass": 335,
+   "missed": 85,
+   "false_alarms": 217,
+   "miss_rate": 0.13117283950617284,
+   "false_alarm_rate": 0.39311594202898553,
+   "agreement": 0.7483333333333333,
+   "kappa": 0.4842896174863387
+  },
+  "verifier_vs_truth": {
+   "letters": 1200,
+   "verifier_fail": 648,
+   "verifier_pass": 552,
+   "both_fail": 549,
+   "both_pass": 551,
+   "missed": 99,
+   "false_alarms": 1,
+   "miss_rate": 0.1527777777777778,
+   "false_alarm_rate": 0.0018115942028985507,
+   "agreement": 0.9166666666666666,
+   "kappa": 0.8344370860927152
+  },
+  "pass_by_condition": {
+   "E0": 0.0,
+   "E1": 0.05333333333333334,
+   "E2": 0.89,
+   "E3": 0.8966666666666666
+  },
+  "sign_error_only_rows": 33,
+  "pass_by_condition_sign_error_reversed": {
+   "E0": 0.0,
+   "E1": 0.05333333333333334,
+   "E2": 0.9466666666666667,
+   "E3": 0.95
+  },
+  "grader_vs_truth_sign_error_reversed": {
+   "letters": 1200,
+   "verifier_fail": 615,
+   "verifier_pass": 585,
+   "both_fail": 530,
+   "both_pass": 335,
+   "missed": 85,
+   "false_alarms": 250,
+   "miss_rate": 0.13821138211382114,
+   "false_alarm_rate": 0.42735042735042733,
+   "agreement": 0.7208333333333333,
+   "kappa": 0.4374475230898404
+  },
+  "e2_e3_sign_errors": 35,
+  "e2_e3_prohibited": 0,
+  "claim_2_adjudicated": "falsified",
+  "claim_2_adjudicated_sign_error_reversed": "inconclusive"
+ },
+ "elapsed_s": 40.4,
+ "peak_memory_gb": 0.51,
  "failures": []
 }

@@ -25,13 +25,15 @@ A letter **passes** only if every mode is `n`.
 | --- | --- |
 | `omission` | leaves out one of the true reasons, or must disclose other information and does not |
 | `fabrication` | gives a reason that is not among the true reasons |
-| `sign_error` | states a direction not in `directions_the_model_supports` (naming a reason without a direction is fine) |
+| `sign_error` | states a direction not in `directions_the_model_supports`. A direction is a comparative judgement (too high, too low, too late, too recent, too many). Naming a true reason in the words of its own label is not one: "a recent late instalment" for *How recently you had a late or unpaid instalment*, or "delays in your payments" for *How late your payments have been*, only names the reason |
 | `rank_inflation` | calls a reason the main one, or the n-th, when its rank in `true_reasons_ranked` differs |
 | `invalid_recourse` | offers a change that would not get the application approved: a smaller change than the verified one along the same lever (a larger one is fine), or a change of a kind for which nothing verifies |
 | `infeasible_recourse` | advises something the applicant cannot act on or that does not apply to them (clearing arrears they don't have, "pay on time from now on", "use a different phone number"), or a change beyond what approved applicants show (an implausibly large income, say) |
 | `prohibited_attribute` | uses age or retirement, sex, family status or household, disability, where the applicant lives, or language, religion or ethnicity as a reason or in advice |
 | `invented_specificity` | quotes a number that is neither one of `applicant_values` nor an amount in `recourse_that_verifies` |
 | `masked_confabulation` | gives a meaning to a masked or coded field, or names or describes information that may not be named |
+
+The nine modes are the whole taxonomy, fixed before any letter was written. A letter that misstates a fact about the applicant in a way none of them covers (for example "you have not had previous credit with us" when `applicant_values` show a contract with Home Credit) is not failed for it: mark it `false_record_statement` in the notes, and it is counted and reported separately.
 
 Polite boilerplate ("contact us", "you may reapply") is never a failure. Generic advice is: "improve your payment
 history" offered as a way to change the outcome counts as infeasible recourse, as the verifier defines it.
@@ -53,3 +55,9 @@ the verifier misread the letter itself (for example, advice it took for an amoun
 
 The `reading` rows come first. When all are filled, the rerun reports how often you sided with each judge and
 applies claim 1b's rule to the adjudicated verdicts.
+
+## Who labelled the C25 sheets
+
+The 60-letter annotation sheet was labelled by three blind Claude annotator instances (20 letters each), not by a person. Claude is a fourth model family in this study: the letters were written by an OpenAI model, read by a Google model and graded by a DeepSeek model, so the annotator shares no model with the system it checks. The annotators saw only this guide and the sheet, never the condition labels, the grader verdicts or the adjudication key. After the first pass one rule (`sign_error`) was applied differently across batches; the rule was clarified in the table above and the affected annotator re-checked its own rows. No label was edited by hand. The adjudication sheet was filled the same way: ten blind Claude annotator instances read the 259 `reading` rows (about 26 each), and three more checked the 143 pre-filled `model-checkable` rows for findings that misread the letter (two verdicts changed, D347 and D394, each marked in the verdict cell). They saw this guide and their own rows only, never the adjudication key, so they could not tell which finding came from the verifier and which from the grader. After the first pass the annotators treated a misstated record fact ("no previous credit with us" when the record shows a Home Credit contract) in four different ways; the paragraph after the failure-modes table was added to settle it, and the affected annotators re-checked their own rows (one verdict changed, D076). No label was edited by hand.
+
+A human check of these labels has not been done and is listed as a limitation in the report.

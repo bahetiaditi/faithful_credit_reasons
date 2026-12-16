@@ -22,6 +22,8 @@ data/*
 !configs/**/*.csv
 # Small aggregate result tables are committed; data never is.
 !results/**/*.csv
+# Annotation labels: labels and condition only, no letter text and no applicant ids.
+!annotations/*.csv
 *.zip
 *.lgb
 *.joblib

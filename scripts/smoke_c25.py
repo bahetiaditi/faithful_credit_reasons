@@ -324,19 +324,40 @@ def main() -> int:
     annotation = score_annotation(local, rows, None if args.offline else repo_root() / "annotations")
     print(f"  annotation: {'scored' if annotation else 'pending (fill data/c25/annotation_sheet.csv, then rerun)'}")
     if annotation:
-        print(f"    verifier vs you: kappa {fmt(annotation['verifier_vs_human']['kappa'])}, agreement "
-              f"{pc(annotation['verifier_vs_human']['agreement'])}; grader vs you: kappa "
-              f"{fmt(annotation['grader_vs_human']['kappa'])}, agreement {pc(annotation['grader_vs_human']['agreement'])}; "
+        print(f"    annotator: {annotation['annotator']}")
+        print(f"    verifier vs annotator: kappa {fmt(annotation['verifier_vs_annotator']['kappa'])}, agreement "
+              f"{pc(annotation['verifier_vs_annotator']['agreement'])}; grader vs annotator: kappa "
+              f"{fmt(annotation['grader_vs_annotator']['kappa'])}, agreement {pc(annotation['grader_vs_annotator']['agreement'])}; "
               f"clarity {annotation['clarity']}")
+        print("    passes (annotator / verifier / grader): " + "; ".join(
+            f"{c} {d['annotator_pass']}/{d['verifier_pass']}/{d['grader_pass']} of {d['letters']}"
+            for c, d in annotation["by_condition"].items()))
     adjudicated = score_adjudication(local, judged)
     print(f"  adjudication: {'scored' if adjudicated else 'pending (fill the human verdict column, then rerun)'}")
     if adjudicated:
         a = adjudicated["grader_vs_truth"]
         decisions["claim_1b_adjudicated"] = A.decide_claim1b(a["miss_rate"], a["kappa"])
-        print(f"    you sided with the verifier on {adjudicated['verifier_right']} and the grader on "
+        print(f"    the annotator sided with the verifier on {adjudicated['verifier_right']} and the grader on "
               f"{adjudicated['grader_right']} of {adjudicated['reading_rows']} reading disagreements; after adjudication the "
               f"grader misses {a['missed']} of {a['verifier_fail']} failures ({pc(a['miss_rate'])}), kappa "
               f"{fmt(a['kappa'])}: claim 1b {decisions['claim_1b_adjudicated'].upper()}")
+        vt = adjudicated["verifier_vs_truth"]
+        print(f"    the verifier misses {vt['missed']} of {vt['verifier_fail']} adjudicated "
+              f"failures ({pc(vt['miss_rate'])}), kappa {fmt(vt['kappa'])}")
+        print(f"    adjudicated pass rate (upper bound: agreed passes are not re-read): "
+              + ", ".join(f"{c} {pc(x)}" for c, x in adjudicated["pass_by_condition"].items())
+              + f"; E2/E3 sign errors {adjudicated['e2_e3_sign_errors']}, prohibited attributes "
+              f"{adjudicated['e2_e3_prohibited']}")
+        if "claim_2_adjudicated" in adjudicated:
+            decisions["claim_2_adjudicated"] = adjudicated["claim_2_adjudicated"]
+            decisions["claim_2_adjudicated_sign_error_reversed"] = adjudicated["claim_2_adjudicated_sign_error_reversed"]
+            print(f"    claim 2 on adjudicated verdicts (secondary): {adjudicated['claim_2_adjudicated'].upper()}")
+        s_ = adjudicated["grader_vs_truth_sign_error_reversed"]
+        print(f"    sensitivity, the {adjudicated['sign_error_only_rows']} sign-error-only verdicts reversed: pass "
+              + ", ".join(f"{c} {pc(x)}" for c, x in adjudicated["pass_by_condition_sign_error_reversed"].items())
+              + f"; grader misses {pc(s_['miss_rate'])}, kappa {fmt(s_['kappa'])}: claim 1b "
+              f"{A.decide_claim1b(s_['miss_rate'], s_['kappa']).upper()}, claim 2 "
+              f"{adjudicated.get('claim_2_adjudicated_sign_error_reversed', '-').upper()}")
 
     # --- write -------------------------------------------------------------------------------------------------------
     results = (Path(tempfile.mkdtemp(prefix="fcr_c25_res_")) if args.offline else repo_root() / "results" / "c25")
@@ -419,6 +440,8 @@ def _filled(path: Path, column: str) -> bool:
 
 
 ADJ_COL = "human verdict (pass/fail)"
+# Who filled the C25 sheets. Recorded in every output that scores them, so no table reads as human labels.
+ANNOTATOR = "blind Claude annotator (Anthropic), not a human; see docs/ANNOTATION_GUIDE.md"
 
 
 def write_adjudication(local: Path, disagreements, kind, dev, facts_by_case, seed: int) -> None:
@@ -453,8 +476,10 @@ def write_adjudication(local: Path, disagreements, kind, dev, facts_by_case, see
 
 
 def score_adjudication(local: Path, judged) -> dict | None:
-    """When every reading row has a verdict: the truth is your call on each disagreement and the shared verdict
-    elsewhere; the grader is scored against it (claim 1b, adjudicated)."""
+    """When every reading row has a verdict: the truth is the adjudicated call on each disagreement and the shared
+    verdict elsewhere; the grader is scored against it (claim 1b, adjudicated), and so is the verifier, whose misses
+    bear on claim 2 (`claim_2_adjudicated`, a secondary check: letters both judges passed are not re-read, so the
+    adjudicated pass rate is an upper bound). The sensitivity reverses the verdicts whose only mode is sign_error."""
     path, kpath = local / "adjudication.csv", local / "adjudication_key.csv"
     if not path.is_file() or not kpath.is_file():
         return None
@@ -462,22 +487,44 @@ def score_adjudication(local: Path, judged) -> dict | None:
     key = {k["row_id"]: k for k in csv.DictReader(kpath.open())}
     if not rows or any(not r[ADJ_COL].strip() for r in rows):
         return None
-    truth = {}
+    truth, modes = {}, {}
     v_right = g_right = reading = 0
     for r in rows:
         k = key[r["row_id"]]
         call = r[ADJ_COL].strip().lower()
         verdict = "pass" if "pass" in call.split(":")[-1] else "fail"
-        truth[(k["condition"], int(k["applicant"]))] = verdict == "pass"
+        case = (k["condition"], int(k["applicant"]))
+        truth[case] = verdict == "pass"
         if r["kind"] == "reading":
             reading += 1
             v_right += verdict == k["verifier"]
             g_right += verdict == k["grader"]
-    t = [truth.get((x["r"]["condition"], x["r"]["applicant"]), x["facts"].passed) for x in judged]
+            modes[case] = {m.strip() for m in r.get("failure modes you see", "").split(",") if m.strip()}
+    keys = [(x["r"]["condition"], x["r"]["applicant"]) for x in judged]
+    t = [truth.get(c, x["facts"].passed) for c, x in zip(keys, judged)]
     g = [x["r"]["grade"]["passed"] for x in judged]
     v = [x["facts"].passed for x in judged]
-    return {"reading_rows": reading, "verifier_right": v_right, "grader_right": g_right,
-            "grader_vs_truth": GR.agreement(g, t), "verifier_vs_truth": GR.agreement(v, t)}
+    only_sign = {c for c, m in modes.items() if m == {"sign_error"}}
+    t_sens = [p or c in only_sign for c, p in zip(keys, t)]
+    conds = sorted({c for c, _ in keys})
+    def by_cond(vals):
+        return {c: float(np.mean([p for (cc, _), p in zip(keys, vals) if cc == c])) for c in conds}
+    def count(mode):
+        return sum(mode in m for (c, _), m in modes.items() if c in ("E2", "E3"))
+    out = {"annotator": ANNOTATOR, "reading_rows": reading, "verifier_right": v_right, "grader_right": g_right,
+           "grader_vs_truth": GR.agreement(g, t), "verifier_vs_truth": GR.agreement(v, t),
+           "pass_by_condition": by_cond(t), "sign_error_only_rows": len(only_sign),
+           "pass_by_condition_sign_error_reversed": by_cond(t_sens),
+           "grader_vs_truth_sign_error_reversed": GR.agreement(g, t_sens),
+           "e2_e3_sign_errors": count("sign_error"), "e2_e3_prohibited": count("prohibited_attribute")}
+    p = out["pass_by_condition"]
+    if "E2" in p and "E3" in p:
+        out["claim_2_adjudicated"] = A.decide_claim2(p["E2"], p["E3"], out["e2_e3_sign_errors"], out["e2_e3_prohibited"])
+        ps = out["pass_by_condition_sign_error_reversed"]
+        sens_se = sum("sign_error" in m and m != {"sign_error"} for (c, _), m in modes.items() if c in ("E2", "E3"))
+        out["claim_2_adjudicated_sign_error_reversed"] = A.decide_claim2(ps["E2"], ps["E3"], sens_se,
+                                                                         out["e2_e3_prohibited"])
+    return out
 
 
 def write_annotation(local: Path, rows, S, dev, facts_by_case, seed: int) -> None:
@@ -502,7 +549,7 @@ def write_annotation(local: Path, rows, S, dev, facts_by_case, seed: int) -> Non
 
 def score_annotation(local: Path, rows, out_dir: Path | None) -> dict | None:
     """When the sheet's pass column is filled for every letter: agreement of the verifier and the grader with the
-    human labels, clarity by condition; labels (no text, no ids) go to annotations/labels.csv."""
+    annotator's labels (see ANNOTATOR), clarity by condition; labels (no text, no ids) go to annotations/labels.csv."""
     sheet = list(csv.DictReader((local / "annotation_sheet.csv").open()))
     key = {k["sheet_id"]: k for k in csv.DictReader((local / "annotation_key.csv").open())}
     if not sheet or any(not s["pass (y/n)"].strip() for s in sheet):
@@ -519,13 +566,18 @@ def score_annotation(local: Path, rows, out_dir: Path | None) -> dict | None:
         graderv.append(bool(x["r"]["grade"].get("passed")))
         if s["clarity (1-5)"].strip():
             clarity.setdefault(k["condition"], []).append(float(s["clarity (1-5)"]))
-        labels.append({"sheet_id": s["sheet_id"], "condition": k["condition"],
+        labels.append({"sheet_id": s["sheet_id"], "condition": k["condition"], "annotator": ANNOTATOR,
                        **{c: s[c] for c in s if c.endswith("(y/n)") or c.startswith("clarity")}})
     if out_dir is not None:
         out_dir.mkdir(exist_ok=True)
         pl.DataFrame(labels).write_csv(out_dir / "labels.csv")
-    return {"letters": len(human), "verifier_vs_human": GR.agreement(verifier, human),
-            "grader_vs_human": GR.agreement(graderv, human),
+    conds = [key[x["sheet_id"]]["condition"] for x in sheet]
+    by_condition = {c: {"letters": conds.count(c),
+                        "annotator_pass": sum(h for h, cc in zip(human, conds) if cc == c),
+                        "verifier_pass": sum(p for p, cc in zip(verifier, conds) if cc == c),
+                        "grader_pass": sum(p for p, cc in zip(graderv, conds) if cc == c)} for c in sorted(set(conds))}
+    return {"letters": len(human), "annotator": ANNOTATOR, "by_condition": by_condition, "verifier_vs_annotator": GR.agreement(verifier, human),
+            "grader_vs_annotator": GR.agreement(graderv, human),
             "clarity": {c: float(np.mean(v)) for c, v in clarity.items()}}
 
 
