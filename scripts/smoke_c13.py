@@ -83,7 +83,10 @@ EXPLAIN_INPUTS = {
     "c16": _EXPLAIN + ["configs/recourse.yaml"],
     "c17": _EXPLAIN + ["configs/recourse.yaml"],
     "c17_1": _EXPLAIN,
-    "c18": _EXPLAIN + ["configs/recourse.yaml", "configs/verifier.yaml", "src/fcr/verify", "src/fcr/generate"],
+    # C18 runs the verifier on template letters: it imports fcr.generate.template only, not the LLM-letter modules
+    # (letters.py, devrun.py, grounded.py), whose C24 changes do not touch what C18 computes.
+    "c18": _EXPLAIN + ["configs/recourse.yaml", "configs/verifier.yaml", "src/fcr/verify",
+                       "src/fcr/generate/template.py"],
     "c23": _EXPLAIN + ["src/fcr/eval/llm_set.py"],
     "c23_1": _EXPLAIN + ["configs/recourse.yaml"],
 }

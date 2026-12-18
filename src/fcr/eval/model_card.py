@@ -67,6 +67,8 @@ class Evidence:
     test_metrics: list[dict] | None = None
     test_fairness: list[dict] | None = None
     final_stability: dict | None = None      # C23.1: claim 3 on test weeks
+    letters: dict | None = None              # C25: the four letter conditions, the grader, the adjudication
+    audit: dict | None = None                # C26: the verifier audit
 
     @classmethod
     def load(cls, root: Path) -> Evidence:
@@ -83,7 +85,8 @@ class Evidence:
             groups=_json(r, "c15/c15_summary.json"), recourse=_json(r, "c16/c16_summary.json"),
             stability=_json(r, "c17/c17_summary.json"), test=_json(r, "c23/c23_summary.json"),
             test_metrics=_csv(r, "c23/test_metrics.csv"), test_fairness=_csv(r, "c23/fairness_test.csv"),
-            final_stability=_json(r, "c23_1/c23_1_summary.json"))
+            final_stability=_json(r, "c23_1/c23_1_summary.json"), letters=_json(r, "c25/c25_summary.json"),
+            audit=_json(r, "c26/c26_summary.json"))
 
 
 def _table(header: list[str], rows: list[list[str]]) -> str:
@@ -231,7 +234,8 @@ def render(ev: Evidence, commit: str) -> str:
 
     s["8. Fairness slices"] = _fairness(ev.fairness)
 
-    s["9. Explanations"] = _explanations(ev.shap, ev.groups, ev.recourse, ev.stability, ev.final_stability)
+    s["9. Explanations"] = _explanations(ev.shap, ev.groups, ev.recourse, ev.stability, ev.final_stability,
+                                         ev.letters, ev.audit)
     s["10. Test-week performance"] = _test_weeks(ev)
     s["11. Limitations and risks"] = "\n".join([
         "- **Group calibration.** Overall the PD is calibrated, within groups it is not (Section 8). Excluding sex and age "
@@ -244,6 +248,15 @@ def render(ev: Evidence, commit: str) -> str:
         "third and the data cannot say why (tighter approvals, payment moratoria, a shorter observation window).",
         "- **Masked features** carry part of the score but can never be named to an applicant.",
         "- **Unknown target definition, country and currency** limit what any number here means for a real portfolio.",
+        *([
+            "- **The letter verifier has blind spots** (Section 9): it reads directions and recourse only through the "
+            "claims an extractor finds, so unsupported adjectives (\"limited\") and generic advice pass it, and its "
+            "protected-term lexicon has false positives. A deployment would add checks for both before relying on it.",
+            "- **The annotation and adjudication were done by a blind Claude annotator, not a person;** Aditi "
+            "spot-checked a random handful and agreed, but human agreement with the annotator was not measured.",
+            "- **One writer model** (gpt-oss-120b, temperature 0) and one prompt per condition; other models may fail "
+            "differently.",
+        ] if ev.letters else []),
     ])
 
     lines = ["# Model card: faithful_credit_reasons G2", "",
@@ -257,7 +270,8 @@ def render(ev: Evidence, commit: str) -> str:
 
 
 def _explanations(c14: dict | None, c15: dict | None = None, c16: dict | None = None,
-                  c17: dict | None = None, c23_1: dict | None = None) -> str:
+                  c17: dict | None = None, c23_1: dict | None = None, c25: dict | None = None,
+                  c26: dict | None = None) -> str:
     if not c14:
         return (f"{PENDING}: SHAP attributions against two reference populations (C14), reason groups and "
                 "the claim verifier (C15-C17), recourse (C16), and the LLM letter conditions with their "
@@ -299,10 +313,54 @@ def _explanations(c14: dict | None, c15: dict | None = None, c16: dict | None = 
         *(_recourse_paragraph(c16) if c16 else []),
         *(_stability_paragraph(c17) if c17 else []),
         *(_final_stability_paragraph(c23_1) if c23_1 else []),
-        f"{PENDING}: " + ("" if c15 else "reason groups and the true adverse set (C15), ")
-        + ("" if c16 else "recourse (C16), ") + ("" if c17 else "stability (C17), ")
-        + "and the LLM letter conditions with their verified pass rates (C18-C25).",
+        *(_letters_paragraph(c25, c26) if c25 else []),
+        *([] if c15 and c16 and c17 and c25 else [
+            f"{PENDING}: " + ("" if c15 else "reason groups and the true adverse set (C15), ")
+            + ("" if c16 else "recourse (C16), ") + ("" if c17 else "stability (C17), ")
+            + ("the LLM letter conditions with their verified pass rates (C18-C25)." if not c25 else "")]),
     ])
+
+
+def _letters_paragraph(c: dict, audit: dict | None) -> list[str]:
+    m = c["metrics"]
+    rows = []
+    adj = (c.get("adjudication") or {}).get("pass_by_condition", {})
+    for k in ("E0", "E1", "E2", "E3"):
+        if k not in m:
+            continue
+        p, g = m[k]["pass"], m[k].get("grader_pass")
+        fa = m[k].get("first_attempt_pass")
+        rows.append([k, f"{pct(p[0])} [{pct(p[1])}, {pct(p[2])}]", pct(fa[0]) if fa else "-",
+                     pct(g[0]) if g else "-", pct(adj[k]) if k in adj else "-",
+                     f"{m[k]['words'][0]:.0f}", f"{m[k]['fk_grade'][0]:.1f}"])
+    d = c.get("decisions", {})
+    out = [
+        "**Letters (C24-C26).** 300 rejected test-week applicants, four conditions, 1,200 letters, each judged by the "
+        "same instrument: an extractor reads its claims and the verifier checks them against G2 (the primary verdict). "
+        "E0 is given 40 attributed feature values, E1 the true reasons with their shares, E2 the true adverse set with "
+        "verification and up to two regenerations, E3 E2 plus recourse already re-scored.",
+        "",
+        _table(["condition", "verifier pass [95% CI]", "first attempt", "LLM grader pass", "adjudicated pass (upper bound)",
+                "words", "FK grade"], rows),
+        "",
+        f"Pre-registered decisions (Section 7.3 of REFERENCE.md): claim 1 **{d.get('claim_1', '-')}**, claim 1b "
+        f"**{d.get('claim_1b', '-')}**, claim 2 **{d.get('claim_2', '-')}**, claim 3 **{d.get('claim_3', '-')}**. "
+        "Secondary, on the adjudicated verdicts (a blind Claude annotator's call on the 402 grader-verifier "
+        f"disagreements, not a person's): claim 1b **{d.get('claim_1b_adjudicated', '-')}**, claim 2 "
+        f"**{d.get('claim_2_adjudicated', '-')}** ({d.get('claim_2_adjudicated_sign_error_reversed', '-')} if the "
+        "sign-error-only verdicts are reversed). E2 and E3's 100% is the verifier measuring letters it also helped "
+        "regenerate; the adjudicated rate is the independent reading.",
+        ""]
+    if audit and audit.get("verifier_audit"):
+        a = audit["verifier_audit"]
+        out += [
+            "**What the verifier misses (C26).** On the 60 annotated letters it agrees with the annotator on "
+            "fabrication and omission, but misses all of the annotator's sign errors (\"your credit history is limited\", an "
+            "unsupported \"too little\") and about a third of the recourse failures (generic advice such as \"pay on "
+            "time\" when nothing verifies). Its protected-term lexicon misreads \"age\" in \"age off your record\": "
+            f"{sum(a['prohibited_age_as_verb_only'].values())} letters were flagged on that alone, "
+            f"{sum(a['failed_only_on_age_as_verb'].values())} of which fail on nothing else.", ""]
+    return out
 
 
 def _final_stability_paragraph(c: dict) -> list[str]:

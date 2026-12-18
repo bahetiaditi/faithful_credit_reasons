@@ -120,3 +120,11 @@ def test_test_week_numbers_come_from_the_c23_results(repo_root):
     s5 = card.split("## 5. Performance on validation weeks\n", 1)[1].split("\n## ", 1)[0]
     assert "test" not in s5.lower().replace("test-week", "")       # validation sections stay validation-only
     assert "G2" in s10
+
+
+def test_committed_card_reports_the_letters_and_their_caveats(repo_root):
+    card = render(Evidence.load(repo_root), "abc1234")
+    body = card.split("## 9. Explanations\n", 1)[1].split("\n## ", 1)[0]
+    assert "**Letters (C24-C26).**" in body and "| E2 | 100.0%" in body
+    assert "not a person's" in body and "What the verifier misses" in body
+    assert "blind Claude annotator, not a person" in card.split("## 11.", 1)[1]
