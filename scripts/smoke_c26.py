@@ -51,10 +51,10 @@ CAPTIONS = {
         "Share of the 300 letters per condition that pass. Blue: the verifier's verdict on the final letter (the "
         "pre-registered primary measure), with 95% bootstrap intervals over applicants; hollow blue: E2 and E3 before "
         "any regeneration. Orange: the LLM grader's own verdict. Green: the adjudicated verdict, which replaces both "
-        "judges' verdicts on the 402 letters where they disagreed with a blind Claude annotator's call; it is an upper "
+        "judges' verdicts on the 402 letters where they disagreed with a blind LLM annotator's call; it is an upper "
         "bound, since letters both judges passed were not re-read. The dashed line is claim 2's falsification line. "
-        "E2 and E3's 100% is the verifier measuring letters it also helped regenerate; the adjudicated 89-90% is the "
-        "independent reading."),
+        "E2 and E3's 100% is true by construction, since the final check reuses the verifier that drove the regeneration; "
+        "the first attempt (83%, 86%) and the adjudicated 89-90% are the independent readings."),
     "failure_modes.png": (
         "Failure modes the verifier found",
         "Share of each condition's 300 letters with each failure mode, on the verifier's verdict. A letter can have "
@@ -74,7 +74,7 @@ CAPTIONS = {
         "The grader misses fewer failing letters than claim 1b predicted (13%, under the 25% line, so claim 1b is "
         "inconclusive) but fails 39% of passing letters. The verifier almost never fails a good letter and misses 15% "
         "of failing ones, mostly E2 and E3 letters with generic advice or an unsupported 'limited'. Adjudication by a "
-        "blind Claude annotator; human agreement with it was not measured."),
+        "blind LLM annotator; human agreement with it was not measured."),
     "cost.png": (
         "The readability cost of faithfulness",
         "Mean words per letter and Flesch-Kincaid grade, with 95% bootstrap intervals. Claim 2 expected a small "
@@ -299,7 +299,7 @@ def main() -> int:
             "reading the letters. To keep applicant data out of the repository, every number in a quoted letter, "
             "finding or grader quote is shown as [n] unless it is an amount in the applicant's verified recourse (a "
             "rounded target the model produced); recorded values, case ids and sheet ids are not printed. The "
-            "annotator's labels come from a blind Claude annotator, not a person (docs/ANNOTATION_GUIDE.md).", ""]
+            "annotator's labels come from a blind LLM annotator, not a person (docs/ANNOTATION_GUIDE.md).", ""]
         same = c1 is not None and c2 is not None and c1.applicant == c2.applicant
         if c1:
             parts.append(CS.render_letter_case(
@@ -321,7 +321,8 @@ def main() -> int:
                 "Chosen as the annotated E0 letter the grader scored highest on accuracy plus completeness (every E0 "
                 "letter fails), then the most failure modes, then the lowest applicant number."
                 + (" It is the same applicant as Case 1." if same else ""),
-                c2, "E0 was given the 40 largest attributions with their values and descriptions, the way an "
+                c2, "E0 was given the model's 40 most important features (the same 40 for every applicant) with this "
+                "applicant's values and descriptions, the way an "
                 "ungrounded production pipeline would be. The letter reads as a plausible notice; what the model "
                 "actually weighed is in the facts above."
                 + (" One finding is the verifier's own error: its protected-term lexicon matched \"age\" in \"age off "

@@ -4,7 +4,7 @@
 #
 # Same labelling conventions as the development set (see its header). Different phrasings on purpose: numbered
 # lists, "under" and "at most" bounds, vague suggestions with no amount, past counterfactuals, a feature quoted by
-# its meaning rather than its label, number words. Drafted by Claude; human sign-off as for the development set.
+# its meaning rather than its label, number words. Drafted with an LLM coding assistant; human sign-off as for the development set.
 
 letters:
   - id: h_numbered_list

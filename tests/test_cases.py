@@ -54,7 +54,7 @@ def test_picks_follow_their_rules():
     assert c2.applicant == 3          # tie on grader score, more failure modes
     text = CS.render_letter_case("Case 2", "why", letters[2], "note")
     assert "1,234" not in text and "[n]" in text
-    assert "fabrication" in text and "Blind annotator (Claude, not a person)" in text
+    assert "fabrication" in text and "Blind annotator (an LLM, not a person)" in text
 
 
 def test_masked_pick_prefers_grader_miss():

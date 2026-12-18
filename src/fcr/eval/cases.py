@@ -159,7 +159,7 @@ def render_letter_case(title: str, why: str, x: Letter, note: str) -> str:
     parts = [f"## {title}", "", why, "", f"Condition {x.condition}, {len(x.text.split())} words.", "",
              _quote(redact(x.text, keep)), "", "**What the model says**", "", *_facts(x), "",
              "**Verifier (primary verdict)**", "", *_claims(x.record, keep), "", "**LLM grader**", "",
-             *_grader(x.record, keep), "", f"**Blind annotator (Claude, not a person):** {ann}", "", note, ""]
+             *_grader(x.record, keep), "", f"**Blind annotator (an LLM, not a person):** {ann}", "", note, ""]
     return "\n".join(parts)
 
 

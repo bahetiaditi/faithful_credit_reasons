@@ -9,20 +9,20 @@ Aditi Baheti, December 2026. Code, results and the full specification: [README](
 A lender that rejects a credit application must tell the applicant the principal reasons, and those reasons must
 accurately describe what its model actually scored. Banks would like LLMs to write these letters. This project asks
 whether an LLM's letter is *faithful to the model*, and answers by using the model itself as ground truth. A
-deterministic verifier extracts every claim a letter makes (a reason, its direction, its rank, a number, a piece of
-advice) and checks it against the model, re-scoring the application for any advice ("applying for 11,000 instead
+verifier reads the claims a letter makes (a reason, its direction, its rank, a number, a piece of advice), using an
+LLM extractor, and then checks each one in code against the model, re-scoring the application for any advice ("applying for 11,000 instead
 would likely change the outcome").
 
-The model is a monotone LightGBM credit default model trained out-of-time on Home Credit's 1.5 million applications
+The model is a LightGBM credit default model, with monotone constraints on 79 features, trained out-of-time on Home Credit's 1.5 million applications
 (test ROC-AUC 0.867). Four letter-writing conditions were run on the same 300 rejected test-week applicants, from an
 LLM given the raw application (E0) to one that only puts code-chosen, verified facts into words (E2, E3). Three claims
 were tested against rules fixed before any letter was written:
 
 | Claim | Pre-registered verdict | What the numbers say |
 | --- | --- | --- |
-| 1. Ungrounded LLM letters are fluent but unfaithful | **Supported** | 0 of 300 E0 letters pass; 17% when the LLM is given the true reasons (E1); 100% when it only verbalises verified facts (E2) |
-| 1b. An LLM grader under-detects their errors | **Inconclusive** | The grader misses 13-16% of failing letters (the rule needed 25%), but it almost never sees invalid advice or invented numbers, and it fails 39% of good letters |
-| 2. Grounding plus verification makes letters faithful, at a small readability cost | **Supported** on the verifier; **falsified** on the adjudicated verdicts | The verifier passes every E2 and E3 letter, but an independent reading finds 11% still fail; there is no readability cost (grounded letters are half as long, two grades easier) |
+| 1. Ungrounded LLM letters are fluent but unfaithful | **Supported** | 0 of 300 E0 letters pass; 17% when the LLM is given the true reasons (E1); 83% at the first attempt when it only verbalises verified facts (E2), 100% after verify-and-regenerate |
+| 1b. An LLM grader under-detects their errors | **Inconclusive** | Pooled over all letters the grader misses 13-16% of failing ones (the rule needed 25%); on E1 alone it misses 34%. It almost never sees infeasible advice or invented numbers (2-3%), and it fails 39% of good letters |
+| 2. Grounding plus verification makes letters faithful, at a small readability cost | **Supported** on the verifier; **falsified** on the adjudicated verdicts | 83% of E2 and 86% of E3 letters pass at the first attempt; 100% after verify-and-regenerate, but that final 100% is checked by the same verifier that drove the regeneration. An independent reading puts them at 89-90% (an upper bound). No readability cost: grounded letters are half as long and two grades easier |
 | 3. Upstream ML choices (monotone constraints, the SHAP reference) set explanation quality | **Falsified** | Every effect is under 2 points; the one design choice that matters is reporting reasons as groups, not features (+18.7 points of stability) |
 
 The result I would defend in an interview is narrower and more useful than the headline: **letting code decide the
@@ -47,8 +47,15 @@ in credit, a convincing wrong reason is a compliance failure.
 **Data.** Home Credit's Credit Risk Model Stability benchmark: 1,526,659 applications decided between January 2019
 and October 2020, with bureau, previous-application and applicant tables aggregated to one row per application. The
 split is out-of-time: training on weeks 0-63 (pre-pandemic), validation on 64-77, test on 78-91. The default rate
-falls from 3.3% to 2.1% across the split, and the data cannot say why. Leakage was found and fixed while building the
-features (bureau dates after the decision, 22.4 million payment rows dated after the decision).
+falls from 3.3% to 2.1% across the split, and the data cannot say why. Three leakage problems were found and fixed
+while building the features: bureau retrieval dates recorded after the decision, calendar years stored as raw numbers,
+and, the one that mattered, 22.4 million bureau payment rows dated after the decision, worth 0.010 of scorecard AUC.
+
+**Whose outcomes these are.** Home Credit only observes repayment for loans it granted, so every application here
+was approved by Home Credit at the time. The "rejected applicants" in this study are applications this model would
+reject at its own cut-off, not people the lender actually turned away. That is the standard limitation of building a
+scorecard on booked loans (no reject inference was attempted), and it means the fairness and recourse numbers describe
+this model's decisions on Home Credit's approved population.
 
 **Models.** Three are kept side by side: S0, a weight-of-evidence logistic scorecard (the model a bank's validation
 team already trusts); G1, LightGBM on 453 features; and G2, the same with monotone constraints on the 79 features
@@ -90,13 +97,16 @@ LLM extractor reads the letter's claims into JSON, and code checks each one agai
 
 | | The writer is given | It must output | What it isolates |
 | --- | --- | --- | --- |
-| **E0** | The 40 largest attributed features with values and descriptions | A free-text letter | The naive deployment: "here is the application, write the rejection" |
+| **E0** | The model's 40 most important features overall (by gain, the same 40 for everyone), with this applicant's values and descriptions | A free-text letter | The naive deployment: "here is the application, write the rejection" |
 | **E1** | The true reasons with their shares | A free-text letter | Whether knowing the right reasons is enough |
 | **E2** | The true adverse set and supported directions only | A letter plus its claims as JSON; verified, regenerated up to twice with the errors, then a template | Whether making the LLM a verbaliser makes letters faithful |
 | **E3** | E2 plus recourse sentences already re-scored | As E2 | Whether actionable advice can be made faithful too |
 
-The writer is gpt-oss-120b at temperature 0 for every condition. The extractor is Gemma 4 31B (held-out claim recall
-and precision 97.1%), with Qwen3-235B as a counted fallback that was never needed in the final run. An Explingo-style
+The writer is gpt-oss-120b at temperature 0 for every condition. The conditions differ in their instructions as well
+as their inputs: E2 and E3 are told these are the only reasons they may give and to write no number they were not
+given, which E0 and E1 are not, so part of the grounding effect below is the instruction, not only the input. The
+extractor is Gemma 4 31B (recall and precision 97.1% on a held-out set of 34 claims in hand-built test letters, not
+measured on the study's own letters), with Qwen3-235B as a counted fallback that was never needed in the final run. An Explingo-style
 grader, DeepSeek-V3.2, grades every letter; it was built to be strong rather than a straw man, seeing the applicant's
 attribution table, the true reasons marked, the groups that may not be named and the directions the model supports.
 Using four model families (OpenAI writes, Google reads, DeepSeek grades, and a fourth, below, adjudicates) keeps any
@@ -118,9 +128,10 @@ applicants; conditions are compared on the same applicants with exact McNemar te
 | 3 | A monotone-constraint or reference effect of at least 10 points | No effect reaches 5 points |
 
 Where the grader and the verifier disagree (402 of the 1,200 letters), a third reading decides. The plan was to
-adjudicate by hand. In the event, the 60 annotated letters and all 402 disagreements were labelled by **blind Claude
-annotator instances**: each saw only a written labelling guide and its own rows, never the condition or which judge
-said what. Two rules were clarified mid-way when annotators applied them unevenly, and the affected annotators
+adjudicate by hand. In the event, the 60 annotated letters and all 402 disagreements were labelled by **blind LLM
+annotators**, from a fourth model family: each saw only a written labelling guide and its own rows, never the
+condition or which judge said what. Of the 402, the 143 that turn only on recourse or numbers came pre-filled with the
+answer re-scoring the model gives, and were checked for misreadings rather than labelled from scratch. Two rules were clarified mid-way when annotators applied them unevenly, and the affected annotators
 re-checked their own rows; no label was edited by hand. I spot-checked a random handful and agreed with all of them,
 but human agreement with the annotator was not measured, and every adjudicated number below carries that caveat.
 
@@ -135,9 +146,10 @@ reasons match the model's only a third of the time (precision 35.7%, recall 37.3
 once: fabrication 98%, omission 97%, infeasible advice 93%, numbers not in the record 83%, invalid advice 71%, a
 protected attribute 35% (mostly "retired", copied from the income-type value). Giving the writer the true reasons
 (E1) fixes the reasons (precision and recall 99%) but not the advice: only 16% of its 732 recourse claims re-score as
-valid, and 17% of letters pass. Making the LLM a verbaliser (E2) brings the primary pass rate to 100%. Before any
-regeneration, 83% of E2 letters already pass, 66 points above E1 [60, 71] on the same applicants: that is the effect
-of grounding alone, before the loop.
+valid, and 17% of letters pass. Making the LLM a verbaliser (E2) changes this: 83% of E2 letters pass at the first
+attempt, before any regeneration, 66 points above E1 [60, 71] on the same applicants. That is the effect of grounding
+(the input and the stricter instructions together), before the loop. After verify-and-regenerate, every E2 and E3
+letter passes the verifier; claim 2 below says what that final 100% is worth.
 
 ![Failure modes by condition](../results/c26/figures/failure_modes.png)
 
@@ -158,8 +170,12 @@ failure mode, the gap the claim was about is plain. The grader names omission an
 (97%, 90%), because those are visible in the text it is given. It names infeasible recourse in 3% of the letters that
 have it and invented numbers in 2%, because seeing those needs the applicant's record or the model. Its letter-level
 miss rate looks good because E0 letters fail in so many ways that it catches them on reasons; every one of its misses
-is an E1 letter whose only failure is advice. It also fails 49% of the letters the verifier passes, mostly by calling
-verified recourse amounts invalid, so its errors run in both directions.
+is an E1 letter whose only failure is advice. Within E1, the one condition where the verifier both passes and fails
+letters, the grader misses 86 of 250 failing letters (34.4%) with kappa -0.03, above the 25% bar; the pre-registered
+rule pools all conditions, so this is a secondary reading, not the verdict. It also fails 49% of the letters the
+verifier passes, mostly by calling verified recourse amounts invalid. Part of that is the baseline's design: it is told
+to fail advice that does not work but is not shown which changes re-score as approved, so its errors run in both
+directions.
 
 ![Both judges against the adjudicated verdicts](../results/c26/figures/judges.png)
 
@@ -168,9 +184,13 @@ claim 1b stays inconclusive.
 
 ### Claim 2: grounding plus verification (supported on the verifier, falsified on adjudication)
 
-On the pre-registered measure, claim 2 is supported: E2 and E3 pass 100%, with no sign error and no protected
-attribute the verifier can see. But that 100% is partly by construction: the same extractor and verifier that judge
-the final letter also drove its regeneration. The independent reading disagrees. The annotators failed 64 E2 and E3
+The number to lead with is the first attempt: **83% of E2 and 86% of E3 letters pass before any regeneration.** After
+up to two regenerations, every letter passes the verifier, with no sign error and no protected attribute it can see,
+so the pre-registered rule says supported. But that final 100% is true by construction: the last check reads the final
+letter with the same extractor and verifier that decided the loop, so it can only confirm the loop's own last verdict.
+It shows the loop always terminates in a letter the verifier accepts, not that the letter is faithful. Two independent
+readings disagree. On the 30 annotated E2 and E3 letters, drawn at random before the run, the blind annotator passes
+25 (83%). The annotators failed 64 E2 and E3
 letters that the verifier passed, putting the adjudicated pass rate at **89% for E2 and 90% for E3**, below the 90%
 line that falsifies the claim, with 35 sign errors. That rate is an upper bound, since letters both judges passed were
 never re-read.
@@ -198,7 +218,9 @@ recourse where every larger change also stays approved, by +1.6 points, and the 
 and small perturbations by under 2 points. The reference population (R-approved against R-all) moves stability by
 about 1 point. No effect reaches 5 points, so claim 3 is falsified, on validation weeks as on test weeks. What does
 matter is the unit of explanation: reasons reported as groups survive retraining 18.7 points better than reasons
-reported as single features. That was measured beside the claim, not as part of it.
+reported as single features. That was measured beside the claim, not as part of it, and part of it is mechanical:
+a top 4 drawn from 27 groups overlaps more by chance than a top 4 drawn from 453 features, and the comparison is not
+chance-corrected.
 
 Case 4 shows why the monotone effect is small. On the 300 letter applicants, only 2 of the 103 with a single-change
 recourse under G1 have one that reverses further along the lever, and in the one shown, G2 reverses too: its
@@ -210,12 +232,14 @@ a letter here is not the model but the sentence: E3 offers only the exact amount
 
 The verifier is the instrument behind claims 1 and 2, so its errors matter. Three audits:
 
-- **Against the annotator on the 60 annotated letters**, it agrees on every fabrication (15 of 15) and on the
+- **Against the annotator on the 60 annotated letters**, the cleanest comparison because every one of them was read
+  from scratch, the verifier agrees with the annotator on 88% of letters, kappa 0.77. It agrees on every fabrication (15 of 15) and on the
   annotator's 13 omissions, flagging 2 more the annotator did not, and on protected attributes (7 of its 8). It misses all 12 of the annotator's sign errors and a third of the
   recourse failures: the two blind spots above. On invented numbers the two disagree both ways (8 verifier-only, 5
   annotator-only).
 - **Against the adjudicated verdicts**, it misses 15% of failing letters and almost never fails a good one (1 of 552);
-  kappa 0.83.
+  kappa 0.83. That kappa flatters it: 143 of the 402 adjudicated letters were settled by re-scoring the model, which
+  the verifier also does, and the 798 letters both judges agreed on were never re-read.
 - **Its protected-term lexicon has false positives.** It matched "age" in "allow recent rejections to *age off* your
   record" in 25 letters, 21 of them in E1, which makes E1's protected-attribute rate 10.3% as measured but 3.3% in
   fact. Three E1 letters fail on that match alone, so E1's true pass rate is 17.7% rather than 16.7%. No claim
@@ -235,9 +259,19 @@ stops working if the applicant goes further.
 
 ## 9. Limitations
 
-- **The adjudicator is an AI.** The annotation and adjudication were done by blind Claude instances with a written
-  guide, not by a person, and only spot-checked by me. Claude is a model family apart from the three under study, but
-  a measured human agreement rate is the first thing to add.
+- **The adjudicator is an AI.** The annotation and adjudication were done by blind LLM annotators with a written
+  guide, not by a person, and only spot-checked by me. The annotator is a model family apart from the three under
+  study, but a measured human agreement rate is the first thing to add, and the adjudication labels themselves stay
+  local with the letters.
+- **The model is built on booked loans.** Outcomes exist only for loans Home Credit granted; no reject inference was
+  attempted, so "rejected applicants" are approved loans this model would reject.
+- **Some bureau values may still carry post-decision information.** Where a bureau event date fell after the
+  decision, the build nulls the date but keeps the value recorded with it (for example a contract's maximum days past
+  due). The bureau snapshot was taken up to about a month after each decision, so some of these values may include a
+  few weeks of later behaviour. Its effect on AUC was not measured; the fix is to null those values too and refit,
+  which was left out of this study.
+- **The claim extractor was validated on 34 hand-built claims,** not on the study's own letters, and both of the
+  verifier's blind spots come from what it is told to extract.
 - **Some analyses were added after the results.** The adjudicated claim-2 decision, the sign-error sensitivity, the
   verifier audit and the mode-level reading of the grader are secondary analyses chosen after seeing the
   pre-registered ones. They are labelled as such and change no pre-registered verdict.
@@ -252,7 +286,9 @@ stops working if the applicant goes further.
 
 ## 10. What I would do next
 
-Measure human agreement with the annotator on a seeded sample. Close the verifier's two blind spots and re-run the
+Measure human agreement with the annotator on a seeded sample that includes letters both judges passed. Null the
+post-decision bureau values and refit, reporting the change in AUC. Measure the extractor on claims hand-labelled from
+the study's own letters. Close the verifier's two blind spots and re-run the
 letters, reporting it as a new experiment rather than a fix to this one. Run E2 with two or three other writer models
 to see whether the remaining failures belong to the method or to gpt-oss. Add a "range-valid" check so a letter may
 promise "or more" only when every larger change also re-scores as approved.

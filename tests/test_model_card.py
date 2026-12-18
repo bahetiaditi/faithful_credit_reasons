@@ -127,4 +127,4 @@ def test_committed_card_reports_the_letters_and_their_caveats(repo_root):
     body = card.split("## 9. Explanations\n", 1)[1].split("\n## ", 1)[0]
     assert "**Letters (C24-C26).**" in body and "| E2 | 100.0%" in body
     assert "not a person's" in body and "What the verifier misses" in body
-    assert "blind Claude annotator, not a person" in card.split("## 11.", 1)[1]
+    assert "blind LLM annotator, not a person" in card.split("## 11.", 1)[1]

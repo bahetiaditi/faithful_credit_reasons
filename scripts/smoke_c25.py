@@ -441,7 +441,7 @@ def _filled(path: Path, column: str) -> bool:
 
 ADJ_COL = "human verdict (pass/fail)"
 # Who filled the C25 sheets. Recorded in every output that scores them, so no table reads as human labels.
-ANNOTATOR = "blind Claude annotator (Anthropic), not a human; see docs/ANNOTATION_GUIDE.md"
+ANNOTATOR = "blind LLM annotator (a fourth model family), not a human; see docs/ANNOTATION_GUIDE.md"
 
 
 def write_adjudication(local: Path, disagreements, kind, dev, facts_by_case, seed: int) -> None:

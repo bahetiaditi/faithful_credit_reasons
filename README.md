@@ -3,8 +3,8 @@
 When a lender rejects an application, it must tell the applicant the main reasons, and those reasons must accurately
 describe what its model actually scored. Banks now want LLMs to write those letters. This project builds an
 out-of-time-validated credit default model on Home Credit's stability benchmark, adds an LLM letter-writing layer,
-and **uses the model itself as ground truth**: a deterministic verifier checks every claim a letter makes against
-the model, re-scoring the application for any advice it gives.
+and **uses the model itself as ground truth**: an LLM extractor reads the claims a letter makes, and code checks each
+one against the model, re-scoring the application for any advice the letter gives.
 
 **Read first:** the [write-up](docs/WRITEUP.md) (8-10 pages), then the [case studies](docs/CASE_STUDIES.md) and the
 [model card](docs/MODEL_CARD.md). The full specification, every decision and the build log of all 28 commits are in
@@ -14,31 +14,36 @@ the model, re-scoring the application for any advice it gives.
 
 300 rejected test-week applicants, four ways to write their letter, 1,200 letters:
 
-| Condition | The writer is given | Verifier pass [95% CI] | LLM grader pass | Adjudicated pass | Words | Reading grade |
-| --- | --- | --- | --- | --- | --- | --- |
-| E0 | The application's 40 most influential values | 0% [0, 0] | 0% | 0% | 179 | 9.1 |
-| E1 | The true reasons and their weights | 17% [12, 21] | 34% | 5% | 175 | 9.1 |
-| E2 | Only the verified reasons; letter verified and regenerated | 100% (83% first attempt) | 68% | 89% | 73 | 7.2 |
-| E3 | E2 plus advice already re-scored by the model | 100% (86% first attempt) | 38% | 90% | 78 | 7.2 |
+| Condition | The writer is given | Verifier pass, first attempt | after verify-and-regenerate | LLM grader pass | Adjudicated pass (upper bound) | Words | Reading grade |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| E0 | The model's 40 most important features, with this applicant's values | 0% | (no loop) | 0% | 0% | 179 | 9.1 |
+| E1 | The true reasons and their weights | 17% | (no loop) | 34% | 5% | 175 | 9.1 |
+| E2 | Only the verified reasons | **83%** | 100% | 68% | 89% | 73 | 7.2 |
+| E3 | E2 plus advice already re-scored by the model | **86%** | 100% | 38% | 90% | 78 | 7.2 |
+
+The "after verify-and-regenerate" 100% is true by construction: the loop stops only when the verifier accepts the
+letter, so the first attempt and the adjudicated rate are the numbers that measure faithfulness.
 
 ![Faithful letters by condition](results/c26/figures/faithfulness.png)
 
 | Claim, with its rule fixed before any letter was written | Verdict |
 | --- | --- |
-| 1. Ungrounded LLM letters are fluent but unfaithful | **Supported**: no E0 letter passes; reasons match the model's a third of the time |
-| 1b. An LLM grader under-detects their errors | **Inconclusive**: it misses 13-16% of failing letters (the rule needed 25%), but almost never sees invalid advice or invented numbers |
-| 2. Grounding plus verification makes letters faithful at a small readability cost | **Supported** on the verifier; **falsified** on the adjudicated verdicts (89-90%); no readability cost |
+| 1. Ungrounded LLM letters are fluent but unfaithful | **Supported**: no E0 letter passes; its reasons match the model's a third of the time; E2 passes 83% at the first attempt |
+| 1b. An LLM grader under-detects their errors | **Inconclusive**: pooled over all letters it misses 13-16% of failing ones (the rule needed 25%); on E1 alone it misses 34%, and it almost never sees infeasible advice or invented numbers (2-3%) |
+| 2. Grounding plus verification makes letters faithful at a small readability cost | **Supported** on the pre-registered verifier rule; **falsified** on the adjudicated verdicts (89-90%); no readability cost |
 | 3. Monotone constraints and the SHAP reference set explanation quality | **Falsified**: every effect under 2 points; grouping features into reasons is what matters (+18.7) |
 
 What it shows: letting code decide the reasons and the LLM only phrase them removes fabrication, omission and invalid
 advice almost entirely, but a verifier built on extracted claims has blind spots of its own ("your credit history is
 limited", generic advice), so a letter is only as faithful as the checks behind it. The adjudication of the 402 letters
-where the grader and the verifier disagreed was done by blind Claude annotators, not by a person; see the write-up.
+where the grader and the verifier disagreed was done by blind LLM annotators from a fourth model family, not by a
+person; see the write-up.
 
-**The model.** G2, a monotone LightGBM on 453 features, trained on weeks 0-63 of 1.5 million applications and read
+**The model.** G2, LightGBM on 453 features with monotone constraints on 79 of them, trained on weeks 0-63 of 1.5 million applications and read
 once on test weeks 78-91: ROC-AUC 0.867 (unconstrained G1 0.868, logistic scorecard S0 0.807), calibrated PD, an
 85%-approval threshold. Calibration differs by group (women 0.71, men 1.14, under-25 1.78 observed over predicted);
-see the model card.
+see the model card. Outcomes exist only for loans Home Credit granted, so the study's "rejected applicants" are
+approved loans this model would reject.
 
 ## How it works
 

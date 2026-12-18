@@ -1,7 +1,7 @@
 # Reason-group map: drafting notes and review log
 
 `configs/reason_groups.yaml` maps each of G2's 453 features to exactly one of 27 reason groups (24 before the C15.2 revision) (C15, Section 6.2).
-Claude drafted it from the competition's `feature_definitions.csv`, which stays out of git. Each group must be
+An LLM coding assistant drafted it from the competition's `feature_definitions.csv`, which stays out of git. Each group must be
 reviewed by hand before C18 uses the groups in letters (Section 6.2). The tests enforce the mechanics: every
 feature is in one group, no rule is unused, and masked features are never nameable. The judgment calls below
 are what a human reviewer has to check.
@@ -50,7 +50,7 @@ which is never committed:
 
 ## Review pass, 2026-12-02 (C15.1)
 
-Claude went through all 453 features against `feature_definitions.csv`, group by group, after the real C15 run.
+The assistant went through all 453 features against `feature_definitions.csv`, group by group, after the real C15 run.
 It found four problems and one model-level concern, and the map now has the four corrections:
 
 - **`inittransactioncode_279L` was in `requested_credit`.** It is the type of the first transaction on a *previous*
@@ -101,14 +101,14 @@ in the map or measured in the C17.1 refit:
 
 ## Review log
 
-The first column records Claude's pass against the definitions. The second is for a human reviewer, since the map
+The first column records the assistant's pass against the definitions. The second is for a human reviewer, since the map
 is meant to be checked by someone other than its author (Section 6.2). Groups marked * changed in the review pass
 and are the ones most worth a second look.
 
 Groups after C15.2: the table below predates the revision; the independent review above supersedes it as the
 second check, and the human sign-off column remains open for anyone who reviews the map later.
 
-| Group | Claude, 2026-12-02 | Human sign-off | Notes |
+| Group | Assistant review, 2026-12-02 | Human sign-off | Notes |
 | --- | --- | --- | --- |
 | payment_delays | [x] | [ ] | dbd columns share the group, sign flipped; maxdpdinstlnum is a position, kept |
 | overdue_instalments | [x] | [ ] | 1039L definition looks mislabelled (see above) |

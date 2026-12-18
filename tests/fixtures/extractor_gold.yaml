@@ -8,7 +8,7 @@
 #   - every specific number about the applicant (digits or words) is a `quantity`, feature `unknown` if it matches
 #     none of the features shown
 #   - recourse wording is `range` for "below / under / less than / at least / more than X", else `point`
-# Drafted by Claude; the human sign-off is the same review column as the reason-group map (Section 6.2).
+# Drafted with an LLM coding assistant; the human sign-off is the same review column as the reason-group map (Section 6.2).
 
 letters:
   - id: e1_plain

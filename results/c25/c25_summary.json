@@ -1,5 +1,5 @@
 {
- "commit": "0f9acfc+dirty",
+ "commit": "18b6925+dirty",
  "mode": "LOCAL (50k sample)",
  "set_fingerprint": "321901faa92a4de6",
  "records": 1200,
@@ -557,7 +557,7 @@
  },
  "annotation": {
   "letters": 60,
-  "annotator": "blind Claude annotator (Anthropic), not a human; see docs/ANNOTATION_GUIDE.md",
+  "annotator": "blind LLM annotator (a fourth model family), not a human; see docs/ANNOTATION_GUIDE.md",
   "by_condition": {
    "E0": {
     "letters": 15,
@@ -618,7 +618,7 @@
   }
  },
  "adjudication": {
-  "annotator": "blind Claude annotator (Anthropic), not a human; see docs/ANNOTATION_GUIDE.md",
+  "annotator": "blind LLM annotator (a fourth model family), not a human; see docs/ANNOTATION_GUIDE.md",
   "reading_rows": 259,
   "verifier_right": 161,
   "grader_right": 98,
@@ -679,7 +679,7 @@
   "claim_2_adjudicated": "falsified",
   "claim_2_adjudicated_sign_error_reversed": "inconclusive"
  },
- "elapsed_s": 40.4,
- "peak_memory_gb": 0.51,
+ "elapsed_s": 40.9,
+ "peak_memory_gb": 0.86,
  "failures": []
 }

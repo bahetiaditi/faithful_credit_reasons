@@ -152,7 +152,10 @@ def render(ev: Evidence, commit: str) -> str:
         "(C5.1); calendar years and months stored as raw numbers (C5.2); 22.4M bureau payment rows dated after the "
         "decision, where 20.9% of the terminated-contract rows that carried a days-past-due value showed one that had "
         "not happened yet at decision time (C5.3, worth 0.010 of scorecard AUC). A probe refitting G1 without the 36 \"last ...\" summaries "
-        + (f"changed validation AUC by {float(ev.probe['auc_drop']):+.4f} ({ev.probe['verdict']})."
+        + (f"{'lowered' if float(ev.probe['auc_drop']) >= 0 else 'raised'} validation AUC by "
+           f"{abs(float(ev.probe['auc_drop'])):.4f} ({ev.probe['verdict']}). It covered those 36 static fields only; "
+           "bureau values recorded with an event date after the decision are kept while the date is nulled, and their "
+           "effect was not probed (Section 11)."
            if ev.probe else f"is {PENDING.lower()}."),
     ])
 
@@ -247,12 +250,17 @@ def render(ev: Evidence, commit: str) -> str:
         "- **Population shift.** The model is fitted before the pandemic and used after it; the default rate fell by a "
         "third and the data cannot say why (tighter approvals, payment moratoria, a shorter observation window).",
         "- **Masked features** carry part of the score but can never be named to an applicant.",
+        "- **Booked loans only.** Repayment is observed only for loans Home Credit granted, and no reject inference was "
+        "attempted, so the model, its fairness slices and its recourse describe Home Credit's approved population.",
+        "- **Possible residual leakage in bureau values.** Where a bureau event date falls after the decision, the date "
+        "is nulled but the value recorded with it (for example a contract's maximum days past due) is kept; the snapshot "
+        "was taken up to about a month after each decision. The effect on AUC was not measured.",
         "- **Unknown target definition, country and currency** limit what any number here means for a real portfolio.",
         *([
             "- **The letter verifier has blind spots** (Section 9): it reads directions and recourse only through the "
             "claims an extractor finds, so unsupported adjectives (\"limited\") and generic advice pass it, and its "
             "protected-term lexicon has false positives. A deployment would add checks for both before relying on it.",
-            "- **The annotation and adjudication were done by a blind Claude annotator, not a person;** Aditi "
+            "- **The annotation and adjudication were done by a blind LLM annotator, not a person;** Aditi "
             "spot-checked a random handful and agreed, but human agreement with the annotator was not measured.",
             "- **One writer model** (gpt-oss-120b, temperature 0) and one prompt per condition; other models may fail "
             "differently.",
@@ -337,7 +345,7 @@ def _letters_paragraph(c: dict, audit: dict | None) -> list[str]:
     out = [
         "**Letters (C24-C26).** 300 rejected test-week applicants, four conditions, 1,200 letters, each judged by the "
         "same instrument: an extractor reads its claims and the verifier checks them against G2 (the primary verdict). "
-        "E0 is given 40 attributed feature values, E1 the true reasons with their shares, E2 the true adverse set with "
+        "E0 is given the model's 40 most important features (the same 40 for everyone) with the applicant's values, E1 the true reasons with their shares, E2 the true adverse set with "
         "verification and up to two regenerations, E3 E2 plus recourse already re-scored.",
         "",
         _table(["condition", "verifier pass [95% CI]", "first attempt", "LLM grader pass", "adjudicated pass (upper bound)",
@@ -345,11 +353,12 @@ def _letters_paragraph(c: dict, audit: dict | None) -> list[str]:
         "",
         f"Pre-registered decisions (Section 7.3 of REFERENCE.md): claim 1 **{d.get('claim_1', '-')}**, claim 1b "
         f"**{d.get('claim_1b', '-')}**, claim 2 **{d.get('claim_2', '-')}**, claim 3 **{d.get('claim_3', '-')}**. "
-        "Secondary, on the adjudicated verdicts (a blind Claude annotator's call on the 402 grader-verifier "
+        "Secondary, on the adjudicated verdicts (a blind LLM annotator's call on the 402 grader-verifier "
         f"disagreements, not a person's): claim 1b **{d.get('claim_1b_adjudicated', '-')}**, claim 2 "
         f"**{d.get('claim_2_adjudicated', '-')}** ({d.get('claim_2_adjudicated_sign_error_reversed', '-')} if the "
-        "sign-error-only verdicts are reversed). E2 and E3's 100% is the verifier measuring letters it also helped "
-        "regenerate; the adjudicated rate is the independent reading.",
+        "sign-error-only verdicts are reversed). E2 and E3's 100% is true by construction (the final check reuses the "
+        "verifier that drove the regeneration); the first-attempt rate and the adjudicated rate are the independent "
+        "readings.",
         ""]
     if audit and audit.get("verifier_audit"):
         a = audit["verifier_audit"]
@@ -407,8 +416,9 @@ def _test_weeks(ev: Evidence) -> str:
             f"G2 ranks slightly better on test than on validation (ROC-AUC {float(g2t['roc_auc']):.3f} against "
             f"{float(g2v['roc_auc']):.3f}); monotone constraints cost {float(g1t['roc_auc']) - float(g2t['roc_auc']):.4f} "
             f"AUC on test. Test weeks default less ({pct(g2t['cal_observed_rate'], 2)} against "
-            f"{pct(g2v['cal_observed_rate'], 2)}), so the PD calibrated on validation runs high: mean PD "
-            f"{pct(g2t['cal_mean_pd'], 2)}, slope {float(g2t['cal_slope']):.2f}. A deployment would recalibrate on recent "
+            f"{pct(g2v['cal_observed_rate'], 2)}), so the PD calibrated on validation runs high on average: mean PD "
+            f"{pct(g2t['cal_mean_pd'], 2)}. Its calibration slope of {float(g2t['cal_slope']):.2f} is a separate point: "
+            "above 1, it says the PDs are also slightly too compressed, spread too little between low and high risk. A deployment would recalibrate on recent "
             "weeks; ranking, and therefore the reasons, do not depend on it. "
             f"Weekly Gini is flat (mean {gini.get('mean_gini', float('nan')):.3f}, slope "
             f"{gini.get('slope_per_week', float('nan')):+.4f} a week); PSI of the score is "
