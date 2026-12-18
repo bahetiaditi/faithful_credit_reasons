@@ -93,7 +93,9 @@ def main() -> int:
     if args.dry_run:
         print("mode: DRY RUN (fake backends, temporary ledger)")
         ledger = QuotaLedger(work / "ledger.json", limits)
-        backends = {"groq": FakeBackend("groq"), "gemini": FakeBackend("gemini")}
+        # One fake per provider the config names (C21 added deepinfra; a fixed list went stale).
+        names = sorted({m.provider for ch in llm.roles.values() for m in ch})
+        backends = {n: FakeBackend(n) for n in names}
     else:
         missing = [k for k in ("GOOGLE_API_KEY", "GROQ_API_KEY") if not has_env(k)]
         if missing:
@@ -113,7 +115,7 @@ def main() -> int:
             tracer=tracer,
         )
         if wrap is not None:
-            for name in ("groq", "gemini"):
+            for name in sorted({m.provider for ch in llm.roles.values() for m in ch}):
                 provider._backends[name] = wrap(provider._backend(name))
         return provider
 
@@ -148,7 +150,8 @@ def main() -> int:
     print("\n== 3. Fallback when the primary generation model fails")
     chain = [s.model for s in llm.roles["generation"]]
     try:
-        provider = make(wrap=lambda b: FailFor(b, chain[0]), tracer=tracer)
+        # C21 pinned every role to one model, which disables fallback by design; the chain is checked unpinned.
+        provider = make(pin={"generation": ""}, wrap=lambda b: FailFor(b, chain[0]), tracer=tracer)
         resp = provider.complete(PROBE_SYSTEM, PROBE_USER, role=Role.GENERATION, use_cache=False)
         record("fallback", resp.fell_back and resp.model == chain[1],
                f"{chain[0]} failed -> answered by {resp.model} after fell_back={resp.fell_back}")

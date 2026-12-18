@@ -1,62 +1,88 @@
 # Faithful Credit Reasons
 
-When a lender rejects an application, it must tell the applicant the main
-reasons, and those reasons must accurately describe what its model actually
-scored. Banks now want LLMs to write those letters. This project builds an
-out-of-time-validated credit default model on Home Credit's 2024 stability
-benchmark, adds an LLM reason-writing layer, and **uses the model itself as
-ground truth** to measure whether LLM-written explanations are faithful. It
-then shows which design choices, in the model and in the generation pipeline,
-make them so.
+When a lender rejects an application, it must tell the applicant the main reasons, and those reasons must accurately
+describe what its model actually scored. Banks now want LLMs to write those letters. This project builds an
+out-of-time-validated credit default model on Home Credit's stability benchmark, adds an LLM letter-writing layer,
+and **uses the model itself as ground truth**: a deterministic verifier checks every claim a letter makes against
+the model, re-scoring the application for any advice it gives.
 
-> Status: under construction (C1 of 28). Numbers appear here only once they
-> are measured. The full specification is in [REFERENCE.md](REFERENCE.md).
+**Read first:** the [write-up](docs/WRITEUP.md) (8-10 pages), then the [case studies](docs/CASE_STUDIES.md) and the
+[model card](docs/MODEL_CARD.md). The full specification, every decision and the build log of all 28 commits are in
+[REFERENCE.md](REFERENCE.md).
 
-## Thesis
+## Results
 
-Code decides what the reasons are, the LLM only puts them into words, and a
-deterministic verifier checks every claim against the model (re-scoring it for
-any recourse advice) before a letter is released.
+300 rejected test-week applicants, four ways to write their letter, 1,200 letters:
 
-The project tests three claims, each with a decision rule fixed in advance:
+| Condition | The writer is given | Verifier pass [95% CI] | LLM grader pass | Adjudicated pass | Words | Reading grade |
+| --- | --- | --- | --- | --- | --- | --- |
+| E0 | The application's 40 most influential values | 0% [0, 0] | 0% | 0% | 179 | 9.1 |
+| E1 | The true reasons and their weights | 17% [12, 21] | 34% | 5% | 175 | 9.1 |
+| E2 | Only the verified reasons; letter verified and regenerated | 100% (83% first attempt) | 68% | 89% | 73 | 7.2 |
+| E3 | E2 plus advice already re-scored by the model | 100% (86% first attempt) | 38% | 90% | 78 | 7.2 |
 
-1. **Ungrounded LLM explanations of credit decisions are fluent but measurably
-   unfaithful**, and an LLM grader under-detects their errors relative to
-   model-in-the-loop verification.
-2. **Structured grounding plus deterministic verification makes explanations
-   faithful** at a small readability cost.
-3. **Explanation quality is set upstream in the ML design**: monotone
-   constraints and the SHAP reference population change reason stability and
-   recourse validity, at a measurable AUC cost.
+![Faithful letters by condition](results/c26/figures/faithfulness.png)
 
-Any of the three can fail, and a failed claim is reported as a result.
+| Claim, with its rule fixed before any letter was written | Verdict |
+| --- | --- |
+| 1. Ungrounded LLM letters are fluent but unfaithful | **Supported**: no E0 letter passes; reasons match the model's a third of the time |
+| 1b. An LLM grader under-detects their errors | **Inconclusive**: it misses 13-16% of failing letters (the rule needed 25%), but almost never sees invalid advice or invented numbers |
+| 2. Grounding plus verification makes letters faithful at a small readability cost | **Supported** on the verifier; **falsified** on the adjudicated verdicts (89-90%); no readability cost |
+| 3. Monotone constraints and the SHAP reference set explanation quality | **Falsified**: every effect under 2 points; grouping features into reasons is what matters (+18.7) |
+
+What it shows: letting code decide the reasons and the LLM only phrase them removes fabrication, omission and invalid
+advice almost entirely, but a verifier built on extracted claims has blind spots of its own ("your credit history is
+limited", generic advice), so a letter is only as faithful as the checks behind it. The adjudication of the 402 letters
+where the grader and the verifier disagreed was done by blind Claude annotators, not by a person; see the write-up.
+
+**The model.** G2, a monotone LightGBM on 453 features, trained on weeks 0-63 of 1.5 million applications and read
+once on test weeks 78-91: ROC-AUC 0.867 (unconstrained G1 0.868, logistic scorecard S0 0.807), calibrated PD, an
+85%-approval threshold. Calibration differs by group (women 0.71, men 1.14, under-25 1.78 observed over predicted);
+see the model card.
+
+## How it works
+
+Code decides what the reasons are, the LLM only puts them into words, and a verifier checks every claim before a letter
+is released.
+
+1. **Attribution**: exact interventional TreeSHAP on G2's log-odds, against applicants the model approved but only
+   just (`fcr.explain.treeshap`, written from scratch because shap refuses interventional mode with categorical splits).
+2. **Reason groups**: a reviewed map of the 453 features into 27 customer-language reasons, with masked and
+   family-status proxies never named (`configs/reason_groups.yaml`, `docs/REASON_GROUPS_REVIEW.md`).
+3. **Recourse**: five consistent levers (a smaller amount, paying down debt, clearing arrears, pausing applications,
+   documenting income), each change confirmed by re-scoring the model (`fcr.explain.recourse`).
+4. **Letters**: gpt-oss-120b writes, Gemma 4 31B extracts claims, DeepSeek-V3.2 grades, all on DeepInfra
+   (`fcr.generate`, `fcr.llm`); the run cost $1.58.
+5. **Verifier**: plain Python, nine failure modes, every recourse claim re-scored (`fcr.verify`).
+
+## Reproducing
+
+```bash
+python3.12 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+pip install -e . --no-deps
+python -m pytest -q
+python scripts/smoke_c28.py
+```
+
+On macOS LightGBM also needs OpenMP (`brew install libomp`). `smoke_c28.py` clones the repository into a fresh folder
+and runs the tests and every smoke step there on synthetic, competition-shaped fixtures, offline, with no data, models or
+API key. That checks the code runs end to end; the numbers come only from the real runs, each listed with its commit
+and driver in [notebooks/RUNS.md](notebooks/RUNS.md). The competition data, the 50k-application sample, the letters and
+the annotation sheets are not redistributed; only aggregates are committed under `results/`.
 
 ## Repository layout
 
 | Path | Contents |
 | --- | --- |
-| `src/fcr/` | The installable package: data, features, models, monitoring, explain, generate, verify, llm, eval |
-| `configs/config.yaml` | Every tunable value, validated on load |
-| `scripts/smoke_cNN.py` | One smoke run per commit, against real data or APIs where relevant |
-| `tests/` | Runs on synthetic, competition-shaped fixtures; no data download needed |
-| `notebooks/` | Thin Kaggle drivers that install a pinned commit and run a script |
-| `results/` | Metrics, tables and figures (small files only) |
-
-## Local setup
-
-Requires Python 3.12. On macOS, LightGBM also needs OpenMP: `brew install libomp`.
-
-```bash
-python3.12 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt     # exact, tested versions
-pip install -e . --no-deps          # the fcr package itself
-python -m pytest
-python scripts/smoke_c01.py
-```
-
-Heavy data work runs on Kaggle; see [notebooks/README.md](notebooks/README.md).
-The competition data is not redistributed here.
+| `src/fcr/` | The package: data, features, models, monitoring, explain, generate, verify, llm, eval |
+| `configs/` | Every tunable value (validated on load), the reason-group map, recourse levers, verifier lexicon, grader rubric |
+| `scripts/smoke_cNN.py` | One script per commit; each prints its commit and ends `SMOKE PASSED` or says what failed |
+| `tests/` | Runs on synthetic fixtures; no download needed |
+| `notebooks/` | Thin Kaggle drivers pinned to a commit, and the table of every run |
+| `results/` | Metrics, tables and figures (aggregates only) |
+| `docs/` | Write-up, model card, case studies, annotation guide, reason-group review |
+| `annotations/` | The annotation labels (labels and condition only, no text or ids) |
 
 ## License
 

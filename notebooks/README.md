@@ -1,6 +1,7 @@
 # Kaggle driver notebooks
 
-Notebooks here are thin drivers. All logic lives in the `fcr` package; a
+Notebooks here are thin drivers: `fcr-build.ipynb` and `fcr-models.ipynb`, with every committed run, its commit
+and its last line listed in [RUNS.md](RUNS.md). All logic lives in the `fcr` package; a
 notebook only installs the repo at a pinned commit and runs a script, so every
 Kaggle result can be traced back to exact code. A driver is committed when its
 phase finishes.
